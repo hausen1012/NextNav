@@ -263,7 +263,7 @@
 
 ### DELETE /api/links/{id}
 
-`204`。同时删除其 `link_check` 记录与图标文件（若不再被引用）。
+`204`。同时删除其图标文件（若不再被引用）。
 
 ### POST /api/links/move
 
@@ -429,7 +429,7 @@
 | `categoryId` | 限定分类 |
 | `page` / `pageSize` | 分页 |
 
-返回按链接聚合的最新结果：
+返回各链接的最新检测结果：
 
 ```json
 { "items": [ { "linkId": 12, "title": "GitHub", "url": "...",

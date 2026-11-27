@@ -58,14 +58,14 @@ setting        key, value                       # 站点名、logo 等
 admin          id, username, password_hash, created_at  # 单行，首次安装向导写入
 category       id, name, icon, parent_id, sort, is_private, description, created_at
 link           id, category_id, title, url, backup_url, description,
-               icon_path, sort, is_private, created_at, updated_at
-link_check     id, link_id, ok, http_status, latency_ms, error_type, checked_at
+               icon_path, sort, is_private, last_status, last_checked_at,
+               http_status, latency_ms, error_type, created_at, updated_at
 ```
 
 要点：
 - `category.parent_id` 支持两级分类：`parent_id = NULL` 为一级分类，非空为二级子分类。允许一级分类直接挂链接（无子分类）。
 - `icon_path` 存本地路径；抓取失败时前端用「域名首字母 + 域名哈希色」占位，不依赖外网。
-- `link_check` 保留最近 30 次/链接，定时清理。
+- 每次检测覆盖 `link` 表上的上次结果，`updated_at` 只记录用户编辑时间。
 - 搜索用的 `search_text`（标题+描述+域名+分类名）在写入时生成并落库，供检索使用。
 
 ---

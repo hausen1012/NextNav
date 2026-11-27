@@ -232,7 +232,7 @@ func (s *Service) StartCheckAll() (int, error) {
 				if !ok {
 					unhealthyCount.Add(1)
 				}
-				if err := s.store.RecordLinkCheck(linkItem.ID, ok, httpStatus, latencyMs, errorType, status); err != nil {
+				if err := s.store.RecordLinkCheck(linkItem.ID, httpStatus, latencyMs, errorType, status); err != nil {
 					slogx.Error("保存健康检测结果失败", "linkId", linkItem.ID, "url", linkItem.URL, "err", err)
 				}
 			}()

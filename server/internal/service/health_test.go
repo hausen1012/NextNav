@@ -184,11 +184,10 @@ func TestListChecks(t *testing.T) {
 	if status != "ok" || !ok || httpStatus == nil || *httpStatus != 200 {
 		t.Fatalf("unexpected check result: status=%s, ok=%v, http=%v", status, ok, httpStatus)
 	}
-	if err := st.RecordLinkCheck(linkID, ok, httpStatus, latencyMs, errorType, status); err != nil {
+	if err := st.RecordLinkCheck(linkID, httpStatus, latencyMs, errorType, status); err != nil {
 		t.Fatalf("record check: %v", err)
 	}
 
-	// Check DB updated
 	link, err := st.GetLink(linkID)
 	if err != nil {
 		t.Fatalf("get link: %v", err)
@@ -197,7 +196,6 @@ func TestListChecks(t *testing.T) {
 		t.Fatalf("link not updated: status=%s, lastCheckedAt=%v", link.LastStatus, link.LastCheckedAt)
 	}
 
-	// List checks
 	items, total, err := svc.ListChecks("ok", nil, 1, 10)
 	if err != nil {
 		t.Fatalf("list checks: %v", err)
@@ -207,5 +205,47 @@ func TestListChecks(t *testing.T) {
 	}
 	if items[0].LinkID != linkID || items[0].Status != "ok" {
 		t.Fatalf("unexpected check item: %+v", items[0])
+	}
+	if items[0].HTTPStatus == nil || *items[0].HTTPStatus != 200 {
+		t.Fatalf("expected http status 200, got %v", items[0].HTTPStatus)
+	}
+
+	const editedAt int64 = 1764000000000
+	if _, err := st.DB.Exec(`UPDATE link SET updated_at = ? WHERE id = ?`, editedAt, linkID); err != nil {
+		t.Fatalf("set edited at: %v", err)
+	}
+
+	latency := int64(120)
+	errType := "dns"
+	if err := st.RecordLinkCheck(linkID, nil, &latency, &errType, "dead"); err != nil {
+		t.Fatalf("record failed check: %v", err)
+	}
+
+	link, err = st.GetLink(linkID)
+	if err != nil {
+		t.Fatalf("get link after failed check: %v", err)
+	}
+	if link.UpdatedAt != editedAt {
+		t.Fatalf("health check must not change updated_at: got %d, want %d", link.UpdatedAt, editedAt)
+	}
+
+	items, _, err = svc.ListChecks("dead", nil, 1, 10)
+	if err != nil {
+		t.Fatalf("list failed checks: %v", err)
+	}
+	if len(items) != 1 {
+		t.Fatalf("expected 1 failed item, got %d", len(items))
+	}
+	if items[0].HTTPStatus != nil {
+		t.Fatalf("stale http status after failed check: %v", *items[0].HTTPStatus)
+	}
+	if items[0].ErrorType == nil || *items[0].ErrorType != "dns" {
+		t.Fatalf("unexpected error type: %v", items[0].ErrorType)
+	}
+	if items[0].LatencyMs == nil || *items[0].LatencyMs != latency {
+		t.Fatalf("unexpected latency: %v", items[0].LatencyMs)
+	}
+	if err := st.RecordLinkCheck(999999, nil, nil, nil, "dead"); !errors.Is(err, store.ErrNotFound) {
+		t.Fatalf("expected ErrNotFound for missing link, got %v", err)
 	}
 }

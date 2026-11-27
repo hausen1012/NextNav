@@ -124,10 +124,14 @@ CREATE TABLE link (
   icon_url        TEXT,
   sort            INTEGER NOT NULL DEFAULT 10,
   is_private      INTEGER NOT NULL DEFAULT 0 CHECK (is_private IN (0,1)),
-  -- 最近一次检测结果，denormalize 到主表，列表页无需 join
+  -- 最近一次检测结果，每次检测覆盖上一次，列表页直接读取
   last_status     TEXT    NOT NULL DEFAULT 'unknown'
                           CHECK (last_status IN ('ok','warn','dead','unknown')),
   last_checked_at INTEGER,
+  http_status     INTEGER,                       -- 无响应时为 NULL
+  latency_ms      INTEGER,
+  error_type      TEXT CHECK (error_type IN
+                        ('dns','timeout','tls','http','refused','redirect','other')),
   -- 搜索索引，写入时生成，见第 3 节
   title_norm      TEXT    NOT NULL,
   host            TEXT    NOT NULL,
@@ -146,37 +150,8 @@ CREATE INDEX idx_link_status        ON link(last_status);
 - **`url` 不做唯一约束**。同一个站点在不同分类下重复收录是合理需求；新增时检测到「同分类 + 同 URL」返回 409 由前端提示，但不强制。
 - `icon_source = 'upload'` 时 `icon_path` 必填；`'placeholder'` 表示走前端首字母渲染。
 - `icon_path` 存相对 `data/` 的本地上传图标路径（如 `icons/ab/cd/...`）；`icon_url` 存直接配置的外部图标链接或站内 Favicon 抓取接口（如 `/api/favicon/...`）。若同时配置优先展示本地图标。
-- `last_status` 是缓存值，权威数据在 `link_check`。
-
-### 1.6 link_check
-
-```sql
-CREATE TABLE link_check (
-  id          INTEGER PRIMARY KEY AUTOINCREMENT,
-  link_id     INTEGER NOT NULL REFERENCES link(id) ON DELETE CASCADE,
-  ok          INTEGER NOT NULL CHECK (ok IN (0,1)),
-  http_status INTEGER,                       -- 无响应时为 NULL
-  latency_ms  INTEGER,
-  error_type  TEXT CHECK (error_type IN
-                ('dns','timeout','tls','http','refused','redirect','other')),
-  checked_at  INTEGER NOT NULL
-);
-
-CREATE INDEX idx_check_link_time ON link_check(link_id, checked_at DESC);
-```
-
-**保留策略**：每次写入后，按 `link_id` 只保留最新 30 行，其余删除。清理在同一个事务里做。
-
-`ok` 与 `last_status` 的映射：
-
-| 情况 | ok | last_status |
-|---|---|---|
-| 2xx / 3xx 最终落到 2xx | 1 | `ok` |
-| 超时、DNS、TLS、连接拒绝 | 0 | `dead` |
-| 4xx / 5xx、重定向过多 | 0 | `dead` |
-| 请求成功但耗时 > 5s | 1 | `warn` |
-
-> 「失效」与「异常」在 UI 上都是角标，但 `warn` 用黄色、`dead` 用红色（对应 E2）。
+- 检测明细统一存于 `link`；`updated_at` 仅表示用户编辑时间，检测不改写。
+- `last_status` 与 `ok` 的映射：2xx / 3xx 最终落到 2xx 为 `ok`；超时、DNS、TLS、连接拒绝、4xx / 5xx、重定向过多为 `dead`；请求成功但耗时 > 5s 为 `warn`。UI 上 `warn` 用黄色角标、`dead` 用红色角标。
 
 ---
 
@@ -251,7 +226,7 @@ data/
 
 - 分类用 `ref`/`parentRef` 表达层级，**不导出数据库 id**，避免导入到另一实例时冲突。
 - `settings` 中剔除所有 `secret.*`，剔除 `site.logo_path` 指向的自定义 logo（文件不在 JSON 里，导入后为空，回退文字字标）。
-- 不导出 `link_check`、`api_token`、`admin`。
+- 不导出检测结果、`api_token`、`admin`。
 - 导入 `merge` 的匹配规则：分类按「`name` + 父级」匹配，链接按「`url` + 所属分类」匹配；匹配到则更新，未匹配则新建。`replace` 先清空分类与链接再全量写入。
 
 ---

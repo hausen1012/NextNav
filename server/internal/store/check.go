@@ -2,19 +2,8 @@ package store
 
 import (
 	"database/sql"
-	"errors"
 	"time"
 )
-
-type LinkCheck struct {
-	ID         int64
-	LinkID     int64
-	OK         bool
-	HTTPStatus *int
-	LatencyMs  *int64
-	ErrorType  *string
-	CheckedAt  int64
-}
 
 type CheckItem struct {
 	LinkID       int64   `json:"linkId"`
@@ -28,35 +17,13 @@ type CheckItem struct {
 	CheckedAt    int64   `json:"checkedAt"`
 }
 
-// RecordLinkCheck records the result of a health check and updates the link status.
-// It also trims check history for this link to the most recent 30 entries.
-func (s *Store) RecordLinkCheck(linkID int64, ok bool, httpStatus *int, latencyMs *int64, errorType *string, status string) error {
+// RecordLinkCheck overwrites the latest health check result on the link.
+func (s *Store) RecordLinkCheck(linkID int64, httpStatus *int, latencyMs *int64, errorType *string, status string) error {
 	now := time.Now().UnixMilli()
-	okInt := 0
-	if ok {
-		okInt = 1
-	}
-
-	tx, err := s.DB.Begin()
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-
-	// 1. Insert link_check record
-	_, err = tx.Exec(
-		`INSERT INTO link_check(link_id, ok, http_status, latency_ms, error_type, checked_at)
-		 VALUES(?, ?, ?, ?, ?, ?)`,
-		linkID, okInt, httpStatus, latencyMs, nullableString(errorType), now,
-	)
-	if err != nil {
-		return err
-	}
-
-	// 2. Update link last_status & last_checked_at
-	res, err := tx.Exec(
-		`UPDATE link SET last_status = ?, last_checked_at = ? WHERE id = ?`,
-		status, now, linkID,
+	res, err := s.DB.Exec(
+		`UPDATE link SET last_status = ?, last_checked_at = ?, http_status = ?, latency_ms = ?, error_type = ?
+		 WHERE id = ?`,
+		status, now, httpStatus, latencyMs, nullableString(errorType), linkID,
 	)
 	if err != nil {
 		return err
@@ -68,18 +35,7 @@ func (s *Store) RecordLinkCheck(linkID int64, ok bool, httpStatus *int, latencyM
 	if rows == 0 {
 		return ErrNotFound
 	}
-
-	// 3. Trim old checks keeping at most 30 recent entries
-	_, _ = tx.Exec(
-		`DELETE FROM link_check
-		 WHERE link_id = ?
-		   AND id NOT IN (
-		     SELECT id FROM link_check WHERE link_id = ? ORDER BY checked_at DESC, id DESC LIMIT 30
-		   )`,
-		linkID, linkID,
-	)
-
-	return tx.Commit()
+	return nil
 }
 
 // ListChecks lists link health check records with category details and filters.
@@ -114,12 +70,9 @@ func (s *Store) ListChecks(status string, categoryID *int64, page, pageSize int)
 	// Query paginated items
 	dataQuery := `
 		SELECT l.id, l.title, l.url, c.name, l.last_status,
-		       lc.http_status, lc.latency_ms, lc.error_type, COALESCE(l.last_checked_at, 0)
+		       l.http_status, l.latency_ms, l.error_type, COALESCE(l.last_checked_at, 0)
 		FROM link l
 		JOIN category c ON l.category_id = c.id
-		LEFT JOIN link_check lc ON lc.id = (
-			SELECT id FROM link_check WHERE link_id = l.id ORDER BY checked_at DESC, id DESC LIMIT 1
-		)
 		` + baseWhere + `
 		ORDER BY
 			CASE l.last_status
@@ -182,41 +135,4 @@ func (s *Store) ListChecks(status string, categoryID *int64, page, pageSize int)
 		items = []CheckItem{}
 	}
 	return items, total, rows.Err()
-}
-
-// GetLatestCheck returns the most recent check for a link.
-func (s *Store) GetLatestCheck(linkID int64) (*LinkCheck, error) {
-	row := s.DB.QueryRow(
-		`SELECT id, link_id, ok, http_status, latency_ms, error_type, checked_at
-		 FROM link_check
-		 WHERE link_id = ?
-		 ORDER BY checked_at DESC, id DESC LIMIT 1`,
-		linkID,
-	)
-	var lc LinkCheck
-	var okInt int
-	var httpStatus sql.NullInt64
-	var latencyMs sql.NullInt64
-	var errorType sql.NullString
-
-	if err := row.Scan(&lc.ID, &lc.LinkID, &okInt, &httpStatus, &latencyMs, &errorType, &lc.CheckedAt); err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return nil, ErrNotFound
-		}
-		return nil, err
-	}
-	lc.OK = okInt == 1
-	if httpStatus.Valid {
-		v := int(httpStatus.Int64)
-		lc.HTTPStatus = &v
-	}
-	if latencyMs.Valid {
-		v := latencyMs.Int64
-		lc.LatencyMs = &v
-	}
-	if errorType.Valid && errorType.String != "" {
-		v := errorType.String
-		lc.ErrorType = &v
-	}
-	return &lc, nil
 }
