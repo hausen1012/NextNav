@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { api, ApiError, type FetchSettingsDTO } from '@/lib/api'
-import { useFetchSettings, useInvalidateNavigationData } from '@/lib/query'
+import { useFetchSettings } from '@/lib/query'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -22,7 +23,7 @@ function mbToBytes(val: string): number {
 
 export function AdminFetchSettingsPage() {
   const { data } = useFetchSettings()
-  const invalidate = useInvalidateNavigationData()
+  const qc = useQueryClient()
 
   const [settings, setSettings] = useState<FetchSettingsDTO | null>(null)
   const [htmlMaxMB, setHtmlMaxMB] = useState('')
@@ -46,8 +47,8 @@ export function AdminFetchSettingsPage() {
     setNotice(null)
     setError(null)
     try {
-      await api.updateFetchSettings(settings)
-      invalidate()
+      const res = await api.updateFetchSettings(settings)
+      qc.setQueryData(['fetch-settings'], res)
       setNotice('网络请求设置已成功保存')
     } catch (err) {
       setError(err instanceof ApiError ? err.message : '保存失败')

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { api, ApiError } from '@/lib/api'
-import { useInvalidateNavigationData, useSettings } from '@/lib/query'
+import { useQueryClient } from '@tanstack/react-query'
+import { api, ApiError, type SiteDTO } from '@/lib/api'
+import { useRefreshHomeData, useSettings } from '@/lib/query'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -10,7 +11,8 @@ import { Logo } from '@/components/Logo'
 
 export function AdminSiteSettingsPage() {
   const { data: settings } = useSettings()
-  const invalidate = useInvalidateNavigationData()
+  const qc = useQueryClient()
+  const refreshHome = useRefreshHomeData()
 
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
@@ -49,8 +51,11 @@ export function AdminSiteSettingsPage() {
     setError(null)
     setNotice(null)
     try {
-      await api.uploadLogo(file)
-      invalidate()
+      const res = await api.uploadLogo(file)
+      qc.setQueryData<{ site: SiteDTO }>(['settings'], (old) =>
+        old ? { site: { ...old.site, logoUrl: res.logoUrl } } : old,
+      )
+      void refreshHome()
       setNotice('Logo 已成功更新')
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Logo 上传失败')
@@ -67,7 +72,10 @@ export function AdminSiteSettingsPage() {
     setNotice(null)
     try {
       await api.removeLogo()
-      invalidate()
+      qc.setQueryData<{ site: SiteDTO }>(['settings'], (old) =>
+        old ? { site: { ...old.site, logoUrl: null } } : old,
+      )
+      void refreshHome()
       setNotice('已恢复为默认 Logo')
     } catch (err) {
       setError(err instanceof ApiError ? err.message : '清除 Logo 失败')
@@ -82,7 +90,7 @@ export function AdminSiteSettingsPage() {
     setNotice(null)
     setError(null)
     try {
-      await api.updateSettings({
+      const res = await api.updateSettings({
         name,
         description,
         brandText,
@@ -91,7 +99,8 @@ export function AdminSiteSettingsPage() {
         faviconServiceUrl,
         openInNewTab,
       })
-      invalidate()
+      qc.setQueryData(['settings'], res)
+      void refreshHome()
       setNotice('站点设置已成功保存')
     } catch (err) {
       setError(err instanceof ApiError ? err.message : '保存失败')

@@ -73,8 +73,8 @@ export function AdminAccountSettingsPage() {
     setSessionSaving(true)
     try {
       const res = await api.updateSecuritySettings({ sessionTtlHours: hours })
+      qc.setQueryData(['security-settings'], res)
       setSessionTtlHours(String(res.security.sessionTtlHours))
-      void qc.invalidateQueries({ queryKey: ['security-settings'] })
       setNotice('会话有效期已更新，新登录后生效')
     } catch (err) {
       setError(err instanceof ApiError ? err.message : '保存会话设置失败')

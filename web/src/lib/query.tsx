@@ -136,17 +136,38 @@ export async function clearSessionCache() {
   await invalidateSession()
 }
 
-const ADMIN_QUERY_KEYS = [['settings'], ['fetch-settings'], ['security-settings'], ['admin-categories'], ['admin-links']] as const
+const NAVIGATION_QUERY_KEYS = [['admin-categories'], ['admin-links']] as const
+const SETTINGS_QUERY_KEYS = [['settings'], ['fetch-settings'], ['security-settings']] as const
 
+// 清 PWA 缓存并重新拉取首页数据，用于站点设置、分类或链接变更。
+export function useRefreshHomeData() {
+  const qc = useQueryClient()
+  return useCallback(async () => {
+    void qc.cancelQueries({ queryKey: ['home'] })
+    await invalidatePwaData(false)
+    void qc.invalidateQueries({ queryKey: ['home'] })
+  }, [qc])
+}
+
+// 分类或链接变更后刷新导航数据与首页。
 export function useInvalidateNavigationData() {
   const qc = useQueryClient()
+  const refreshHome = useRefreshHomeData()
   return useCallback(() => {
-    ADMIN_QUERY_KEYS.forEach((queryKey) => void qc.invalidateQueries({ queryKey }))
-    void qc.cancelQueries({ queryKey: ['home'] })
-    return invalidatePwaData(false).then(() => {
-      void qc.invalidateQueries({ queryKey: ['home'] })
-    })
-  }, [qc])
+    NAVIGATION_QUERY_KEYS.forEach((queryKey) => void qc.invalidateQueries({ queryKey }))
+    return refreshHome()
+  }, [qc, refreshHome])
+}
+
+// 备份导入或手动刷新时失效所有管理端缓存。
+export function useInvalidateAllData() {
+  const qc = useQueryClient()
+  const refreshHome = useRefreshHomeData()
+  return useCallback(() => {
+    SETTINGS_QUERY_KEYS.forEach((queryKey) => void qc.invalidateQueries({ queryKey }))
+    NAVIGATION_QUERY_KEYS.forEach((queryKey) => void qc.invalidateQueries({ queryKey }))
+    return refreshHome()
+  }, [qc, refreshHome])
 }
 
 // 仅触发后台校验，保留已有缓存，服务不可用时仍能展示已缓存数据。
