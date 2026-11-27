@@ -6,6 +6,7 @@ import {
   invalidatePwaData,
   observeSession,
   resetPwaCache,
+  type CacheStateChangeDetail,
   type CacheUpdateDetail,
 } from './pwa-cache'
 
@@ -23,11 +24,14 @@ const queryClient = new QueryClient({
 
 export function Providers({ children }: { children: ReactNode }) {
   useEffect(() => {
-    const refresh = () => {
+    const refresh = (event: Event) => {
+      const { scopeChanged } = (event as CustomEvent<CacheStateChangeDetail>).detail
       void queryClient.cancelQueries({ queryKey: ['home'] })
-      void queryClient.cancelQueries({ queryKey: ['me'] })
       void queryClient.invalidateQueries({ queryKey: ['home'] })
-      void queryClient.invalidateQueries({ queryKey: ['me'] })
+      if (scopeChanged) {
+        void queryClient.cancelQueries({ queryKey: ['me'] })
+        void queryClient.invalidateQueries({ queryKey: ['me'] })
+      }
     }
     const update = (event: Event) => {
       const { path, data } = (event as CustomEvent<CacheUpdateDetail>).detail
@@ -58,11 +62,8 @@ export function useMe() {
       }
       return me
     },
-    staleTime: 0,
+    staleTime: 30_000,
     retry: false,
-    refetchOnMount: 'always',
-    refetchOnWindowFocus: 'always',
-    refetchOnReconnect: 'always',
   })
 }
 
@@ -83,7 +84,6 @@ export function useSettings(enabled = true) {
     queryKey: ['settings'],
     queryFn: api.settings,
     enabled,
-    refetchOnWindowFocus: enabled,
   })
 }
 
@@ -92,7 +92,6 @@ export function useFetchSettings(enabled = true) {
     queryKey: ['fetch-settings'],
     queryFn: api.fetchSettings,
     enabled,
-    refetchOnWindowFocus: enabled,
   })
 }
 
@@ -101,7 +100,6 @@ export function useSecuritySettings() {
     queryKey: ['security-settings'],
     queryFn: api.securitySettings,
     select: (data) => data.security,
-    refetchOnWindowFocus: 'always',
   })
 }
 

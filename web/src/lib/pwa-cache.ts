@@ -16,6 +16,10 @@ export interface CacheUpdateDetail {
   data: unknown
 }
 
+export interface CacheStateChangeDetail {
+  scopeChanged: boolean
+}
+
 type ResetMode = 'session' | 'data'
 
 const tabId = typeof crypto !== 'undefined' && 'randomUUID' in crypto
@@ -47,9 +51,9 @@ function broadcastState(state: CacheState) {
   channel?.postMessage({ source: tabId, state })
 }
 
-function dispatchStateChange() {
+function dispatchStateChange(detail: CacheStateChangeDetail) {
   if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('nextnav-cache-state'))
+    window.dispatchEvent(new CustomEvent<CacheStateChangeDetail>('nextnav-cache-state', { detail }))
   }
 }
 
@@ -79,7 +83,7 @@ async function applyState(state: CacheState, notify = true) {
   await setCacheState(state)
   if (scopeChanged) clearImageCache()
   scheduleExpiration()
-  if (notify) dispatchStateChange()
+  if (notify) dispatchStateChange({ scopeChanged })
 }
 
 async function clearLocalPrivateData() {
@@ -195,13 +199,14 @@ async function createResetState(scope: CacheScope, expiresAt: number, mode: Rese
 }
 
 export async function resetPwaCache(scope: CacheScope = 'public', expiresAt = 0, notify = true) {
+  const scopeChanged = currentState.scope !== scope
   const reset = await createResetState(scope, expiresAt, 'session')
   await applyState(reset.state, false)
   await clearLocalPrivateData()
   clearImageCache()
   broadcastState(reset.state)
   postToWorker({ type: CACHE_MESSAGES.reset, ...reset })
-  if (notify) dispatchStateChange()
+  if (notify) dispatchStateChange({ scopeChanged })
 }
 
 export async function startPrivateSession(expiresAt: number) {
@@ -222,7 +227,8 @@ export async function observeSession(session: { auth: string; authMethod?: strin
     }
     if (currentState.scope !== 'private' || currentState.expiresAt !== expiry) {
       const state = { ...currentState, scope: 'private' as const, expiresAt: expiry, updatedAt: Date.now() }
-      await applyState(state)
+      // 会话同步经由 broadcast 与 SW 消息传播，不派发 DOM 事件以免触发 me 查询失效。
+      await applyState(state, false)
       broadcastState(state)
       postToWorker({ type: CACHE_MESSAGES.observeSession, state })
     }
@@ -233,7 +239,8 @@ export async function observeSession(session: { auth: string; authMethod?: strin
 }
 
 export async function invalidatePwaData(notify = true) {
-  const reset = await createResetState(currentState.scope, currentState.expiresAt, 'data')
+  const scope = currentState.scope
+  const reset = await createResetState(scope, currentState.expiresAt, 'data')
   await applyState(reset.state, false)
   if (typeof caches !== 'undefined') {
     try {
@@ -245,5 +252,5 @@ export async function invalidatePwaData(notify = true) {
   clearImageCache()
   broadcastState(reset.state)
   postToWorker({ type: CACHE_MESSAGES.reset, ...reset })
-  if (notify) dispatchStateChange()
+  if (notify) dispatchStateChange({ scopeChanged: currentState.scope !== scope })
 }
