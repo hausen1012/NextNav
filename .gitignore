@@ -31,3 +31,8 @@ coverage.out
 # ide
 .vscode
 .workbuddy
+
+# playwright
+.playwright
+.playwright-cli
+

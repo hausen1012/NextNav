@@ -497,30 +497,22 @@ func (a *API) BatchMoveLinks(w http.ResponseWriter, r *http.Request) {
 // --- tokens ---
 
 func (a *API) GetToken(w http.ResponseWriter, r *http.Request) {
-	info, err := a.Service.GetTokenInfo()
-	if errors.Is(err, service.ErrNotFound) || errors.Is(err, store.ErrNotFound) {
+	token := a.Service.GetToken()
+	if token == "" {
 		httpx.JSON(w, http.StatusOK, map[string]any{"token": nil})
 		return
 	}
-	if err != nil {
-		slogx.Error("查询Token失败", "err", err)
-		httpx.Fail(w, http.StatusInternalServerError, "internal", "查询 Token 失败")
-		return
-	}
-	httpx.JSON(w, http.StatusOK, map[string]any{"token": info})
+	httpx.JSON(w, http.StatusOK, map[string]any{"token": token})
 }
 
 func (a *API) CreateToken(w http.ResponseWriter, r *http.Request) {
-	raw, info, err := a.Service.GenerateToken()
+	raw, err := a.Service.GenerateToken()
 	if err != nil {
 		slogx.Error("生成Token失败", "err", err)
 		httpx.Fail(w, http.StatusInternalServerError, "internal", "生成 Token 失败")
 		return
 	}
-	httpx.JSON(w, http.StatusOK, map[string]any{
-		"token": raw,
-		"info":  info,
-	})
+	httpx.JSON(w, http.StatusOK, map[string]any{"token": raw})
 }
 
 func (a *API) DeleteToken(w http.ResponseWriter, r *http.Request) {

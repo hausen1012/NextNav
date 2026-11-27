@@ -54,7 +54,7 @@
 ## 3. 数据模型
 
 ```
-setting        key, value                       # 站点名、logo 等
+setting        key, value                       # 站点名、logo、API 令牌等
 admin          id, username, password_hash, created_at  # 单行，首次安装向导写入
 category       id, name, icon, parent_id, sort, is_private, description, created_at
 link           id, category_id, title, url, backup_url, description,

@@ -86,12 +86,6 @@ export interface MeResponse {
   expiresAt?: number
 }
 
-export interface TokenInfo {
-  prefix: string
-  createdAt: number
-  lastUsedAt?: number | null
-}
-
 export interface CheckItem {
   linkId: number
   title: string
@@ -296,9 +290,9 @@ export const api = {
       ...json({ ids, categoryId }),
     }),
 
-  getToken: () => request<{ token: TokenInfo | null }>('/api/tokens'),
+  getToken: () => request<{ token: string | null }>('/api/tokens'),
 
-  createToken: () => request<{ token: string; info: TokenInfo }>('/api/tokens', { method: 'POST' }),
+  createToken: () => request<{ token: string }>('/api/tokens', { method: 'POST' }),
 
   deleteToken: () => request<void>('/api/tokens', { method: 'DELETE' }),
 

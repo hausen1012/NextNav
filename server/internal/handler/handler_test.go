@@ -880,8 +880,20 @@ func TestTokensAndBearerAuth(t *testing.T) {
 	tokRes := decode[struct {
 		Token string `json:"token"`
 	}](t, rec)
-	if tokRes.Token == "" {
-		t.Fatalf("expected non-empty token")
+	if len(tokRes.Token) != 32 || strings.Trim(tokRes.Token, "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz") != "" {
+		t.Fatalf("unexpected token format: %q", tokRes.Token)
+	}
+
+	// Plain token is readable on subsequent requests
+	rec = do(t, h, "GET", "/api/tokens", reqOpts{cookie: cookie})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("get tokens after create: %d %s", rec.Code, rec.Body)
+	}
+	current := decode[struct {
+		Token string `json:"token"`
+	}](t, rec)
+	if current.Token != tokRes.Token {
+		t.Fatalf("plain token = %q, want %q", current.Token, tokRes.Token)
 	}
 
 	// Access with Bearer token (no cookie, no origin needed)
@@ -906,6 +918,18 @@ func TestTokensAndBearerAuth(t *testing.T) {
 	})
 	if rec.Code != http.StatusUnauthorized {
 		t.Fatalf("expected 401 after token revocation, got %d", rec.Code)
+	}
+
+	// No token remains after revocation
+	rec = do(t, h, "GET", "/api/tokens", reqOpts{cookie: cookie})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("get tokens after revoke: %d %s", rec.Code, rec.Body)
+	}
+	current = decode[struct {
+		Token string `json:"token"`
+	}](t, rec)
+	if current.Token != "" {
+		t.Fatalf("token after revocation = %q, want empty", current.Token)
 	}
 }
 

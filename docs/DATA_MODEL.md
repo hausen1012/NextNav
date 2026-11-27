@@ -23,7 +23,7 @@
 
 ### 1.1 setting
 
-键值表，存站点级配置。**不要**把密钥类信息放这里（见 `api_token`）。
+键值表，存站点级配置。
 
 ```sql
 CREATE TABLE setting (
@@ -46,11 +46,14 @@ CREATE TABLE setting (
 | `favicon.allowed_domains` | string | `""` | Favicon 可访问域名白名单，逗号或换行分隔；空表示仅本站可用 |
 | `link.open_in_new_tab` | bool | `true` | 点击卡片打开方式 |
 | `check.interval` | string | 取自环境变量 | 最近一次生效的检测间隔，仅用于展示 |
+| `api.token` | string | `""` | API 访问令牌明文，空表示未配置 |
 | `secret.cookie_key` | string | 首次启动生成 | 会话 cookie 的 HMAC 密钥（32 字节随机，hex 存储） |
 
 > `site.background` 为旧版单一背景键，仅在 `site.backgroundLight` 为空时作为亮色回退读取，不再写入。
 
 > `secret.*` 在备份导出时**必须剔除**，否则导出的文件等于泄露会话密钥。
+
+令牌格式：32 位 base62 随机字符（约 190 位熵），明文存于 `api.token`，校验时做常量时间比较。
 
 ### 1.2 admin
 
@@ -68,23 +71,7 @@ CREATE TABLE admin (
 
 「是否已安装」= `SELECT COUNT(*) FROM admin` 是否为 0。安装向导只在该值为 0 时可用。
 
-### 1.3 api_token
-
-单行表，存哈希而不是明文。明文只在生成时返回一次。
-
-```sql
-CREATE TABLE api_token (
-  id           INTEGER PRIMARY KEY CHECK (id = 1),
-  token_hash   TEXT    NOT NULL,      -- sha256(明文)，hex
-  prefix       TEXT    NOT NULL,      -- 明文前 8 位，仅用于界面展示「nn_ab12…」
-  created_at   INTEGER NOT NULL,
-  last_used_at INTEGER
-);
-```
-
-令牌格式：`nn_` + 32 字节随机（base62），约 46 字符。校验时做常量时间比较。
-
-### 1.4 category
+### 1.3 category
 
 两级结构：`parent_id IS NULL` 为一级分类，非空为二级子分类。**服务端必须保证**：
 
@@ -109,7 +96,7 @@ CREATE TABLE category (
 CREATE INDEX idx_category_parent_sort ON category(parent_id, sort);
 ```
 
-### 1.5 link
+### 1.4 link
 
 ```sql
 CREATE TABLE link (
@@ -226,7 +213,7 @@ data/
 
 - 分类用 `ref`/`parentRef` 表达层级，**不导出数据库 id**，避免导入到另一实例时冲突。
 - `settings` 中剔除所有 `secret.*`，剔除 `site.logo_path` 指向的自定义 logo（文件不在 JSON 里，导入后为空，回退文字字标）。
-- 不导出检测结果、`api_token`、`admin`。
+- 不导出检测结果、`admin`；`api.token` 随 `settings` 一起导出。
 - 导入 `merge` 的匹配规则：分类按「`name` + 父级」匹配，链接按「`url` + 所属分类」匹配；匹配到则更新，未匹配则新建。`replace` 先清空分类与链接再全量写入。
 
 ---
@@ -251,5 +238,8 @@ data/
 | 0005_drop_clicks | 移除点击统计字段，`PRAGMA user_version = 5` |
 | 0006_favicon_cache | 新增 `favicon_cache` 缓存表，`PRAGMA user_version = 6` |
 | 0007_link_icon_url | `link` 表新增独立 `icon_url TEXT` 图标链接字段，`PRAGMA user_version = 7` |
+| 0008_drop_is_sample | 移除 `category` / `link` 的示例标记字段，`PRAGMA user_version = 8` |
+| 0009_drop_link_check | 最近一次检测详情迁入 `link`，删除 `link_check` 表，`PRAGMA user_version = 9` |
+| 0010_drop_api_token | 删除 `api_token` 表，令牌改存 `setting.api.token`，`PRAGMA user_version = 10` |
 
 后续变更一律新增 `000N_*.sql`，不改历史文件。启动时在事务内逐版本执行，失败则回滚并拒绝启动（打印到 stderr）。

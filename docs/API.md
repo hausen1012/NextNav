@@ -94,8 +94,8 @@
 | GET | `/api/settings` | 公开 | 站点公开设置 |
 | PATCH | `/api/settings` | 管理员 | 修改站点设置 |
 | POST | `/api/settings/account` | 管理员 | 修改管理员用户名与密码 |
-| GET | `/api/tokens` | 管理员 | 获取当前 API Token 状态与前缀 |
-| POST | `/api/tokens` | 管理员 | 生成新 API Token（仅返回一次完整明文） |
+| GET | `/api/tokens` | 管理员 | 获取当前 API Token 明文，未配置返回 `null` |
+| POST | `/api/tokens` | 管理员 | 生成并轮换 API Token，返回完整明文 |
 | DELETE | `/api/tokens` | 管理员 | 撤回 API Token |
 | GET | `/api/backup/export` | 管理员 | 导出全站数据 JSON 备份 |
 | POST | `/api/backup/import` | 管理员 | 导入全站数据（支持 merge / overwrite） |
@@ -495,23 +495,25 @@ logo 通过 `POST /api/links/{id}/icon` 之外单独处理：设置页上传走 
 
 仅修改用户名时省略 `expiresAt`；修改密码时返回新会话的到期时间（Unix 毫秒）。
 
-### GET /api/settings/token
+### GET /api/tokens
 
 ```json
-{ "enabled": true, "prefix": "nn_ab12", "createdAt": 1764000000000, "lastUsedAt": 1764000000000 }
+{ "token": "WQ6NMFxwbDCS0WweQ7SR2jp0GL3vjPSE" }
 ```
 
-### POST /api/settings/token
+未配置时返回 `{ "token": null }`。
 
-生成或轮换，**明文只在此响应出现一次**：
+### POST /api/tokens
+
+生成并轮换，返回完整明文：
 
 ```json
-{ "token": "nn_9f2c...", "prefix": "nn_9f2c" }
+{ "token": "WQ6NMFxwbDCS0WweQ7SR2jp0GL3vjPSE" }
 ```
 
 轮换后旧 token 立即失效。
 
-### DELETE /api/settings/token
+### DELETE /api/tokens
 
 `204`。吊销后外部调用需重新生成。
 

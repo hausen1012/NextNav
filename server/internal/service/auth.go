@@ -2,7 +2,6 @@ package service
 
 import (
 	"crypto/rand"
-	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/hex"
 	"fmt"
@@ -12,8 +11,29 @@ import (
 	"strings"
 
 	"nextnav/internal/auth"
-	"nextnav/internal/store"
 )
+
+const (
+	apiTokenSettingKey = "api.token"
+	apiTokenAlphabet   = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+)
+
+// randomTokenBody 生成 n 位 base62 随机字符，拒绝采样保证均匀分布。
+func randomTokenBody(n int) (string, error) {
+	body := make([]byte, n)
+	for i := 0; i < n; {
+		var b [1]byte
+		if _, err := rand.Read(b[:]); err != nil {
+			return "", err
+		}
+		if b[0] >= 248 {
+			continue
+		}
+		body[i] = apiTokenAlphabet[int(b[0])%len(apiTokenAlphabet)]
+		i++
+	}
+	return string(body), nil
+}
 
 func (s *Service) CookieKey() []byte {
 	s.cookieKeyMu.RLock()
@@ -158,41 +178,30 @@ func (s *Service) GetAdminUsername() string {
 }
 
 func (s *Service) VerifyToken(token string) bool {
-	stored, err := s.store.GetTokenHash()
+	stored := s.store.GetSetting(apiTokenSettingKey, "")
+	return stored != "" && subtle.ConstantTimeCompare([]byte(token), []byte(stored)) == 1
+}
+
+// GetToken 返回当前明文令牌，未配置时返回空字符串。
+func (s *Service) GetToken() string {
+	return s.store.GetSetting(apiTokenSettingKey, "")
+}
+
+// GenerateToken 生成 32 字符明文令牌并写入 setting，返回令牌本身。
+func (s *Service) GenerateToken() (string, error) {
+	raw, err := randomTokenBody(32)
 	if err != nil {
-		return false
+		return "", err
 	}
-	sum := sha256.Sum256([]byte(token))
-	gotHex := hex.EncodeToString(sum[:])
-	if subtle.ConstantTimeCompare([]byte(gotHex), []byte(stored)) != 1 {
-		return false
+	if err := s.store.SetSetting(apiTokenSettingKey, raw); err != nil {
+		return "", err
 	}
-	_ = s.store.TouchToken()
-	return true
+	return raw, nil
 }
 
-func (s *Service) GetTokenInfo() (*store.TokenInfo, error) {
-	return s.store.GetTokenInfo()
-}
-
-func (s *Service) GenerateToken() (string, *store.TokenInfo, error) {
-	buf := make([]byte, 32)
-	if _, err := rand.Read(buf); err != nil {
-		return "", nil, err
-	}
-	raw := "nn_" + hex.EncodeToString(buf)
-	prefix := raw[:11]
-	sum := sha256.Sum256([]byte(raw))
-	tokenHash := hex.EncodeToString(sum[:])
-	if err := s.store.SetToken(tokenHash, prefix); err != nil {
-		return "", nil, err
-	}
-	info, err := s.store.GetTokenInfo()
-	return raw, info, err
-}
-
+// RevokeToken 删除 setting 中的令牌。
 func (s *Service) RevokeToken() error {
-	return s.store.DeleteToken()
+	return s.store.DeleteSetting(apiTokenSettingKey)
 }
 
 func (s *Service) UpdateAccount(currentPassword, newUsername, newPassword string) (string, error) {
