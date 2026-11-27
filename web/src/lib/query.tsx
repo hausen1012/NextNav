@@ -105,6 +105,14 @@ export function useSecuritySettings() {
   })
 }
 
+export function useApiToken() {
+  return useQuery({
+    queryKey: ['api-token'],
+    queryFn: api.getToken,
+    select: (data) => data.token,
+  })
+}
+
 export function useAdminCategories() {
   return useQuery({
     queryKey: ['admin-categories'],

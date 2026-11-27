@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { api, ApiError, type TokenInfo } from '@/lib/api'
-import { useMe, useSecuritySettings } from '@/lib/query'
+import { api, ApiError } from '@/lib/api'
+import { useApiToken, useMe, useSecuritySettings } from '@/lib/query'
 import { startPrivateSession } from '@/lib/pwa-cache'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -33,29 +33,10 @@ export function AdminAccountSettingsPage() {
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
-  // API Token State
-  const [tokenInfo, setTokenInfo] = useState<TokenInfo | null>(null)
-  const [tokenLoading, setTokenLoading] = useState(false)
+  const { data: tokenInfo, isLoading: tokenLoading } = useApiToken()
   const [tokenOperating, setTokenOperating] = useState(false)
   const [newlyCreatedToken, setNewlyCreatedToken] = useState<string | null>(null)
   const [tokenCopied, setTokenCopied] = useState(false)
-
-  useEffect(() => {
-    let active = true
-    setTokenLoading(true)
-    api
-      .getToken()
-      .then((res) => {
-        if (active) setTokenInfo(res.token)
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (active) setTokenLoading(false)
-      })
-    return () => {
-      active = false
-    }
-  }, [])
 
   useEffect(() => {
     if (securitySettings) setSessionTtlHours(String(securitySettings.sessionTtlHours))
@@ -121,8 +102,8 @@ export function AdminAccountSettingsPage() {
     setError(null)
     try {
       const res = await api.createToken()
+      qc.setQueryData(['api-token'], { token: res.info })
       setNewlyCreatedToken(res.token)
-      setTokenInfo(res.info)
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : '生成令牌失败')
     } finally {
@@ -136,7 +117,7 @@ export function AdminAccountSettingsPage() {
     setError(null)
     try {
       await api.deleteToken()
-      setTokenInfo(null)
+      qc.setQueryData(['api-token'], { token: null })
       setNewlyCreatedToken(null)
       setNotice('API 访问令牌已撤回')
     } catch (err: unknown) {
