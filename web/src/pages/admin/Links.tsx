@@ -509,34 +509,27 @@ export function AdminLinksPage() {
                     </TableCell>
 
                     <TableCell>
-                      <div className='flex flex-col gap-0.5'>
-                        {link.status === 'ok' && (
-                          <span className='inline-flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400 font-medium'>
-                            <CheckCircle2 className='size-3.5' />
-                            正常
-                          </span>
-                        )}
-                        {link.status === 'warn' && (
-                          <span className='inline-flex items-center gap-1 text-xs text-amber-500 font-medium'>
-                            <AlertCircle className='size-3.5' />
-                            较慢/异常
-                          </span>
-                        )}
-                        {link.status === 'dead' && (
-                          <span className='inline-flex items-center gap-1 text-xs text-destructive font-medium'>
-                            <XCircle className='size-3.5' />
-                            失效
-                          </span>
-                        )}
-                        {link.status === 'unknown' && (
-                          <span className='text-xs text-muted-foreground'>未检测</span>
-                        )}
-                        {link.lastCheckedAt ? (
-                          <span className='text-[10px] text-muted-foreground/70 font-mono'>
-                            {new Date(link.lastCheckedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                          </span>
-                        ) : null}
-                      </div>
+                      {link.status === 'ok' && (
+                        <span className='inline-flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400 font-medium'>
+                          <CheckCircle2 className='size-3.5' />
+                          正常
+                        </span>
+                      )}
+                      {link.status === 'warn' && (
+                        <span className='inline-flex items-center gap-1 text-xs text-amber-500 font-medium'>
+                          <AlertCircle className='size-3.5' />
+                          较慢/异常
+                        </span>
+                      )}
+                      {link.status === 'dead' && (
+                        <span className='inline-flex items-center gap-1 text-xs text-destructive font-medium'>
+                          <XCircle className='size-3.5' />
+                          失效
+                        </span>
+                      )}
+                      {link.status === 'unknown' && (
+                        <span className='text-xs text-muted-foreground'>未检测</span>
+                      )}
                     </TableCell>
 
                     <TableCell className='text-center text-xs text-muted-foreground font-mono'>
