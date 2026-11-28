@@ -92,6 +92,7 @@ func (s *Service) GetOrFetchFavicon(ctx context.Context, domain string) (string,
 
 	// 1. Check filesystem cache
 	if iconPath, ok := s.findCachedFavicon(dom); ok {
+		slogx.Debug("命中网站图标缓存", "domain", dom, "path", iconPath)
 		return iconPath, nil
 	}
 
@@ -149,6 +150,7 @@ func (s *Service) fetchAndCacheFavicon(ctx context.Context, client *http.Client,
 		slogx.Warn("保存网站图标缓存失败", "domain", dom, "url", favURL, "err", err)
 		return "", false
 	}
+	slogx.Debug("获取并缓存网站图标成功", "domain", dom, "url", favURL, "path", path, "bytes", len(data))
 	return path, true
 }
 

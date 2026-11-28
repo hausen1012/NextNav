@@ -132,6 +132,7 @@ func (s *Service) SaveIconContent(data []byte, filename string) (string, error) 
 	}
 
 	relPath := filepath.ToSlash(filepath.Join("icons", p1, p2, fn))
+	slogx.Debug("保存图标文件成功", "path", relPath, "bytes", len(data))
 	return relPath, nil
 }
 

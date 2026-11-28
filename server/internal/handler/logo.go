@@ -41,6 +41,7 @@ func (a *API) UploadLogo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	slogx.Debug("上传站点Logo成功", "filename", header.Filename, "logoUrl", logoURL)
 	httpx.JSON(w, http.StatusOK, map[string]string{"logoUrl": logoURL})
 }
 
@@ -50,5 +51,6 @@ func (a *API) RemoveLogo(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, http.StatusInternalServerError, "internal", "清除 Logo 失败")
 		return
 	}
+	slogx.Debug("清除站点Logo成功")
 	w.WriteHeader(http.StatusNoContent)
 }

@@ -51,6 +51,7 @@ func (a *API) UploadLinkIcon(w http.ResponseWriter, r *http.Request) {
 		slogx.Error("上传自定义链接图标失败", "linkId", id, "filename", header.Filename, "err", err)
 		httpx.Fail(w, http.StatusInternalServerError, "internal", "保存图标失败")
 	default:
+		slogx.Debug("上传链接图标成功", "linkId", id, "filename", header.Filename)
 		httpx.JSON(w, http.StatusOK, d)
 	}
 }
@@ -73,6 +74,7 @@ func (a *API) ClearLinkIcon(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, http.StatusInternalServerError, "internal", "清除图标失败")
 		return
 	}
+	slogx.Debug("清除链接自定义图标成功", "linkId", id)
 	httpx.JSON(w, http.StatusOK, d)
 }
 
@@ -84,6 +86,7 @@ func (a *API) PurgeOrphanIcons(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, http.StatusInternalServerError, "internal", "清理图标缓存失败")
 		return
 	}
+	slogx.Debug("清理孤立图标完成", "removed", removed)
 	httpx.JSON(w, http.StatusOK, map[string]int{"removed": removed})
 }
 

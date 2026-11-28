@@ -10,6 +10,7 @@ import (
 
 	"nextnav/internal/auth"
 	"nextnav/internal/httpx"
+	"nextnav/internal/slogx"
 )
 
 const sessionCookieName = "nn_session"
@@ -132,6 +133,7 @@ func (a *API) Login(w http.ResponseWriter, r *http.Request) {
 	}
 
 	a.limiter.reset(ip)
+	slogx.Debug("管理员登录成功", "username", storedUser, "ip", ip)
 	expiresAt := a.issueSession(w, r)
 	httpx.JSON(w, http.StatusOK, map[string]any{
 		"user":      map[string]string{"username": storedUser},
@@ -178,6 +180,7 @@ func (a *API) Logout(w http.ResponseWriter, r *http.Request) {
 		Secure:   requestIsSecure(r),
 		MaxAge:   -1,
 	})
+	slogx.Debug("管理员退出登录")
 	w.WriteHeader(http.StatusNoContent)
 }
 

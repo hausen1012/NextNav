@@ -88,6 +88,7 @@ func (a *API) CreateLink(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, http.StatusInternalServerError, "internal", "保存失败")
 		return
 	}
+	slogx.Debug("创建链接成功", "linkId", d.ID, "title", d.Title, "categoryId", d.CategoryID)
 	httpx.JSON(w, http.StatusCreated, d)
 }
 
@@ -162,6 +163,7 @@ func (a *API) UpdateLink(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, http.StatusInternalServerError, "internal", "保存失败")
 		return
 	}
+	slogx.Debug("更新链接成功", "linkId", id, "title", d.Title, "categoryId", d.CategoryID)
 	httpx.JSON(w, http.StatusOK, d)
 }
 
@@ -180,6 +182,7 @@ func (a *API) DeleteLink(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, http.StatusInternalServerError, "internal", "删除失败")
 		return
 	}
+	slogx.Debug("删除链接成功", "linkId", id)
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -231,6 +234,7 @@ func (a *API) CreateCategory(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, http.StatusInternalServerError, "internal", "保存失败")
 		return
 	}
+	slogx.Debug("创建分类成功", "categoryId", id, "name", req.Name)
 	httpx.JSON(w, http.StatusCreated, map[string]any{"id": id, "name": req.Name})
 }
 
@@ -300,6 +304,7 @@ func (a *API) UpdateCategory(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, http.StatusInternalServerError, "internal", "保存失败")
 		return
 	}
+	slogx.Debug("更新分类成功", "categoryId", id, "name", name)
 	httpx.JSON(w, http.StatusOK, map[string]any{"id": id, "name": name})
 }
 
@@ -342,6 +347,7 @@ func (a *API) DeleteCategory(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, http.StatusBadRequest, "bad_request", "未知的链接处理方式")
 		return
 	}
+	slogx.Debug("删除分类成功", "categoryId", id, "links", mode, "moveToCategoryId", targetID)
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -383,6 +389,7 @@ func (a *API) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 		FaviconServiceURL: req.FaviconServiceURL,
 		OpenInNewTab:      req.OpenInNewTab,
 	})
+	slogx.Debug("更新站点设置成功", "name", site.Name)
 	httpx.JSON(w, http.StatusOK, map[string]any{"site": site})
 }
 
@@ -399,6 +406,7 @@ func (a *API) UpdateSecuritySettings(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, http.StatusBadRequest, "invalid_security_setting", err.Error())
 		return
 	}
+	slogx.Debug("更新安全设置成功", "sessionTtlHours", req.SessionTTLHours)
 	httpx.JSON(w, http.StatusOK, map[string]any{"security": security})
 }
 
@@ -414,6 +422,7 @@ func (a *API) UpdateFetchSettings(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, http.StatusBadRequest, "invalid_fetch_setting", err.Error())
 		return
 	}
+	slogx.Debug("更新抓取设置成功", "metaTimeoutMs", fetch.MetaTimeoutMs, "healthTimeoutMs", fetch.HealthTimeoutMs)
 	httpx.JSON(w, http.StatusOK, map[string]any{"fetch": fetch})
 }
 
@@ -438,6 +447,7 @@ func (a *API) UpdateAccount(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, http.StatusInternalServerError, "internal", "保存失败")
 		return
 	}
+	slogx.Debug("更新管理员账户成功", "username", user, "passwordChanged", req.NewPassword != "")
 	response := map[string]any{"username": user}
 	if req.NewPassword != "" {
 		response["expiresAt"] = a.issueSession(w, r)
@@ -461,6 +471,7 @@ func (a *API) BatchDeleteLinks(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, http.StatusInternalServerError, "internal", "批量删除失败")
 		return
 	}
+	slogx.Debug("批量删除链接成功", "requested", len(req.IDs), "deletedCount", n)
 	httpx.JSON(w, http.StatusOK, map[string]int64{"deletedCount": n})
 }
 
@@ -491,6 +502,7 @@ func (a *API) BatchMoveLinks(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, http.StatusInternalServerError, "internal", "批量移动失败")
 		return
 	}
+	slogx.Debug("批量移动链接成功", "requested", len(req.IDs), "movedCount", n, "categoryId", req.CategoryID)
 	httpx.JSON(w, http.StatusOK, map[string]int64{"movedCount": n})
 }
 
@@ -512,6 +524,7 @@ func (a *API) CreateToken(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, http.StatusInternalServerError, "internal", "生成 Token 失败")
 		return
 	}
+	slogx.Debug("生成 API Token 成功")
 	httpx.JSON(w, http.StatusOK, map[string]any{"token": raw})
 }
 
@@ -521,6 +534,7 @@ func (a *API) DeleteToken(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, http.StatusInternalServerError, "internal", "撤回 Token 失败")
 		return
 	}
+	slogx.Debug("撤回 API Token 成功")
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -533,6 +547,7 @@ func (a *API) ExportBackup(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, http.StatusInternalServerError, "internal", "备份导出失败")
 		return
 	}
+	slogx.Debug("导出备份数据成功", "categories", len(data.Categories), "links", len(data.Links))
 	httpx.JSON(w, http.StatusOK, data)
 }
 
@@ -552,6 +567,7 @@ func (a *API) ImportBackup(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, http.StatusInternalServerError, "internal", "备份导入失败")
 		return
 	}
+	slogx.Debug("导入备份数据成功", "mode", mode, "categories", res.ImportedCategories, "links", res.ImportedLinks)
 	httpx.JSON(w, http.StatusOK, res)
 }
 

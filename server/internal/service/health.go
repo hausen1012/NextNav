@@ -89,6 +89,7 @@ func (s *Service) PerformCheck(targetURL string) (status string, ok bool, httpSt
 	}
 
 	if shouldFallbackGet {
+		slogx.Debug("健康检测回退 GET", "url", targetURL, "headStatus", resp.StatusCode)
 		getReq, getErr := http.NewRequest(http.MethodGet, targetURL, nil)
 		if getErr == nil {
 			applyHealthHeaders(getReq, policy.HealthUserAgent)
@@ -115,8 +116,9 @@ func (s *Service) PerformCheck(targetURL string) (status string, ok bool, httpSt
 	code := resp.StatusCode
 	httpStatus = &code
 
-	// 200 OK 为最常见健康状态，不打印告警日志
+	// 200 OK 为最常见健康状态，不打印告警日志，仅在 debug 级别记录
 	if code == http.StatusOK {
+		slogx.Debug("健康检测正常", "url", targetURL, "status", "ok", "httpStatus", code, "latencyMs", *latencyMs)
 		return "ok", true, httpStatus, latencyMs, nil
 	}
 
@@ -210,6 +212,7 @@ func (s *Service) StartCheckAll() (int, error) {
 
 		policy, _ := s.fetchRuntime()
 		concurrency := policy.HealthConcurrency
+		slogx.Debug("开始全站健康检测", "total", total, "concurrency", concurrency)
 		sem := make(chan struct{}, concurrency)
 		var wg sync.WaitGroup
 		var unhealthyCount atomic.Int64

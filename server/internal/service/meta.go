@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+	"time"
 
 	"nextnav/internal/slogx"
 )
@@ -33,6 +34,7 @@ var (
 )
 
 func (s *Service) FetchMeta(rawURL string) (*MetaResult, error) {
+	start := time.Now()
 	rawURL = strings.TrimSpace(rawURL)
 	if !strings.HasPrefix(rawURL, "http://") && !strings.HasPrefix(rawURL, "https://") {
 		rawURL = "https://" + rawURL
@@ -115,6 +117,14 @@ func (s *Service) FetchMeta(rawURL string) (*MetaResult, error) {
 		}
 	}
 
+	slogx.Debug("获取网站信息成功",
+		"url", rawURL,
+		"resolvedUrl", res.ResolvedURL,
+		"title", res.Title,
+		"hasDescription", res.Description != "",
+		"iconSaved", res.IconPath != nil,
+		"ms", time.Since(start).Milliseconds(),
+	)
 	return res, nil
 }
 
@@ -150,5 +160,6 @@ func (s *Service) fetchIconData(ctx context.Context, client *http.Client, policy
 	if len(data) == 0 {
 		return nil, errors.New("empty icon data")
 	}
+	slogx.Debug("下载网站图标成功", "url", favURL, "bytes", len(data))
 	return data, nil
 }
