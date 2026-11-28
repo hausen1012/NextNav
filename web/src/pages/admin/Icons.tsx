@@ -143,8 +143,8 @@ export function AdminIconsPage() {
       {error && <Notice kind='error'>{error}</Notice>}
 
       <div className='grid gap-3 sm:grid-cols-3'>
-        <Card className='gap-2 py-4'>
-          <CardContent className='space-y-1'>
+        <Card className='gap-1.5 py-3'>
+          <CardContent className='space-y-0.5'>
             <p className='text-xs text-muted-foreground'>链接与分类图标</p>
             <p className='text-2xl font-semibold tracking-tight'>{formatBytes(icons.bytes)}</p>
             <p className='text-xs text-muted-foreground'>
@@ -152,22 +152,22 @@ export function AdminIconsPage() {
             </p>
           </CardContent>
         </Card>
-        <Card className='gap-2 py-4'>
-          <CardContent className='space-y-1'>
+        <Card className='gap-1.5 py-3'>
+          <CardContent className='space-y-0.5'>
             <p className='text-xs text-muted-foreground'>Favicon 缓存</p>
             <p className='text-2xl font-semibold tracking-tight'>{formatBytes(cache.bytes)}</p>
             <p className='text-xs text-muted-foreground'>{cache.files} 个域名缓存文件</p>
           </CardContent>
         </Card>
-        <Card className='gap-2 py-4'>
-          <CardContent className='space-y-1'>
+        <Card className='gap-1.5 py-3'>
+          <CardContent className='space-y-0.5'>
             <p className='text-xs text-muted-foreground'>可回收空间</p>
             <p className='text-2xl font-semibold tracking-tight text-primary'>{formatBytes(reclaimable)}</p>
-            <div className='flex flex-wrap gap-2 pt-1'>
+            <div className='flex flex-wrap gap-2'>
               <Button
                 variant='outline'
                 size='sm'
-                className='h-7 gap-1 text-xs'
+                className='h-6 gap-1 text-xs'
                 onClick={() => void handlePurge()}
                 disabled={busy || icons.orphanFiles === 0}
               >
@@ -177,7 +177,7 @@ export function AdminIconsPage() {
               <Button
                 variant='outline'
                 size='sm'
-                className='h-7 gap-1 text-xs'
+                className='h-6 gap-1 text-xs'
                 onClick={() => void handlePurgeCache()}
                 disabled={busy || cache.files === 0}
               >
