@@ -172,7 +172,7 @@ func TestPurgeOrphanIconsKeepsFaviconCache(t *testing.T) {
 		t.Fatalf("save favicon cache: %v", err)
 	}
 
-	removed, err := svc.PurgeOrphanIcons()
+	removed, _, err := svc.PurgeOrphanIcons()
 	if err != nil {
 		t.Fatalf("purge orphan icons: %v", err)
 	}

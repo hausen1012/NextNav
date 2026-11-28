@@ -68,7 +68,11 @@ func NewRouter(a *API) http.Handler {
 	// --- icons ---
 	mux.HandleFunc("GET /icons/", a.ServeIcon)
 	mux.HandleFunc("GET /api/favicon/", a.faviconAccess(a.ServeFavicon))
+	mux.HandleFunc("GET /api/admin/icons", a.RequireAdmin(a.ListIcons))
+	mux.HandleFunc("GET /api/admin/icons/preview", a.RequireAdmin(a.PreviewIcon))
+	mux.HandleFunc("DELETE /api/icons", a.RequireAdmin(a.DeleteManagedIcon))
 	mux.HandleFunc("POST /api/icons/purge", a.RequireAdmin(a.PurgeOrphanIcons))
+	mux.HandleFunc("POST /api/icons/favicon-cache/purge", a.RequireAdmin(a.PurgeFaviconCache))
 
 	// Everything else is the SPA (client-side routing + static assets).
 	mux.Handle("/", a.spaHandler)

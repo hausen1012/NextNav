@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { LayoutDashboard, FolderTree, Link2, SlidersHorizontal } from 'lucide-react'
+import { LayoutDashboard, FolderTree, Link2, Images, SlidersHorizontal } from 'lucide-react'
 import { Logo } from '@/components/Logo'
 import {
   Sidebar,
@@ -29,6 +29,7 @@ const navGroups: NavGroupType[] = [
       { title: '概览看板', url: '/admin', icon: LayoutDashboard },
       { title: '分类管理', url: '/admin/categories', icon: FolderTree },
       { title: '链接管理', url: '/admin/links', icon: Link2 },
+      { title: '图标管理', url: '/admin/icons', icon: Images },
     ],
   },
   {

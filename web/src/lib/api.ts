@@ -74,6 +74,33 @@ export interface FetchSettingsDTO {
   faviconAllowedDomains: string
   }
 
+export interface IconRefDTO {
+  kind: 'link' | 'category' | 'logo'
+  id?: number
+  name: string
+}
+
+export interface IconFileDTO {
+  path: string
+  url: string
+  size: number
+  kind: 'icon' | 'favicon'
+  refs: IconRefDTO[]
+}
+
+export interface IconStorageDTO {
+  files: number
+  bytes: number
+  orphanFiles: number
+  orphanBytes: number
+}
+
+export interface IconOverviewDTO {
+  items: IconFileDTO[]
+  icons: IconStorageDTO
+  faviconCache: IconStorageDTO
+}
+
 export interface HomeResponse {
   site: SiteDTO
   groups: GroupDTO[]
@@ -351,5 +378,19 @@ export const api = {
   clearLinkIcon: (id: number) =>
     request<LinkDTO>(`/api/links/${id}/icon`, { method: 'DELETE' }),
 
-  purgeIcons: () => request<{ removed: number }>('/api/icons/purge', { method: 'POST' }),
+  icons: () => request<IconOverviewDTO>('/api/admin/icons'),
+
+  deleteIcon: (path: string) =>
+    request<{ removed: boolean; bytes: number }>(`/api/icons?path=${encodeURIComponent(path)}`, {
+      method: 'DELETE',
+    }),
+
+  purgeIcons: () => request<{ removed: number; bytes: number }>('/api/icons/purge', { method: 'POST' }),
+
+  purgeFaviconCache: () =>
+    request<{ removed: number; bytes: number }>('/api/icons/favicon-cache/purge', { method: 'POST' }),
+}
+
+export function iconPreviewUrl(path: string): string {
+  return `/api/admin/icons/preview?path=${encodeURIComponent(path)}`
 }

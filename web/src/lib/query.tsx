@@ -127,6 +127,13 @@ export function useAdminLinks() {
   })
 }
 
+export function useIcons() {
+  return useQuery({
+    queryKey: ['icons'],
+    queryFn: api.icons,
+  })
+}
+
 export function useCheckStatus(polling = false) {
   return useQuery({
     queryKey: ['check-status'],

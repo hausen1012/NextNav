@@ -78,16 +78,84 @@ func (a *API) ClearLinkIcon(w http.ResponseWriter, r *http.Request) {
 	httpx.JSON(w, http.StatusOK, d)
 }
 
+// ListIcons 返回本地图标文件、体积与数据库引用情况。
+func (a *API) ListIcons(w http.ResponseWriter, _ *http.Request) {
+	data, err := a.Service.ListIcons()
+	if err != nil {
+		slogx.Error("列出图标文件失败", "err", err)
+		httpx.Fail(w, http.StatusInternalServerError, "internal", "读取图标列表失败")
+		return
+	}
+	httpx.JSON(w, http.StatusOK, data)
+}
+
+// PreviewIcon 输出受管理图标文件的内容，供管理端预览。
+func (a *API) PreviewIcon(w http.ResponseWriter, r *http.Request) {
+	full, _, ok := a.Service.ManagedIconPath(r.URL.Query().Get("path"))
+	if !ok {
+		httpx.Fail(w, http.StatusBadRequest, "invalid_path", "无效的图标路径")
+		return
+	}
+	w.Header().Set("Content-Type", iconContentType(full))
+	w.Header().Set("Cache-Control", "private, no-store")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	http.ServeFile(w, r, full)
+}
+
+// DeleteManagedIcon 删除单个图标文件，被引用的文件不允许删除。
+func (a *API) DeleteManagedIcon(w http.ResponseWriter, r *http.Request) {
+	rel := r.URL.Query().Get("path")
+	bytes, err := a.Service.DeleteManagedIcon(rel)
+	switch {
+	case errors.Is(err, service.ErrInvalidIconPath):
+		httpx.Fail(w, http.StatusBadRequest, "invalid_path", "无效的图标路径")
+	case errors.Is(err, service.ErrIconReferenced):
+		httpx.Fail(w, http.StatusConflict, "icon_referenced", "该图标仍被引用，请先移除引用后再删除")
+	case err != nil:
+		slogx.Error("删除图标文件失败", "path", rel, "err", err)
+		httpx.Fail(w, http.StatusInternalServerError, "internal", "删除图标文件失败")
+	default:
+		slogx.Debug("删除图标文件成功", "path", rel, "bytes", bytes)
+		httpx.JSON(w, http.StatusOK, map[string]any{"removed": true, "bytes": bytes})
+	}
+}
+
 // PurgeOrphanIcons deletes cached icon files that no row references.
 func (a *API) PurgeOrphanIcons(w http.ResponseWriter, r *http.Request) {
-	removed, err := a.Service.PurgeOrphanIcons()
+	removed, bytes, err := a.Service.PurgeOrphanIcons()
 	if err != nil {
 		slogx.Error("清理孤立图标失败", "err", err)
 		httpx.Fail(w, http.StatusInternalServerError, "internal", "清理图标缓存失败")
 		return
 	}
-	slogx.Debug("清理孤立图标完成", "removed", removed)
-	httpx.JSON(w, http.StatusOK, map[string]int{"removed": removed})
+	slogx.Debug("清理孤立图标完成", "removed", removed, "bytes", bytes)
+	httpx.JSON(w, http.StatusOK, map[string]any{"removed": removed, "bytes": bytes})
+}
+
+// PurgeFaviconCache 清空可重新抓取的域名图标缓存。
+func (a *API) PurgeFaviconCache(w http.ResponseWriter, r *http.Request) {
+	removed, bytes, err := a.Service.ClearFaviconCache()
+	if err != nil {
+		slogx.Error("清理 favicon 缓存失败", "err", err)
+		httpx.Fail(w, http.StatusInternalServerError, "internal", "清理 favicon 缓存失败")
+		return
+	}
+	slogx.Debug("清理 favicon 缓存完成", "removed", removed, "bytes", bytes)
+	httpx.JSON(w, http.StatusOK, map[string]any{"removed": removed, "bytes": bytes})
+}
+
+// iconContentType 返回受支持图标扩展名对应的 MIME 类型。
+func iconContentType(path string) string {
+	switch strings.ToLower(filepath.Ext(path)) {
+	case ".png":
+		return "image/png"
+	case ".jpg", ".jpeg":
+		return "image/jpeg"
+	case ".webp":
+		return "image/webp"
+	default:
+		return "image/x-icon"
+	}
 }
 
 // ServeIcon serves cached icons from data/icons with immutable caching.
@@ -159,20 +227,7 @@ func (a *API) ServeFavicon(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	ext := strings.ToLower(filepath.Ext(full))
-	contentType := "image/x-icon"
-	switch ext {
-	case ".png":
-		contentType = "image/png"
-	case ".jpg", ".jpeg":
-		contentType = "image/jpeg"
-	case ".webp":
-		contentType = "image/webp"
-	case ".ico":
-		contentType = "image/x-icon"
-	}
-
-	w.Header().Set("Content-Type", contentType)
+	w.Header().Set("Content-Type", iconContentType(full))
 	w.Header().Set("Cache-Control", "private, max-age=86400")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	http.ServeFile(w, r, full)

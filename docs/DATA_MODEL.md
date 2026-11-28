@@ -185,8 +185,8 @@ data/
 - 允许类型：`png` / `jpeg` / `webp` / `ico`。**禁止 SVG**（可内嵌脚本，作为图片返回仍有风险）。
 - 上传限制：单文件 ≤ 1 MB。抓取 favicon 同样走此限制，超限按失败处理。
 - `icon_path` 存相对 `data/` 的路径（如 `icons/ab/cd/....webp`），对外 URL 为 `/icons/ab/cd/....webp`。
-- 引用计数：链接、分类与 `site.logo_path` 都算引用。删除链接、清除图标或换 Logo 时，若文件引用归零则立即删除；`POST /api/icons/purge` 扫描目录回收其余孤立文件。
-- `/api/favicon` 缓存独立存放于 `favicon-cache/<sha256(domain)前2位>/<第3-4位>/<sha256(domain)>.<ext>`，不参与 `icons/` 的引用计数与清理，可随时删除后重新抓取。
+- 引用计数：链接、分类与 `site.logo_path` 都算引用。删除链接、清除图标或换 Logo 时，若文件引用归零则立即删除；管理端「图标管理」页展示每个文件的体积与引用来源，可删除未引用文件，`POST /api/icons/purge` 批量回收其余孤立文件。
+- `/api/favicon` 缓存独立存放于 `favicon-cache/<sha256(domain)前2位>/<第3-4位>/<sha256(domain)>.<ext>`，不参与 `icons/` 的引用计数与清理，可通过 `POST /api/icons/favicon-cache/purge` 清空后重新抓取。
 
 ---
 

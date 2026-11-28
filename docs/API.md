@@ -99,7 +99,11 @@
 | DELETE | `/api/tokens` | 管理员 | 撤回 API Token |
 | GET | `/api/backup/export` | 管理员 | 导出全站数据 JSON 备份 |
 | POST | `/api/backup/import` | 管理员 | 导入全站数据（支持 merge / overwrite） |
+| GET | `/api/admin/icons` | 管理员 | 图标文件列表、体积统计与引用来源 |
+| GET | `/api/admin/icons/preview` | 管理员 | 预览受管理的图标文件（`?path=`） |
+| DELETE | `/api/icons` | 管理员 | 删除单个图标文件（`?path=`） |
 | POST | `/api/icons/purge` | 管理员 | 清理未被引用的图标文件 |
+| POST | `/api/icons/favicon-cache/purge` | 管理员 | 清空 Favicon 域名缓存 |
 | GET | `/api/favicon/*` | 公开（防盗链） | 抓取或返回站点 Favicon 图标缓存 |
 | GET | `/icons/*` | 公开 | 图标静态资源托管 |
 
@@ -535,12 +539,54 @@ logo 通过 `POST /api/links/{id}/icon` 之外单独处理：设置页上传走 
 
 `200` + 更新后的链接对象（`iconUrl` 为 `null`，卡片回退首字母占位），同样按引用计数回收文件。
 
-### POST /api/icons/purge
+### GET /api/admin/icons
 
-扫描 `data/icons`，删除没有任何行引用的文件。
+返回本地图标文件的体积统计与引用来源。列表按类型与相对路径排序，`icons/` 与 `favicon-cache/` 均纳入扫描。
 
 ```json
-{ "removed": 12 }
+{
+  "items": [
+    {
+      "path": "icons/ab/cd/abcdef0123456789.webp",
+      "url": "/icons/ab/cd/abcdef0123456789.webp",
+      "size": 2048,
+      "kind": "icon",
+      "refs": [{ "kind": "link", "id": 12, "name": "GitHub" }]
+    }
+  ],
+  "icons": { "files": 10, "bytes": 20480, "orphanFiles": 2, "orphanBytes": 4096 },
+  "faviconCache": { "files": 5, "bytes": 10240, "orphanFiles": 5, "orphanBytes": 10240 }
+}
+```
+
+`kind` 为 `icon` 或 `favicon`；`refs[].kind` 为 `link`、`category` 或 `logo`。Favicon 缓存可随时重建，全部计入 `orphanFiles` / `orphanBytes`。
+
+### GET /api/admin/icons/preview
+
+查询参数 `?path=` 为 `ListIcons` 返回的相对路径，成功返回图片内容与对应 Content-Type，缓存策略为 `no-store`。非法路径返回 `400`。
+
+### DELETE /api/icons
+
+查询参数 `?path=` 为待删除文件的相对路径。仍被链接、分类或站点 Logo 引用的 `icons/` 文件返回 `409 icon_referenced`；非法路径返回 `400 invalid_path`。
+
+```json
+{ "removed": true, "bytes": 2048 }
+```
+
+### POST /api/icons/purge
+
+扫描 `data/icons`，删除没有任何行引用的文件，并移除留下的空目录。
+
+```json
+{ "removed": 12, "bytes": 24576 }
+```
+
+### POST /api/icons/favicon-cache/purge
+
+清空 `data/favicon-cache` 中的全部缓存文件，访问对应站点时会重新抓取。
+
+```json
+{ "removed": 12, "bytes": 24576 }
 ```
 
 ### GET /api/favicon/{target}

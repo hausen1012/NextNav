@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 
 	"nextnav/internal/slogx"
@@ -17,6 +18,7 @@ import (
 var (
 	ErrInvalidImageType = errors.New("invalid image type")
 	ErrImageTooLarge    = errors.New("image exceeds size limit")
+	ErrIconReferenced   = errors.New("icon is still referenced")
 )
 
 const (
@@ -252,12 +254,206 @@ func (s *Service) removeIconFile(relPath string) {
 	}
 }
 
-// PurgeOrphanIcons deletes icon files that no row references and returns how
-// many were removed.
-func (s *Service) PurgeOrphanIcons() (int, error) {
-	referenced, err := s.store.ListIconPaths()
+// IconFileDTO 描述一个本地图标文件及其引用情况。
+type IconFileDTO struct {
+	Path string       `json:"path"`
+	URL  string       `json:"url"`
+	Size int64        `json:"size"`
+	Kind string       `json:"kind"`
+	Refs []IconRefDTO `json:"refs"`
+}
+
+// IconRefDTO 描述引用图标的数据库记录。
+type IconRefDTO struct {
+	Kind string `json:"kind"`
+	ID   int64  `json:"id,omitempty"`
+	Name string `json:"name"`
+}
+
+// IconStorageDTO 汇总一类图标目录的文件数、体积与可回收空间。
+type IconStorageDTO struct {
+	Files       int   `json:"files"`
+	Bytes       int64 `json:"bytes"`
+	OrphanFiles int   `json:"orphanFiles"`
+	OrphanBytes int64 `json:"orphanBytes"`
+}
+
+// IconOverviewDTO 是图标管理页的数据集合。
+type IconOverviewDTO struct {
+	Items        []IconFileDTO  `json:"items"`
+	Icons        IconStorageDTO `json:"icons"`
+	FaviconCache IconStorageDTO `json:"faviconCache"`
+}
+
+// ListIcons 扫描图标目录并结合数据库引用生成管理列表。
+func (s *Service) ListIcons() (IconOverviewDTO, error) {
+	refs, err := s.store.ListIconReferences()
+	if err != nil {
+		return IconOverviewDTO{}, err
+	}
+	out := IconOverviewDTO{Items: []IconFileDTO{}}
+	dirs := []struct {
+		name string
+		kind string
+	}{
+		{name: "icons", kind: "icon"},
+		{name: "favicon-cache", kind: "favicon"},
+	}
+	for _, dir := range dirs {
+		storage := &out.Icons
+		if dir.kind == "favicon" {
+			storage = &out.FaviconCache
+		}
+		base := filepath.Join(s.DataDir(), dir.name)
+		err := filepath.WalkDir(base, func(path string, d os.DirEntry, walkErr error) error {
+			if walkErr != nil {
+				if os.IsNotExist(walkErr) {
+					return nil
+				}
+				return walkErr
+			}
+			if d.IsDir() || strings.HasPrefix(d.Name(), ".tmp-") {
+				return nil
+			}
+			info, err := d.Info()
+			if err != nil {
+				return nil
+			}
+			rel, err := filepath.Rel(s.DataDir(), path)
+			if err != nil {
+				return nil
+			}
+			rel = filepath.ToSlash(rel)
+
+			item := IconFileDTO{Path: rel, Size: info.Size(), Kind: dir.kind, Refs: []IconRefDTO{}}
+			if dir.kind == "icon" {
+				item.URL = "/icons/" + strings.TrimPrefix(rel, "icons/")
+				for _, ref := range refs[rel] {
+					item.Refs = append(item.Refs, IconRefDTO{Kind: ref.Kind, ID: ref.ID, Name: ref.Name})
+				}
+			}
+			if len(item.Refs) == 0 {
+				storage.OrphanFiles++
+				storage.OrphanBytes += info.Size()
+			}
+			storage.Files++
+			storage.Bytes += info.Size()
+			out.Items = append(out.Items, item)
+			return nil
+		})
+		if err != nil && !os.IsNotExist(err) {
+			return IconOverviewDTO{}, err
+		}
+	}
+	sort.Slice(out.Items, func(i, j int) bool {
+		if out.Items[i].Kind != out.Items[j].Kind {
+			return out.Items[i].Kind < out.Items[j].Kind
+		}
+		return out.Items[i].Path < out.Items[j].Path
+	})
+	return out, nil
+}
+
+// ManagedIconPath 校验相对路径并返回文件绝对路径与类型（icon / favicon）。
+func (s *Service) ManagedIconPath(rel string) (string, string, bool) {
+	rel = strings.TrimSpace(filepath.ToSlash(rel))
+	if rel == "" || filepath.IsAbs(rel) || strings.Contains(rel, "..") {
+		return "", "", false
+	}
+	kind := ""
+	switch {
+	case strings.HasPrefix(rel, "icons/"):
+		kind = "icon"
+	case strings.HasPrefix(rel, "favicon-cache/"):
+		kind = "favicon"
+	default:
+		return "", "", false
+	}
+	switch strings.ToLower(filepath.Ext(rel)) {
+	case ".png", ".jpg", ".jpeg", ".webp", ".ico":
+	default:
+		return "", "", false
+	}
+
+	full := filepath.Join(s.DataDir(), filepath.FromSlash(rel))
+	base := filepath.Join(s.DataDir(), strings.SplitN(rel, "/", 2)[0])
+	absFull, err1 := filepath.Abs(full)
+	absBase, err2 := filepath.Abs(base)
+	if err1 != nil || err2 != nil || !strings.HasPrefix(absFull, absBase+string(os.PathSeparator)) {
+		return "", "", false
+	}
+	info, err := os.Stat(absFull)
+	if err != nil || info.IsDir() {
+		return "", "", false
+	}
+	return absFull, kind, true
+}
+
+// DeleteManagedIcon 删除单个本地图标文件；仍被引用的图标文件不允许删除。
+func (s *Service) DeleteManagedIcon(rel string) (int64, error) {
+	full, kind, ok := s.ManagedIconPath(rel)
+	if !ok {
+		return 0, ErrInvalidIconPath
+	}
+	rel = filepath.ToSlash(strings.TrimSpace(rel))
+	if kind == "icon" {
+		n, err := s.store.CountIconReferences(rel)
+		if err != nil {
+			return 0, err
+		}
+		if n > 0 {
+			return 0, ErrIconReferenced
+		}
+	}
+	info, err := os.Stat(full)
 	if err != nil {
 		return 0, err
+	}
+	size := info.Size()
+	if err := os.Remove(full); err != nil {
+		return 0, err
+	}
+	s.removeEmptyIconDirs(filepath.Dir(full))
+	return size, nil
+}
+
+// ClearFaviconCache 清空域名 favicon 缓存，缓存可随时重新抓取。
+func (s *Service) ClearFaviconCache() (int, int64, error) {
+	base := filepath.Join(s.DataDir(), "favicon-cache")
+	var removed int
+	var bytes int64
+	err := filepath.WalkDir(base, func(path string, d os.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			if os.IsNotExist(walkErr) {
+				return nil
+			}
+			return walkErr
+		}
+		if d.IsDir() || strings.HasPrefix(d.Name(), ".tmp-") {
+			return nil
+		}
+		if info, err := d.Info(); err == nil {
+			bytes += info.Size()
+		}
+		if err := os.Remove(path); err != nil {
+			slogx.Warn("清理 favicon 缓存失败", "path", path, "err", err)
+			return nil
+		}
+		removed++
+		return nil
+	})
+	if err != nil && !os.IsNotExist(err) {
+		return removed, bytes, err
+	}
+	s.removeEmptyIconDirs(base)
+	return removed, bytes, nil
+}
+
+// PurgeOrphanIcons 删除未被引用的图标文件，返回删除数量与释放的字节数。
+func (s *Service) PurgeOrphanIcons() (int, int64, error) {
+	referenced, err := s.store.ListIconPaths()
+	if err != nil {
+		return 0, 0, err
 	}
 	keep := make(map[string]struct{}, len(referenced))
 	for _, p := range referenced {
@@ -266,6 +462,7 @@ func (s *Service) PurgeOrphanIcons() (int, error) {
 
 	base := filepath.Join(s.DataDir(), "icons")
 	var removed int
+	var bytes int64
 	err = filepath.WalkDir(base, func(path string, d os.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			if os.IsNotExist(walkErr) {
@@ -284,6 +481,9 @@ func (s *Service) PurgeOrphanIcons() (int, error) {
 		if _, ok := keep[rel]; ok {
 			return nil
 		}
+		if info, err := d.Info(); err == nil {
+			bytes += info.Size()
+		}
 		if err := os.Remove(path); err != nil {
 			slogx.Warn("purge icon file", "path", rel, "err", err)
 			return nil
@@ -292,9 +492,28 @@ func (s *Service) PurgeOrphanIcons() (int, error) {
 		return nil
 	})
 	if err != nil && !os.IsNotExist(err) {
-		return removed, err
+		return removed, bytes, err
 	}
-	return removed, nil
+	s.removeEmptyIconDirs(base)
+	return removed, bytes, nil
+}
+
+// removeEmptyIconDirs 删除图标目录下的空子目录，保留根目录。
+func (s *Service) removeEmptyIconDirs(base string) {
+	var dirs []string
+	_ = filepath.WalkDir(base, func(path string, d os.DirEntry, err error) error {
+		if err != nil || !d.IsDir() || path == base {
+			return nil
+		}
+		dirs = append(dirs, path)
+		return nil
+	})
+	for i := len(dirs) - 1; i >= 0; i-- {
+		entries, err := os.ReadDir(dirs[i])
+		if err == nil && len(entries) == 0 {
+			_ = os.Remove(dirs[i])
+		}
+	}
 }
 
 func strPtr(s string) *string { return &s }

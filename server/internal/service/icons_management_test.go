@@ -1,0 +1,149 @@
+package service_test
+
+import (
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"nextnav/internal/service"
+)
+
+func writeCacheFile(t *testing.T, dataDir string, rel string, data []byte) string {
+	t.Helper()
+	full := filepath.Join(dataDir, filepath.FromSlash(rel))
+	if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+		t.Fatalf("create cache dir: %v", err)
+	}
+	if err := os.WriteFile(full, data, 0o644); err != nil {
+		t.Fatalf("write cache file: %v", err)
+	}
+	return full
+}
+
+func TestListIconsReportsReferencesAndReclaimableSpace(t *testing.T) {
+	svc, st := newTestService(t)
+
+	used, err := svc.SaveIconContent(samplePNG, "used.png")
+	if err != nil {
+		t.Fatalf("save used icon: %v", err)
+	}
+	orphanData := []byte{0x00, 0x00, 0x01, 0x00}
+	orphan, err := svc.SaveIconContent(orphanData, "orphan.ico")
+	if err != nil {
+		t.Fatalf("save orphan icon: %v", err)
+	}
+	writeCacheFile(t, st.DataDir, "favicon-cache/aa/bb/cache.png", samplePNG)
+
+	catID, err := svc.CreateCategory(service.CreateCategoryInput{Name: "开发", Icon: &used})
+	if err != nil {
+		t.Fatalf("create category: %v", err)
+	}
+	if _, err := svc.CreateLink(service.CreateLinkInput{
+		CategoryID: catID,
+		Title:      "GitHub",
+		URL:        "https://github.com",
+		IconPath:   &used,
+	}); err != nil {
+		t.Fatalf("create link: %v", err)
+	}
+
+	overview, err := svc.ListIcons()
+	if err != nil {
+		t.Fatalf("list icons: %v", err)
+	}
+	if overview.Icons.Files != 2 || overview.Icons.Bytes != int64(len(samplePNG)+len(orphanData)) {
+		t.Fatalf("icons summary = %+v", overview.Icons)
+	}
+	if overview.Icons.OrphanFiles != 1 || overview.Icons.OrphanBytes != int64(len(orphanData)) {
+		t.Fatalf("orphan summary = %+v", overview.Icons)
+	}
+	if overview.FaviconCache.Files != 1 || overview.FaviconCache.OrphanFiles != 1 {
+		t.Fatalf("cache summary = %+v", overview.FaviconCache)
+	}
+
+	byPath := make(map[string]service.IconFileDTO, len(overview.Items))
+	for _, item := range overview.Items {
+		byPath[item.Path] = item
+	}
+	usedItem := byPath[used]
+	if len(usedItem.Refs) != 2 {
+		t.Fatalf("used icon refs = %+v", usedItem.Refs)
+	}
+	if usedItem.URL != "/icons/"+filepath.ToSlash(strings.TrimPrefix(used, "icons/")) {
+		t.Fatalf("used icon url = %q", usedItem.URL)
+	}
+	if len(byPath[orphan].Refs) != 0 {
+		t.Fatalf("orphan icon should have no refs: %+v", byPath[orphan].Refs)
+	}
+}
+
+func TestDeleteManagedIconGuardsReferencesAndRejectsTraversal(t *testing.T) {
+	svc, st := newTestService(t)
+
+	used, err := svc.SaveIconContent(samplePNG, "used.png")
+	if err != nil {
+		t.Fatalf("save used icon: %v", err)
+	}
+	if _, err := svc.CreateCategory(service.CreateCategoryInput{Name: "开发", Icon: &used}); err != nil {
+		t.Fatalf("create category: %v", err)
+	}
+
+	if _, err := svc.DeleteManagedIcon(used); !errors.Is(err, service.ErrIconReferenced) {
+		t.Fatalf("delete referenced icon err = %v, want ErrIconReferenced", err)
+	}
+	if _, err := svc.DeleteManagedIcon(filepath.FromSlash(used)); !errors.Is(err, service.ErrIconReferenced) {
+		t.Fatalf("delete referenced icon with native separators err = %v, want ErrIconReferenced", err)
+	}
+	if _, err := os.Stat(filepath.Join(st.DataDir, filepath.FromSlash(used))); err != nil {
+		t.Fatalf("referenced icon should remain: %v", err)
+	}
+
+	orphanData := []byte{0x00, 0x00, 0x01, 0x00}
+	orphan, err := svc.SaveIconContent(orphanData, "orphan.ico")
+	if err != nil {
+		t.Fatalf("save orphan icon: %v", err)
+	}
+	size, err := svc.DeleteManagedIcon(orphan)
+	if err != nil || size != int64(len(orphanData)) {
+		t.Fatalf("delete orphan icon = %d, %v", size, err)
+	}
+	if _, err := os.Stat(filepath.Join(st.DataDir, filepath.FromSlash(orphan))); !os.IsNotExist(err) {
+		t.Fatalf("orphan icon should be removed, stat err = %v", err)
+	}
+
+	if _, err := svc.DeleteManagedIcon("../icons/../nextnav.db"); !errors.Is(err, service.ErrInvalidIconPath) {
+		t.Fatalf("traversal path err = %v, want ErrInvalidIconPath", err)
+	}
+	if _, err := svc.DeleteManagedIcon("favicon-cache/aa/bb/cache.txt"); !errors.Is(err, service.ErrInvalidIconPath) {
+		t.Fatalf("unsupported extension err = %v, want ErrInvalidIconPath", err)
+	}
+}
+
+func TestCleanupReturnsReclaimedBytes(t *testing.T) {
+	svc, st := newTestService(t)
+
+	orphan, err := svc.SaveIconContent([]byte{0x00, 0x00, 0x01, 0x00}, "orphan.ico")
+	if err != nil {
+		t.Fatalf("save orphan icon: %v", err)
+	}
+	cacheRel := "favicon-cache/aa/bb/cache.png"
+	writeCacheFile(t, st.DataDir, cacheRel, samplePNG)
+
+	removed, bytes, err := svc.ClearFaviconCache()
+	if err != nil || removed != 1 || bytes != int64(len(samplePNG)) {
+		t.Fatalf("clear cache = %d, %d, %v", removed, bytes, err)
+	}
+	if _, err := os.Stat(filepath.Join(st.DataDir, filepath.FromSlash(cacheRel))); !os.IsNotExist(err) {
+		t.Fatalf("cache file should be removed, stat err = %v", err)
+	}
+
+	removed, bytes, err = svc.PurgeOrphanIcons()
+	if err != nil || removed != 1 || bytes != 4 {
+		t.Fatalf("purge icons = %d, %d, %v", removed, bytes, err)
+	}
+	if _, err := os.Stat(filepath.Join(st.DataDir, filepath.FromSlash(orphan))); !os.IsNotExist(err) {
+		t.Fatalf("orphan icon should be purged, stat err = %v", err)
+	}
+}
