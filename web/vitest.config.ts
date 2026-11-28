@@ -9,8 +9,7 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
-    include: ['src/**/*.test.ts'],
-    // `npm run test` should not fail while only logic tests exist.
+    include: ['src/**/*.test.{ts,tsx}'],
     passWithNoTests: true,
   },
 })

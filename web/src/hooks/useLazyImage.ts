@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { isImageCached, preloadImage } from '@/lib/image-loader'
 
 export type LazyImageStatus = 'idle' | 'loading' | 'loaded' | 'error'
@@ -16,7 +16,8 @@ export function useLazyImage({
 }: UseLazyImageOptions) {
   const isBlobOrData = Boolean(src?.startsWith('blob:') || src?.startsWith('data:'))
 
-  const elementRef = useRef<HTMLDivElement | HTMLImageElement | null>(null)
+  const [node, setNode] = useState<HTMLElement | null>(null)
+  const ref = useCallback((element: HTMLElement | null) => setNode(element), [])
   const [status, setStatus] = useState<LazyImageStatus>(() => {
     if (!src || !enabled) return 'idle'
     if (isBlobOrData || isImageCached(src)) return 'loaded'
@@ -53,7 +54,6 @@ export function useLazyImage({
       }
     }
 
-    const node = elementRef.current
     if (!node) return
 
     let cancelled = false
@@ -85,7 +85,7 @@ export function useLazyImage({
       cancelled = true
       observer.disconnect()
     }
-  }, [src, rootMargin, enabled])
+  }, [src, rootMargin, enabled, node])
 
-  return { ref: elementRef, status }
+  return { ref, status }
 }

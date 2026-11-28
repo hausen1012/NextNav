@@ -45,7 +45,7 @@ export function LazyImage({
 
   return (
     <div
-      ref={ref as React.RefObject<HTMLDivElement>}
+      ref={ref}
       className={cn(
         'flex shrink-0 items-center justify-center overflow-hidden bg-zinc-100/80 dark:bg-zinc-800/50',
         containerClassName,

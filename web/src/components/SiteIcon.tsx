@@ -23,7 +23,7 @@ export function SiteIcon({ name, url = '', iconUrl, size = 40, className = '' }:
   if (iconUrl && !hasError && status === 'loaded') {
     return (
       <img
-        ref={ref as React.RefObject<HTMLImageElement>}
+        ref={ref}
         src={iconUrl}
         alt=''
         width={size}
@@ -42,7 +42,7 @@ export function SiteIcon({ name, url = '', iconUrl, size = 40, className = '' }:
     const loadingIconSize = Math.max(16, Math.round(size * 0.6))
     return (
       <div
-        ref={ref as React.RefObject<HTMLDivElement>}
+        ref={ref}
         className={`flex shrink-0 items-center justify-center rounded-full bg-zinc-100/80 dark:bg-zinc-800/50 ${className}`}
         style={{ width: size, height: size }}
       >
@@ -62,7 +62,7 @@ export function SiteIcon({ name, url = '', iconUrl, size = 40, className = '' }:
   if (iconUrl && !hasError && status === 'idle') {
     return (
       <div
-        ref={ref as React.RefObject<HTMLDivElement>}
+        ref={ref}
         aria-hidden='true'
         className={`shrink-0 rounded-full bg-zinc-100/80 dark:bg-zinc-800/50 ${className}`}
         style={{ width: size, height: size }}
@@ -74,7 +74,7 @@ export function SiteIcon({ name, url = '', iconUrl, size = 40, className = '' }:
   const hue = hashHue(url || name)
   return (
     <span
-      ref={ref as React.RefObject<HTMLSpanElement>}
+      ref={ref}
       aria-hidden='true'
       className={`flex shrink-0 items-center justify-center rounded-full font-semibold text-white select-none ${className}`}
       style={{
