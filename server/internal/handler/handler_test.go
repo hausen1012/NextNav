@@ -1406,3 +1406,84 @@ func TestCreateLinkWithCustomIconURLAPI(t *testing.T) {
 		t.Errorf("expected customIconUrl %q, got %#v", customURL, d.CustomIconURL)
 	}
 }
+
+func TestPatchLinkNullableFields(t *testing.T) {
+	api, h := newTestAPI(t)
+	cookie := setupAdmin(t, api, true)
+
+	const customURL = "https://img.example.com/logo.webp"
+	rec := do(t, h, "POST", "/api/links", reqOpts{
+		cookie: cookie, origin: "http://example.com",
+		body: map[string]any{
+			"categoryId":  1,
+			"title":       "图标链接测试",
+			"url":         "https://example.com/icon-link",
+			"iconUrl":     customURL,
+			"description": "原描述",
+			"backupUrl":   "https://backup.example.com",
+		},
+	})
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("create link: %d %s", rec.Code, rec.Body)
+	}
+	linkID := decode[service.LinkDTO](t, rec).ID
+	patchPath := fmt.Sprintf("/api/links/%d", linkID)
+
+	// 字段未出现时保留原值。
+	rec = do(t, h, "PATCH", patchPath, reqOpts{
+		cookie: cookie, origin: "http://example.com",
+		body: map[string]any{"title": "改名"},
+	})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("patch title: %d %s", rec.Code, rec.Body)
+	}
+	kept := decode[service.LinkDTO](t, rec)
+	if kept.CustomIconURL == nil || *kept.CustomIconURL != customURL {
+		t.Errorf("omitted iconUrl should be kept, got %#v", kept.CustomIconURL)
+	}
+	if kept.Description == nil || *kept.Description != "原描述" {
+		t.Errorf("omitted description should be kept, got %#v", kept.Description)
+	}
+
+	// 显式 null 清空图标链接、描述与备用地址。
+	rec = do(t, h, "PATCH", patchPath, reqOpts{
+		cookie: cookie, origin: "http://example.com",
+		body: map[string]any{
+			"iconUrl":     nil,
+			"description": nil,
+			"backupUrl":   nil,
+		},
+	})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("patch nulls: %d %s", rec.Code, rec.Body)
+	}
+	cleared := decode[service.LinkDTO](t, rec)
+	if cleared.CustomIconURL != nil {
+		t.Errorf("iconUrl should be cleared, got %#v", cleared.CustomIconURL)
+	}
+	if cleared.Description != nil {
+		t.Errorf("description should be cleared, got %#v", cleared.Description)
+	}
+	if cleared.BackupURL != nil {
+		t.Errorf("backupUrl should be cleared, got %#v", cleared.BackupURL)
+	}
+
+	// 空串与 null 等价，均按清空处理。
+	rec = do(t, h, "PATCH", patchPath, reqOpts{
+		cookie: cookie, origin: "http://example.com",
+		body: map[string]any{"iconUrl": customURL},
+	})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("restore iconUrl: %d %s", rec.Code, rec.Body)
+	}
+	rec = do(t, h, "PATCH", patchPath, reqOpts{
+		cookie: cookie, origin: "http://example.com",
+		body: map[string]any{"iconUrl": ""},
+	})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("patch empty iconUrl: %d %s", rec.Code, rec.Body)
+	}
+	if got := decode[service.LinkDTO](t, rec).CustomIconURL; got != nil {
+		t.Errorf("empty iconUrl should be cleared, got %#v", got)
+	}
+}
