@@ -8,7 +8,7 @@
     .\dev.ps1 test     run all tests
 
     Env overrides: PORT (backend), DATA_DIR, WEB_PORT (vite), WEB_HOST (vite), GOTOOLCHAIN,
-    ADMIN_USERNAME, ADMIN_PASSWORD, IMPORT_SAMPLE_DATA.
+    DEBUG (defaults to 1 in dev mode), ADMIN_USERNAME, ADMIN_PASSWORD, IMPORT_SAMPLE_DATA.
 
 .EXAMPLE
     .\dev.ps1
@@ -144,7 +144,10 @@ function Invoke-Dev {
     Require-Tool 'node'
     Ensure-NodeModules
 
-    Write-Banner "Dev mode  backend :$($env:PORT)  vite :$($env:WEB_PORT)"
+    $prevDebug = $env:DEBUG
+    if (-not $env:DEBUG) { $env:DEBUG = '1' }
+
+    Write-Banner "Dev mode  backend :$($env:PORT)  vite :$($env:WEB_PORT)  debug :$($env:DEBUG)"
     Write-Host "Open http://localhost:$($env:WEB_PORT)"
     Write-Host ''
 
@@ -188,6 +191,7 @@ function Invoke-Dev {
         }
         Stop-PortProcess -Port ([int]$env:PORT)
         Stop-PortProcess -Port ([int]$env:WEB_PORT)
+        $env:DEBUG = $prevDebug
         Reset-ConsoleState
         Write-Host 'Stopped cleanly.' -ForegroundColor Green
     }

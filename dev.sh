@@ -5,8 +5,8 @@
 #   ./dev.sh build      # production-ish: build web, embed, single binary, run
 #   ./dev.sh test       # run all tests
 #
-# Env overrides: PORT (backend), DATA_DIR, WEB_PORT (vite), GOTOOLCHAIN,
-#   ADMIN_USERNAME, ADMIN_PASSWORD, IMPORT_SAMPLE_DATA.
+# Env overrides: PORT (backend), DATA_DIR, WEB_PORT (vite), GOTOOLCHAIN, DEBUG
+#   (defaults to 1 in dev mode), ADMIN_USERNAME, ADMIN_PASSWORD, IMPORT_SAMPLE_DATA.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -41,6 +41,9 @@ case "$mode" in
     require go
     require npm
 
+    DEBUG="${DEBUG:-1}"
+    export DEBUG
+
     if [ ! -f web/node_modules/.bin/tsc ]; then
       banner "安装前端依赖"
       if [ -f web/package-lock.json ]; then
@@ -50,7 +53,7 @@ case "$mode" in
       fi
     fi
 
-    banner "开发模式  backend :$PORT  vite :$WEB_PORT"
+    banner "开发模式  backend :$PORT  vite :$WEB_PORT  debug :$DEBUG"
     echo "打开 http://localhost:$WEB_PORT"
 
     # Both processes die together; whichever exits first tears the other down.
