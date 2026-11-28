@@ -120,28 +120,35 @@ func (s *Service) FetchMeta(rawURL string) (*MetaResult, error) {
 
 func (s *Service) fetchAndSaveFavicon(ctx context.Context, favURL string) (string, error) {
 	policy, client := s.fetchRuntime()
-	req, err := newFetchRequest(ctx, http.MethodGet, favURL, policy.IconUserAgent, policy.IconAccept)
+	data, err := s.fetchIconData(ctx, client, policy, favURL)
 	if err != nil {
 		return "", err
+	}
+	return s.SaveIconContent(data, favURL)
+}
+
+func (s *Service) fetchIconData(ctx context.Context, client *http.Client, policy FetchPolicy, favURL string) ([]byte, error) {
+	req, err := newFetchRequest(ctx, http.MethodGet, favURL, policy.IconUserAgent, policy.IconAccept)
+	if err != nil {
+		return nil, err
 	}
 
 	resp, err := client.Do(req)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return "", fmt.Errorf("icon status %d", resp.StatusCode)
+		return nil, fmt.Errorf("icon status %d", resp.StatusCode)
 	}
 
 	data, err := io.ReadAll(io.LimitReader(resp.Body, policy.IconMaxBytes))
-	if err != nil || len(data) == 0 {
-		if err == nil {
-			err = errors.New("empty icon data")
-		}
-		return "", err
+	if err != nil {
+		return nil, err
 	}
-
-	return s.SaveIconContent(data, favURL)
+	if len(data) == 0 {
+		return nil, errors.New("empty icon data")
+	}
+	return data, nil
 }

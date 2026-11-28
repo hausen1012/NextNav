@@ -176,6 +176,8 @@ data/
   nextnav.db
   icons/
     ab/cd/abcdef0123456789.webp     ← 文件名 = 内容 sha256 前 16 位
+  favicon-cache/
+    ab/cd/<sha256(domain)>.<ext>    ← /api/favicon 的域名缓存
 ```
 
 - 路径规则：`icons/<hash前2位>/<hash第3-4位>/<hash16>.<ext>`，避免单目录文件过多。
@@ -184,6 +186,7 @@ data/
 - 上传限制：单文件 ≤ 1 MB。抓取 favicon 同样走此限制，超限按失败处理。
 - `icon_path` 存相对 `data/` 的路径（如 `icons/ab/cd/....webp`），对外 URL 为 `/icons/ab/cd/....webp`。
 - 引用计数：链接、分类与 `site.logo_path` 都算引用。删除链接、清除图标或换 Logo 时，若文件引用归零则立即删除；`POST /api/icons/purge` 扫描目录回收其余孤立文件。
+- `/api/favicon` 缓存独立存放于 `favicon-cache/<sha256(domain)前2位>/<第3-4位>/<sha256(domain)>.<ext>`，不参与 `icons/` 的引用计数与清理，可随时删除后重新抓取。
 
 ---
 
@@ -241,5 +244,6 @@ data/
 | 0008_drop_is_sample | 移除 `category` / `link` 的示例标记字段，`PRAGMA user_version = 8` |
 | 0009_drop_link_check | 最近一次检测详情迁入 `link`，删除 `link_check` 表，`PRAGMA user_version = 9` |
 | 0010_drop_api_token | 删除 `api_token` 表，令牌改存 `setting.api.token`，`PRAGMA user_version = 10` |
+| 0011_drop_favicon_cache | Favicon 缓存改为按域名哈希落盘，删除 `favicon_cache` 表，`PRAGMA user_version = 11` |
 
 后续变更一律新增 `000N_*.sql`，不改历史文件。启动时在事务内逐版本执行，失败则回滚并拒绝启动（打印到 stderr）。

@@ -77,4 +77,10 @@ func TestMigrateDropLinkCheck(t *testing.T) {
 	if count != 0 {
 		t.Fatalf("link_check table still exists")
 	}
+	if err := st.DB.QueryRow(`SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'favicon_cache'`).Scan(&count); err != nil {
+		t.Fatalf("query sqlite_master: %v", err)
+	}
+	if count != 0 {
+		t.Fatalf("favicon_cache table still exists")
+	}
 }

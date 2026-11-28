@@ -3,7 +3,9 @@ package handler
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"crypto/tls"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -1150,6 +1152,25 @@ var dummyPNG = []byte{
 	0x42, 0x60, 0x82,
 }
 
+// seedFaviconCache 按 /api/favicon 的域名哈希路径预置图标文件。
+func seedFaviconCache(t *testing.T, api *API, domain string, data []byte) {
+	t.Helper()
+	ext, err := service.DetectImageType(data, "")
+	if err != nil {
+		t.Fatalf("detect icon type: %v", err)
+	}
+	sum := sha256.Sum256([]byte(domain))
+	hash := hex.EncodeToString(sum[:])
+	rel := filepath.ToSlash(filepath.Join("favicon-cache", hash[:2], hash[2:4], hash+ext))
+	full := filepath.Join(api.Service.DataDir(), filepath.FromSlash(rel))
+	if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+		t.Fatalf("mkdir favicon cache: %v", err)
+	}
+	if err := os.WriteFile(full, data, 0o644); err != nil {
+		t.Fatalf("write favicon cache: %v", err)
+	}
+}
+
 // uploadIcon posts a PNG as the icon of the given link.
 func uploadIcon(t *testing.T, h http.Handler, cookie *http.Cookie, linkID int) *httptest.ResponseRecorder {
 	t.Helper()
@@ -1339,13 +1360,7 @@ func TestServeFaviconAPI(t *testing.T) {
 	}
 
 	// 2. 有效路径请求并命中预设缓存
-	relPath, err := api.Service.SaveIconContent(dummyPNG, "baidu.png")
-	if err != nil {
-		t.Fatalf("save icon content: %v", err)
-	}
-	if err := api.Service.Store().SetFaviconCache("www.baidu.com", relPath); err != nil {
-		t.Fatalf("set favicon cache: %v", err)
-	}
+	seedFaviconCache(t, api, "www.baidu.com", dummyPNG)
 
 	// 请求 /api/favicon/www.baidu.com.png
 	rec = do(t, h, "GET", "/api/favicon/www.baidu.com.png", reqOpts{})

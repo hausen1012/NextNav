@@ -502,33 +502,6 @@ func TestLinkWithCustomIconURL(t *testing.T) {
 	_ = st
 }
 
-func TestFaviconCache(t *testing.T) {
-	_, st := newTestService(t)
-
-	// 写入缓存并读取
-	err := st.SetFaviconCache("www.baidu.com", "icons/ab/cd/test.png")
-	if err != nil {
-		t.Fatalf("set favicon cache: %v", err)
-	}
-
-	cached, err := st.GetFaviconCache("www.baidu.com")
-	if err != nil {
-		t.Fatalf("get favicon cache: %v", err)
-	}
-	if cached != "icons/ab/cd/test.png" {
-		t.Errorf("expected 'icons/ab/cd/test.png', got %q", cached)
-	}
-
-	// 检查引用计数
-	count, err := st.CountIconReferences("icons/ab/cd/test.png")
-	if err != nil {
-		t.Fatalf("count icon references: %v", err)
-	}
-	if count != 1 {
-		t.Errorf("expected 1 reference from favicon_cache, got %d", count)
-	}
-}
-
 func TestFormatFaviconURLAndExtractDomain(t *testing.T) {
 	// 测试 ExtractDomain
 	tests := []struct {

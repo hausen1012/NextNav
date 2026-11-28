@@ -158,10 +158,6 @@ func (s *Store) CountIconReferences(relPath string) (int64, error) {
 	if err := s.DB.QueryRow(`SELECT COUNT(*) FROM setting WHERE key = 'site.logo_path' AND value = ?`, relPath).Scan(&n); err != nil {
 		return 0, err
 	}
-	total += n
-	if err := s.DB.QueryRow(`SELECT COUNT(*) FROM favicon_cache WHERE icon_path = ?`, relPath).Scan(&n); err != nil {
-		return 0, err
-	}
 	return total + n, nil
 }
 
@@ -172,9 +168,7 @@ func (s *Store) ListIconPaths() ([]string, error) {
 		UNION
 		SELECT icon_path FROM category WHERE icon_path IS NOT NULL AND icon_path <> ''
 		UNION
-		SELECT value FROM setting WHERE key = 'site.logo_path' AND value <> ''
-		UNION
-		SELECT icon_path FROM favicon_cache WHERE icon_path IS NOT NULL AND icon_path <> ''`)
+		SELECT value FROM setting WHERE key = 'site.logo_path' AND value <> ''`)
 	if err != nil {
 		return nil, err
 	}

@@ -164,13 +164,7 @@ func TestFaviconAccessWildcardAllowsMissingSource(t *testing.T) {
 
 func TestFaviconRouteEnforcesAccess(t *testing.T) {
 	api, h := newTestAPIWithFaviconDomains(t, "nav.example.com")
-	relPath, err := api.Service.SaveIconContent(dummyPNG, "example.png")
-	if err != nil {
-		t.Fatalf("save icon: %v", err)
-	}
-	if err := api.Service.Store().SetFaviconCache("example.com", relPath); err != nil {
-		t.Fatalf("cache favicon: %v", err)
-	}
+	seedFaviconCache(t, api, "example.com", dummyPNG)
 
 	req := httptest.NewRequest(http.MethodGet, "/api/favicon/example.com.png", nil)
 	req.RemoteAddr = "203.0.113.10:1234"
@@ -212,13 +206,7 @@ func TestFaviconRouteEnforcesAccess(t *testing.T) {
 
 func TestFaviconAccessFollowsRuntimeSettings(t *testing.T) {
 	api, h := newTestAPIWithFaviconDomains(t, "nav.example.com")
-	relPath, err := api.Service.SaveIconContent(dummyPNG, "example.png")
-	if err != nil {
-		t.Fatalf("save icon: %v", err)
-	}
-	if err := api.Service.Store().SetFaviconCache("example.com", relPath); err != nil {
-		t.Fatalf("cache favicon: %v", err)
-	}
+	seedFaviconCache(t, api, "example.com", dummyPNG)
 
 	requestStatus := func(referer string) int {
 		req := httptest.NewRequest(http.MethodGet, "/api/favicon/example.com.png", nil)

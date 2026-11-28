@@ -2,6 +2,8 @@ package service
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"io"
 	"net/http"
@@ -17,6 +19,8 @@ var (
 	ErrInvalidDomain   = errors.New("invalid domain")
 	ErrFaviconNotFound = errors.New("favicon not found")
 )
+
+var faviconCacheExts = []string{".ico", ".png", ".jpg", ".webp"}
 
 // CleanDomain normalizes a domain string, stripping protocols and paths.
 func CleanDomain(raw string) (string, error) {
@@ -86,24 +90,16 @@ func (s *Service) GetOrFetchFavicon(ctx context.Context, domain string) (string,
 		return "", err
 	}
 
-	// 1. Check database cache
-	if iconPath, err := s.store.GetFaviconCache(dom); err == nil && iconPath != "" {
-		fullPath := filepath.Join(s.DataDir(), filepath.FromSlash(iconPath))
-		if info, statErr := os.Stat(fullPath); statErr == nil && !info.IsDir() {
-			return iconPath, nil
-		}
+	// 1. Check filesystem cache
+	if iconPath, ok := s.findCachedFavicon(dom); ok {
+		return iconPath, nil
 	}
 
-	// 2. Fetch from remote
+	// 2. Fetch from remote and persist under the domain key
 	iconPath, err := s.fetchFaviconForDomain(ctx, dom)
 	if err != nil {
 		slogx.Warn("获取网站图标失败: 未能从远端获取图标", "domain", dom, "err", err)
 		return "", err
-	}
-
-	// 3. Cache result
-	if cacheErr := s.store.SetFaviconCache(dom, iconPath); cacheErr != nil {
-		slogx.Error("保存图标缓存映射失败", "domain", dom, "iconPath", iconPath, "err", cacheErr)
 	}
 	return iconPath, nil
 }
@@ -127,7 +123,7 @@ func (s *Service) fetchFaviconForDomain(ctx context.Context, dom string) (string
 			resp.Body.Close()
 
 			if iconURL != "" {
-				if path, err := s.fetchAndSaveFavicon(ctx, iconURL); err == nil && path != "" {
+				if path, ok := s.fetchAndCacheFavicon(ctx, client, policy, dom, iconURL); ok {
 					return path, nil
 				}
 			}
@@ -135,12 +131,79 @@ func (s *Service) fetchFaviconForDomain(ctx context.Context, dom string) (string
 
 		// Fallback directly to /favicon.ico
 		directFavicon := scheme + dom + "/favicon.ico"
-		if path, err := s.fetchAndSaveFavicon(ctx, directFavicon); err == nil && path != "" {
+		if path, ok := s.fetchAndCacheFavicon(ctx, client, policy, dom, directFavicon); ok {
 			return path, nil
 		}
 	}
 
 	return "", ErrFaviconNotFound
+}
+
+func (s *Service) fetchAndCacheFavicon(ctx context.Context, client *http.Client, policy FetchPolicy, dom, favURL string) (string, bool) {
+	data, err := s.fetchIconData(ctx, client, policy, favURL)
+	if err != nil || len(data) == 0 {
+		return "", false
+	}
+	path, err := s.saveFaviconCache(dom, data, favURL)
+	if err != nil {
+		slogx.Warn("保存网站图标缓存失败", "domain", dom, "url", favURL, "err", err)
+		return "", false
+	}
+	return path, true
+}
+
+// findCachedFavicon 返回域名对应的缓存图标路径，文件不存在时返回 false。
+func (s *Service) findCachedFavicon(domain string) (string, bool) {
+	dom, err := CleanDomain(domain)
+	if err != nil {
+		return "", false
+	}
+	relBase, absBase := s.faviconCacheBase(dom)
+	for _, ext := range faviconCacheExts {
+		info, statErr := os.Stat(absBase + ext)
+		if statErr == nil && !info.IsDir() {
+			return relBase + ext, true
+		}
+	}
+	return "", false
+}
+
+// faviconCacheBase 返回域名缓存的相对路径前缀与绝对路径前缀。
+func (s *Service) faviconCacheBase(dom string) (string, string) {
+	sum := sha256.Sum256([]byte(dom))
+	hash := hex.EncodeToString(sum[:])
+	relBase := filepath.ToSlash(filepath.Join("favicon-cache", hash[:2], hash[2:4], hash))
+	return relBase, filepath.Join(s.DataDir(), filepath.FromSlash(relBase))
+}
+
+// saveFaviconCache 按域名哈希落盘图标内容并返回相对路径。
+func (s *Service) saveFaviconCache(domain string, data []byte, filename string) (string, error) {
+	dom, err := CleanDomain(domain)
+	if err != nil {
+		return "", err
+	}
+	ext, err := s.validateIconContent(data, filename)
+	if err != nil {
+		return "", err
+	}
+
+	relBase, absBase := s.faviconCacheBase(dom)
+	fullPath := absBase + ext
+	if err := writeFileAtomic(fullPath, data); err != nil {
+		slogx.Error("写入网站图标缓存失败", "domain", dom, "path", fullPath, "err", err)
+		return "", err
+	}
+
+	// 刷新后的图标类型可能变化，清理旧扩展名，避免查到上一次的文件。
+	for _, oldExt := range faviconCacheExts {
+		if oldExt == ext {
+			continue
+		}
+		if removeErr := os.Remove(absBase + oldExt); removeErr != nil && !os.IsNotExist(removeErr) {
+			slogx.Warn("清理旧网站图标缓存失败", "domain", dom, "path", absBase+oldExt, "err", removeErr)
+		}
+	}
+	return relBase + ext, nil
 }
 
 func extractIconURLFromResp(resp *http.Response, maxBytes int64) string {

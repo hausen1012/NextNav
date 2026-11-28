@@ -76,13 +76,45 @@ func DetectImageType(data []byte, filename string) (string, error) {
 	return "", ErrInvalidImageType
 }
 
-// SaveIconContent stores image data under icons/ab/cd/abcdef0123456789.<ext>
-func (s *Service) SaveIconContent(data []byte, filename string) (string, error) {
+// validateIconContent 校验大小限制并返回规范化扩展名。
+func (s *Service) validateIconContent(data []byte, filename string) (string, error) {
 	policy, _ := s.fetchRuntime()
 	if int64(len(data)) > policy.IconMaxBytes {
 		return "", ErrImageTooLarge
 	}
-	ext, err := DetectImageType(data, filename)
+	return DetectImageType(data, filename)
+}
+
+// writeFileAtomic 先写同目录临时文件再重命名，避免读取到半截文件。
+func writeFileAtomic(fullPath string, data []byte) error {
+	dir := filepath.Dir(fullPath)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+
+	tmp, err := os.CreateTemp(dir, ".tmp-*")
+	if err != nil {
+		return err
+	}
+	tmpPath := tmp.Name()
+	defer os.Remove(tmpPath)
+
+	if _, err := tmp.Write(data); err != nil {
+		_ = tmp.Close()
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	if err := os.Chmod(tmpPath, 0o644); err != nil {
+		return err
+	}
+	return os.Rename(tmpPath, fullPath)
+}
+
+// SaveIconContent stores image data under icons/ab/cd/abcdef0123456789.<ext>
+func (s *Service) SaveIconContent(data []byte, filename string) (string, error) {
+	ext, err := s.validateIconContent(data, filename)
 	if err != nil {
 		return "", err
 	}
@@ -93,14 +125,8 @@ func (s *Service) SaveIconContent(data []byte, filename string) (string, error) 
 	p2 := hashStr[2:4]
 	fn := hashStr[:16] + ext
 
-	dir := filepath.Join(s.DataDir(), "icons", p1, p2)
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		slogx.Error("创建图标存储目录失败", "dir", dir, "err", err)
-		return "", fmt.Errorf("mkdir icon dir: %w", err)
-	}
-
-	fullPath := filepath.Join(dir, fn)
-	if err := os.WriteFile(fullPath, data, 0o644); err != nil {
+	fullPath := filepath.Join(s.DataDir(), "icons", p1, p2, fn)
+	if err := writeFileAtomic(fullPath, data); err != nil {
 		slogx.Error("写入图标文件失败", "path", fullPath, "err", err)
 		return "", fmt.Errorf("write icon: %w", err)
 	}
