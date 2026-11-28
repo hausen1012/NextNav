@@ -45,7 +45,7 @@ export function AdminIconsPage() {
   const [kind, setKind] = useState<'all' | 'icon' | 'favicon'>('all')
   const [usage, setUsage] = useState<'all' | 'orphan' | 'referenced'>('all')
   const [page, setPage] = useState(1)
-  const [pageSize, setPageSize] = useState(20)
+  const [pageSize, setPageSize] = useState(10)
   const [deleting, setDeleting] = useState<IconFileDTO | null>(null)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
@@ -350,7 +350,6 @@ export function AdminIconsPage() {
           total={filtered.length}
           onPageChange={setPage}
           onPageSizeChange={setPageSize}
-          pageSizeOptions={[20, 50, 100]}
         />
       )}
 
