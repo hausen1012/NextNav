@@ -1,0 +1,318 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ApiError, api } from './api'
+import {
+  canServeCachedData,
+  collectPublicIconUrls,
+  defaultCacheState,
+  isCacheMetadataUsable,
+  normalizeExpiry,
+  shouldCacheApiResponse,
+  type CacheMetadata,
+  type CacheState,
+} from './cache-store'
+import {
+  BUILTIN_FAVICON_PRESETS,
+  MAX_FAVICON_PRESETS,
+  hasFaviconPreset,
+  normalizeFaviconPreset,
+  parseFaviconPresets,
+} from './favicon-presets'
+import { clearImageCache, isImageCached, markImageCached, preloadImage } from './image-loader'
+import { extractDomain, formatFaviconUrl, hashHue, hostOf, initialOf } from './utils'
+
+function htmlResponse(status: number, statusText: string) {
+  return new Response('<!doctype html> <html> <h1>502 Bad Gateway</h1> </html>', {
+    status,
+    statusText,
+    headers: { 'Content-Type': 'text/html' },
+  })
+}
+
+describe('api 请求异常处理', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('服务返回 HTML 页面时不抛出 JSON 解析异常', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => htmlResponse(200, 'OK')))
+
+    const error = await api.home().catch((err: unknown) => err)
+
+    expect(error).toBeInstanceOf(ApiError)
+    expect((error as Error).message).not.toContain('Unexpected token')
+    expect((error as Error).message).not.toContain('<html>')
+  })
+
+  it('网关返回 HTML 错误页时给出可读错误', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => htmlResponse(502, 'Bad Gateway')))
+
+    const error = await api.home().catch((err: unknown) => err)
+
+    expect(error).toBeInstanceOf(ApiError)
+    expect((error as ApiError).status).toBe(502)
+    expect((error as Error).message).not.toContain('Unexpected token')
+  })
+
+  it('网络请求失败时给出可读错误', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => {
+      throw new TypeError('Failed to fetch')
+    }))
+
+    const error = await api.home().catch((err: unknown) => err)
+
+    expect(error).toBeInstanceOf(ApiError)
+    expect((error as ApiError)).toMatchObject({ status: 0, code: 'network_error' })
+    expect((error as Error).message).toContain('网络连接失败')
+  })
+
+  it('正常 JSON 错误响应仍解析出业务错误码与消息', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(
+      JSON.stringify({ error: { code: 'bad_credentials', message: '用户名或密码错误' } }),
+      { status: 401, statusText: 'Unauthorized', headers: { 'Content-Type': 'application/json' } },
+    )))
+
+    const error = await api.login('x', 'y').catch((err: unknown) => err)
+
+    expect(error).toBeInstanceOf(ApiError)
+    expect((error as ApiError)).toMatchObject({ status: 401, code: 'bad_credentials', message: '用户名或密码错误' })
+  })
+})
+
+const now = 1_800_000_000_000
+
+function metadata(overrides: Partial<CacheMetadata> = {}): CacheMetadata {
+  return {
+    scope: 'private',
+    expiresAt: now + 60_000,
+    epoch: 3,
+    cachedAt: now - 1000,
+    ...overrides,
+  }
+}
+
+function state(overrides: Partial<CacheState> = {}): CacheState {
+  return {
+    scope: 'private',
+    expiresAt: now + 60_000,
+    epoch: 3,
+    updatedAt: now - 1000,
+    ...overrides,
+  }
+}
+
+describe('PWA 缓存有效性', () => {
+  it('允许未到期的私有缓存', () => {
+    expect(canServeCachedData(metadata(), state(), now)).toBe(true)
+  })
+
+  it('会话到期后拒绝私有缓存', () => {
+    const expired = metadata({ expiresAt: now })
+    expect(isCacheMetadataUsable(expired, now)).toBe(false)
+    expect(canServeCachedData(expired, state(), now)).toBe(false)
+    expect(canServeCachedData(metadata(), state({ expiresAt: now }), now)).toBe(false)
+  })
+
+  it('退出或轮换 epoch 后拒绝私有缓存', () => {
+    expect(canServeCachedData(metadata(), state({ scope: 'public' }), now)).toBe(false)
+    expect(canServeCachedData(metadata(), state({ epoch: 4 }), now)).toBe(false)
+  })
+
+  it('公开缓存可跨会话使用且仍受有效期约束', () => {
+    const publicMetadata = metadata({ scope: 'public', epoch: 0, expiresAt: now + 1 })
+    expect(canServeCachedData(publicMetadata, state({ scope: 'public', epoch: 9 }), now)).toBe(true)
+    expect(canServeCachedData({ ...publicMetadata, expiresAt: now }, state(), now)).toBe(false)
+  })
+
+  it('拒绝损坏或来源不明的缓存元数据', () => {
+    expect(isCacheMetadataUsable(metadata({ cachedAt: 0 }), now)).toBe(false)
+    expect(isCacheMetadataUsable(metadata({ epoch: -1 }), now)).toBe(false)
+    expect(isCacheMetadataUsable(metadata({ expiresAt: Number.NaN }), now)).toBe(false)
+    expect(defaultCacheState()).toEqual({ scope: 'public', expiresAt: 0, epoch: 0, updatedAt: 0 })
+  })
+
+  it('只缓存导航数据和私有身份', () => {
+    expect(shouldCacheApiResponse('/api/home', 'public')).toBe(true)
+    expect(shouldCacheApiResponse('/api/home', 'private')).toBe(true)
+    expect(shouldCacheApiResponse('/api/me', 'private')).toBe(true)
+    expect(shouldCacheApiResponse('/api/me', 'public')).toBe(false)
+  })
+
+  it('将服务端秒级到期时间转换为毫秒', () => {
+    const seconds = Math.floor(now / 1000)
+    expect(normalizeExpiry(seconds)).toBe(seconds * 1000)
+    expect(normalizeExpiry(now)).toBe(now)
+    expect(normalizeExpiry(0)).toBe(0)
+    expect(normalizeExpiry(Number.NaN)).toBe(0)
+  })
+
+  it('清理私有缓存时保留公开导航图标', () => {
+    const urls = new Set<string>()
+    collectPublicIconUrls({
+      site: { logoUrl: '/icons/site.png' },
+      groups: [{
+        isPrivate: false,
+        links: [
+          { isPrivate: false, iconUrl: '/icons/public.png' },
+          { isPrivate: true, iconUrl: '/icons/private.png' },
+        ],
+      }],
+    }, urls)
+    expect([...urls].sort()).toEqual(['/icons/public.png', '/icons/site.png'])
+  })
+})
+
+describe('favicon presets', () => {
+  it('归一化名称与地址并拒绝非法输入', () => {
+    expect(normalizeFaviconPreset({ name: ' 测试 ', url: ' https://example.com/{domain} ' })).toEqual({
+      name: '测试',
+      url: 'https://example.com/{domain}',
+    })
+    expect(normalizeFaviconPreset({ name: '', url: 'https://example.com' })).toBeNull()
+    expect(normalizeFaviconPreset({ name: '测试', url: ' ' })).toBeNull()
+    expect(normalizeFaviconPreset({ name: 'a'.repeat(25), url: 'https://example.com' })).toBeNull()
+    expect(normalizeFaviconPreset({ name: '测试', url: 'https://a.com\nhttps://b.com' })).toBeNull()
+  })
+
+  it('解析存储内容时跳过无效项与重复地址', () => {
+    const raw = JSON.stringify([
+      { name: 'A', url: 'https://a.com/{domain}' },
+      null,
+      { name: 1, url: 'https://bad.com' },
+      { name: 'B', url: ' https://a.com/{domain} ' },
+      { name: 'C', url: 'https://c.com/{domain}' },
+    ])
+    expect(parseFaviconPresets(raw)).toEqual([
+      { name: 'A', url: 'https://a.com/{domain}' },
+      { name: 'C', url: 'https://c.com/{domain}' },
+    ])
+    expect(parseFaviconPresets('{broken')).toEqual([])
+    expect(parseFaviconPresets('{}')).toEqual([])
+  })
+
+  it('按数量上限截断预设列表', () => {
+    const raw = JSON.stringify(
+      Array.from({ length: MAX_FAVICON_PRESETS + 5 }, (_, index) => ({
+        name: `预设${index}`,
+        url: `https://example.com/${index}`,
+      })),
+    )
+    expect(parseFaviconPresets(raw)).toHaveLength(MAX_FAVICON_PRESETS)
+  })
+
+  it('按地址判重时忽略大小写与首尾空格', () => {
+    expect(hasFaviconPreset(BUILTIN_FAVICON_PRESETS, ' HTTPS://A.FAVICON.IM/{domain} ')).toBe(true)
+    expect(hasFaviconPreset(BUILTIN_FAVICON_PRESETS, 'https://example.com')).toBe(false)
+  })
+
+  it('内置预设均有效且地址不重复', () => {
+    const urls = BUILTIN_FAVICON_PRESETS.map((preset) => preset.url)
+    expect(new Set(urls).size).toBe(urls.length)
+    expect(BUILTIN_FAVICON_PRESETS.every((preset) => normalizeFaviconPreset(preset) !== null)).toBe(true)
+  })
+})
+
+describe('image-loader', () => {
+  beforeEach(() => {
+    clearImageCache()
+  })
+
+  it('correctly tracks cached image URLs', () => {
+    expect(isImageCached('https://example.com/icon.png')).toBe(false)
+    markImageCached('https://example.com/icon.png')
+    expect(isImageCached('https://example.com/icon.png')).toBe(true)
+    expect(isImageCached('https://example.com/other.jpg')).toBe(false)
+  })
+
+  it('rejects empty or blank URLs', async () => {
+    await expect(preloadImage('')).rejects.toThrow('Empty image URL')
+  })
+
+  it('resolves immediately if already cached', async () => {
+    markImageCached('https://example.com/cached.png')
+    const result = await preloadImage('https://example.com/cached.png')
+    expect(result).toBe('https://example.com/cached.png')
+  })
+
+  it('preloads and marks as cached in fallback environment', async () => {
+    const url = 'https://example.com/new-icon.png'
+    expect(isImageCached(url)).toBe(false)
+    const result = await preloadImage(url)
+    expect(result).toBe(url)
+    expect(isImageCached(url)).toBe(true)
+  })
+
+  it('clears all cached URLs upon clearImageCache call', () => {
+    markImageCached('https://example.com/1.png')
+    markImageCached('https://example.com/2.png')
+    expect(isImageCached('https://example.com/1.png')).toBe(true)
+    clearImageCache()
+    expect(isImageCached('https://example.com/1.png')).toBe(false)
+    expect(isImageCached('https://example.com/2.png')).toBe(false)
+  })
+})
+
+describe('extractDomain & formatFaviconUrl', () => {
+  it('extracts domain correctly', () => {
+    expect(extractDomain('https://www.amjun.com/index.html')).toBe('www.amjun.com')
+    expect(extractDomain('http://baidu.com')).toBe('baidu.com')
+    expect(extractDomain('v2ex.com/t/123')).toBe('v2ex.com')
+    expect(extractDomain('')).toBe('')
+  })
+
+  it('formats favicon URL using template', () => {
+    expect(formatFaviconUrl('https://a.favicon.im/', 'https://www.amjun.com')).toBe('https://a.favicon.im/www.amjun.com')
+    expect(formatFaviconUrl('https://a.favicon.im', 'https://www.amjun.com')).toBe('https://a.favicon.im/www.amjun.com')
+    expect(formatFaviconUrl('https://nav.amjun.com/api/favicon/{domain}.png', 'https://www.amjun.com')).toBe('https://nav.amjun.com/api/favicon/www.amjun.com.png')
+    expect(formatFaviconUrl('/api/favicon/{domain}.png', 'baidu.com')).toBe('/api/favicon/baidu.com.png')
+    expect(formatFaviconUrl('', 'https://www.amjun.com')).toBeNull()
+    expect(formatFaviconUrl('https://a.favicon.im', '')).toBeNull()
+  })
+})
+
+describe('initialOf', () => {
+  it('returns the first character of a title', () => {
+    expect(initialOf('GitHub')).toBe('G')
+  })
+
+  it('handles CJK titles by taking one code point', () => {
+    expect(initialOf('微信')).toBe('微')
+  })
+
+  it('uppercases latin characters', () => {
+    expect(initialOf('figma')).toBe('F')
+  })
+
+  it('falls back to ? for blank input', () => {
+    expect(initialOf('   ')).toBe('?')
+    expect(initialOf('')).toBe('?')
+  })
+})
+
+describe('hostOf', () => {
+  it('strips a leading www and returns the host', () => {
+    expect(hostOf('https://www.github.com/foo')).toBe('github.com')
+    expect(hostOf('https://news.ycombinator.com/')).toBe('news.ycombinator.com')
+  })
+
+  it('keeps subdomains other than www', () => {
+    expect(hostOf('https://js.design')).toBe('js.design')
+  })
+
+  it('falls back to the raw input when the URL is invalid', () => {
+    expect(hostOf('not a url')).toBe('not a url')
+  })
+})
+
+describe('hashHue', () => {
+  it('is deterministic and inside the hue range', () => {
+    const a = hashHue('https://github.com')
+    const b = hashHue('https://github.com')
+    expect(a).toBe(b)
+    expect(a).toBeGreaterThanOrEqual(0)
+    expect(a).toBeLessThan(360)
+  })
+
+  it('differs for different inputs', () => {
+    expect(hashHue('github.com')).not.toBe(hashHue('gitlab.com'))
+  })
+})
