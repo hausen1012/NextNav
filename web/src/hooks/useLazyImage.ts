@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
-import { isImageCached, preloadImage } from '@/lib/image-loader'
+import { isImageCached, isImageFailed, preloadImage } from '@/lib/image-loader'
 
 export type LazyImageStatus = 'idle' | 'loading' | 'loaded' | 'error'
 
@@ -21,6 +21,7 @@ export function useLazyImage({
   const [status, setStatus] = useState<LazyImageStatus>(() => {
     if (!src || !enabled) return 'idle'
     if (isBlobOrData || isImageCached(src)) return 'loaded'
+    if (isImageFailed(src)) return 'error'
     return 'idle'
   })
 
@@ -33,6 +34,12 @@ export function useLazyImage({
     // 本地 blob 或 data URL，或者已在内存缓存中，直接展示，无需重复进入 loading
     if (isBlobOrData || isImageCached(src)) {
       setStatus('loaded')
+      return
+    }
+
+    // 会话内已判定失败的图标直接进入降级，不再重复请求
+    if (isImageFailed(src)) {
+      setStatus('error')
       return
     }
 

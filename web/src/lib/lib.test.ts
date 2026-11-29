@@ -17,7 +17,14 @@ import {
   normalizeFaviconPreset,
   parseFaviconPresets,
 } from './favicon-presets'
-import { clearImageCache, isImageCached, markImageCached, preloadImage } from './image-loader'
+import {
+  clearImageCache,
+  IMAGE_LOAD_TIMEOUT_MS,
+  isImageCached,
+  isImageFailed,
+  markImageCached,
+  preloadImage,
+} from './image-loader'
 import { extractDomain, formatFaviconUrl, hashHue, hostOf, initialOf } from './utils'
 
 function htmlResponse(status: number, statusText: string) {
@@ -216,6 +223,11 @@ describe('image-loader', () => {
     clearImageCache()
   })
 
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+
   it('correctly tracks cached image URLs', () => {
     expect(isImageCached('https://example.com/icon.png')).toBe(false)
     markImageCached('https://example.com/icon.png')
@@ -248,6 +260,31 @@ describe('image-loader', () => {
     clearImageCache()
     expect(isImageCached('https://example.com/1.png')).toBe(false)
     expect(isImageCached('https://example.com/2.png')).toBe(false)
+  })
+
+  it('rejects on timeout and skips repeated preloads for the failed URL', async () => {
+    expect(IMAGE_LOAD_TIMEOUT_MS).toBe(30_000)
+    vi.useFakeTimers()
+    vi.stubGlobal('window', {})
+    vi.stubGlobal(
+      'Image',
+      class {
+        decoding = ''
+        referrerPolicy = ''
+        onload: (() => void) | null = null
+        onerror: ((err: unknown) => void) | null = null
+        set src(_value: string) {}
+      }
+    )
+
+    const url = 'https://example.com/slow-icon.png'
+    const pending = preloadImage(url, 1000)
+    const assertion = expect(pending).rejects.toThrow('Image load timeout')
+    await vi.advanceTimersByTimeAsync(1000)
+    await assertion
+
+    expect(isImageFailed(url)).toBe(true)
+    await expect(preloadImage(url, 1000)).rejects.toThrow('previously failed')
   })
 })
 

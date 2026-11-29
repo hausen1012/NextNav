@@ -3,12 +3,17 @@ import { act, cleanup, render, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SiteIcon } from './SiteIcon'
 
-const { cachedImages } = vi.hoisted(() => ({ cachedImages: new Set<string>() }))
+const { cachedImages, failedImages } = vi.hoisted(() => ({
+  cachedImages: new Set<string>(),
+  failedImages: new Set<string>(),
+}))
 
 vi.mock('@/lib/image-loader', () => ({
   isImageCached: (url: string) => cachedImages.has(url),
+  isImageFailed: (url: string) => failedImages.has(url),
   markImageCached: (url: string) => cachedImages.add(url),
   preloadImage: (url: string) => {
+    if (failedImages.has(url)) return Promise.reject(new Error('icon load failed'))
     cachedImages.add(url)
     return Promise.resolve(url)
   },
@@ -47,6 +52,7 @@ class MockIntersectionObserver {
 describe('SiteIcon 图标地址变化', () => {
   beforeEach(() => {
     cachedImages.clear()
+    failedImages.clear()
     MockIntersectionObserver.instances = []
     vi.stubGlobal('IntersectionObserver', MockIntersectionObserver)
   })
@@ -79,5 +85,31 @@ describe('SiteIcon 图标地址变化', () => {
     await waitFor(() => {
       expect(container.querySelector('img[src="/icons/new.png"]')).not.toBeNull()
     })
+  })
+})
+
+describe('SiteIcon 加载失败降级', () => {
+  beforeEach(() => {
+    cachedImages.clear()
+    failedImages.clear()
+    MockIntersectionObserver.instances = []
+    vi.stubGlobal('IntersectionObserver', MockIntersectionObserver)
+  })
+
+  afterEach(() => {
+    cleanup()
+    vi.unstubAllGlobals()
+  })
+
+  it('图标加载失败后按域名首字母降级', () => {
+    const iconUrl = '/icons/broken.png'
+    failedImages.add(iconUrl)
+
+    const { container } = render(
+      <SiteIcon name='阿里云' url='https://github.com/foo/bar' iconUrl={iconUrl} />
+    )
+
+    expect(container.querySelector('img')).toBeNull()
+    expect(container.textContent).toBe('G')
   })
 })

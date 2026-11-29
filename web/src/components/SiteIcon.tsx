@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useLazyImage } from '@/hooks/useLazyImage'
-import { hashHue, initialOf } from '@/lib/utils'
+import { hashHue, hostOf, initialOf } from '@/lib/utils'
 
 type Props = {
   name: string
@@ -70,7 +70,7 @@ export function SiteIcon({ name, url = '', iconUrl, size = 40, className = '' }:
     )
   }
 
-  // 4. 无图标或加载失败，展示基于名称确定的彩色文字头像
+  // 4. 无图标或加载失败，展示基于域名确定的彩色文字头像
   const hue = hashHue(url || name)
   return (
     <span
@@ -84,7 +84,7 @@ export function SiteIcon({ name, url = '', iconUrl, size = 40, className = '' }:
         backgroundColor: `hsl(${hue} 55% 45%)`,
       }}
     >
-      {initialOf(name)}
+      {initialOf(hostOf(url) || name)}
     </span>
   )
 }
