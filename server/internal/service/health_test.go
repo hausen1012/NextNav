@@ -167,6 +167,9 @@ func TestPerformCheck(t *testing.T) {
 	}
 	defer st.Close()
 	svc := New(st)
+	svc.fetchMu.Lock()
+	svc.fetchPolicy.HealthAllowPrivate = true
+	svc.fetchMu.Unlock()
 
 	// Test HTTP 200 OK and Headers verification
 	var receivedHeaders http.Header
@@ -252,6 +255,9 @@ func TestListChecks(t *testing.T) {
 	defer st.Close()
 
 	svc := New(st)
+	svc.fetchMu.Lock()
+	svc.fetchPolicy.HealthAllowPrivate = true
+	svc.fetchMu.Unlock()
 
 	// Create test category and link
 	catID, err := st.CreateCategory(&store.Category{Name: "Test Category", Sort: 10})
@@ -373,5 +379,32 @@ func TestCheckClientUsesConfiguredProxy(t *testing.T) {
 	}
 	if got := hits.Load(); got != 1 {
 		t.Fatalf("expected proxy to receive one request, got %d", got)
+	}
+}
+
+func TestPerformCheckBlocksPrivateTarget(t *testing.T) {
+	st, err := store.Open(t.TempDir())
+	if err != nil {
+		t.Fatalf("open store: %v", err)
+	}
+	defer st.Close()
+	svc := New(st)
+
+	var hits atomic.Int32
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer ts.Close()
+
+	status, ok, httpStatus, _, errType := svc.PerformCheck(ts.URL)
+	if ok || status != "dead" || httpStatus != nil {
+		t.Fatalf("private target must be blocked: status=%s ok=%v http=%v", status, ok, httpStatus)
+	}
+	if errType == nil || *errType != "other" {
+		t.Fatalf("unexpected error type: %v", errType)
+	}
+	if got := hits.Load(); got != 0 {
+		t.Fatalf("private target was contacted %d times", got)
 	}
 }

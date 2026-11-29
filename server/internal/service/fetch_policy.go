@@ -70,6 +70,7 @@ type FetchPolicy struct {
 	FaviconTimeout          time.Duration
 	HealthTimeout           time.Duration
 	HealthMaxRedirects      int
+	HealthAllowPrivate      bool
 	HealthConcurrency       int
 	HealthDrainBytes        int64
 	HTMLMaxBytes            int64

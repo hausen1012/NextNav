@@ -44,20 +44,15 @@ type checkerState struct {
 var globalChecker checkerState
 
 func newCheckClient(policy FetchPolicy) *http.Client {
-	return &http.Client{
-		Timeout: policy.HealthTimeout,
-		CheckRedirect: func(req *http.Request, via []*http.Request) error {
-			if len(via) >= policy.HealthMaxRedirects {
-				return errors.New("stopped after 5 redirects")
-			}
-			return nil
+	dialer := &net.Dialer{Timeout: policy.DialTimeout, KeepAlive: policy.KeepAlive}
+	return newSafeHTTPClientWithOptions(
+		policy, net.DefaultResolver, dialer.DialContext,
+		policy.HealthTimeout, policy.HealthMaxRedirects, policy.HealthAllowPrivate,
+		func(transport *http.Transport) {
+			transport.DisableKeepAlives = true
+			transport.TLSClientConfig = &tls.Config{InsecureSkipVerify: false}
 		},
-		Transport: &http.Transport{
-			Proxy:             proxyFromPolicy(policy),
-			TLSClientConfig:   &tls.Config{InsecureSkipVerify: false},
-			DisableKeepAlives: true,
-		},
-	}
+	)
 }
 
 // applyHealthHeaders 为健康检测请求附加标准浏览器请求头，避免被目标站 WAF/反爬误拦。
