@@ -148,14 +148,13 @@ func (s *Store) SeedSample() error {
 				}
 				title, linkURL, desc := l[0], l[1], l[2]
 				host := sampleHost(linkURL)
-				search := sampleJoinLower(title, host, desc, c.Name)
 				if _, err := tx.Exec(
 					`INSERT INTO link(category_id, title, url, description, sort,
 					                  is_private, last_status,
-					                  title_norm, host, search_text, created_at, updated_at)
-					 VALUES(?,?,?,?,?,0,'unknown',?,?,?,?,?)`,
+					                  host, created_at, updated_at)
+					 VALUES(?,?,?,?,?,0,'unknown',?,?,?)`,
 					catID, title, linkURL, desc, int64(li+1)*10,
-					sampleNormalize(title), host, search, now, now,
+					host, now, now,
 				); err != nil {
 					return err
 				}
@@ -165,25 +164,10 @@ func (s *Store) SeedSample() error {
 	return tx.Commit()
 }
 
-func sampleNormalize(s string) string {
-	return strings.ToLower(strings.Join(strings.Fields(s), " "))
-}
-
 func sampleHost(raw string) string {
 	u, err := url.Parse(raw)
 	if err != nil {
 		return ""
 	}
 	return strings.TrimPrefix(strings.ToLower(u.Hostname()), "www.")
-}
-
-func sampleJoinLower(parts ...string) string {
-	out := make([]string, 0, len(parts))
-	for _, p := range parts {
-		p = strings.ToLower(strings.TrimSpace(p))
-		if p != "" {
-			out = append(out, p)
-		}
-	}
-	return strings.Join(out, " ")
 }

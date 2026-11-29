@@ -119,7 +119,6 @@ func (s *Service) UpdateCategory(id int64, input UpdateCategoryInput) (string, e
 		}
 	}
 
-	renameLinks := name != cur.Name
 	c := &store.Category{
 		ID:          id,
 		Name:        name,
@@ -129,7 +128,7 @@ func (s *Service) UpdateCategory(id int64, input UpdateCategoryInput) (string, e
 		IsPrivate:   priv,
 		Description: desc,
 	}
-	if err := s.store.UpdateCategory(c, renameLinks); err != nil {
+	if err := s.store.UpdateCategory(c); err != nil {
 		return "", err
 	}
 	return name, nil
@@ -173,4 +172,3 @@ func (s *Service) DeleteCategory(id int64, mode string, targetID int64) error {
 
 	return s.store.DeleteCategory(ids, mode, targetID)
 }
-

@@ -39,9 +39,7 @@ type Link struct {
 	IsPrivate     bool
 	LastStatus    string
 	LastCheckedAt *int64
-	TitleNorm     string
 	Host          string
-	SearchText    string
 	CreatedAt     int64
 	UpdatedAt     int64
 }

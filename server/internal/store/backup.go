@@ -248,21 +248,15 @@ func (s *Store) ImportData(data *BackupData, mode string) (*ImportResult, error)
 			priv = 1
 		}
 		host := sampleHost(l.URL)
-		titleNorm := sampleNormalize(l.Title)
-		desc := ""
-		if l.Description != nil {
-			desc = *l.Description
-		}
-		searchText := sampleJoinLower(titleNorm, host, desc)
 		iconPath, iconSource, iconURL := backupLinkIcons(l)
 
 		if _, err := tx.Exec(
 			`INSERT INTO link(category_id, title, url, backup_url, description, icon_path, icon_source, icon_url,
-			                  sort, is_private, last_status, title_norm, host, search_text, created_at, updated_at)
-			 VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'unknown', ?, ?, ?, ?, ?)`,
+			                  sort, is_private, last_status, host, created_at, updated_at)
+			 VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'unknown', ?, ?, ?)`,
 			mappedCatID, l.Title, l.URL, nullableString(l.BackupURL), nullableString(l.Description),
 			nullableString(iconPath), nullableString(iconSource), nullableString(iconURL),
-			l.Sort, priv, titleNorm, host, searchText, now, now,
+			l.Sort, priv, host, now, now,
 		); err != nil {
 			if strings.Contains(err.Error(), "UNIQUE constraint failed") {
 				continue

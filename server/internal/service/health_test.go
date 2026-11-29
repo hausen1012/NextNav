@@ -275,9 +275,7 @@ func TestListChecks(t *testing.T) {
 		Title:      "Test Link",
 		URL:        ts.URL,
 		Sort:       10,
-		TitleNorm:  "test link",
 		Host:       "127.0.0.1",
-		SearchText: "test link",
 	})
 	if err != nil {
 		t.Fatalf("create link: %v", err)

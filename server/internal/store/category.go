@@ -3,8 +3,6 @@ package store
 import (
 	"database/sql"
 	"errors"
-	"net/url"
-	"strings"
 	"time"
 )
 
@@ -101,35 +99,20 @@ func (s *Store) CreateCategory(c *Category) (int64, error) {
 	return res.LastInsertId()
 }
 
-// UpdateCategory updates an existing category. If renameLinks is true, link search_text is recalculated.
-func (s *Store) UpdateCategory(c *Category, renameLinks bool) error {
-	tx, err := s.DB.Begin()
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-
+// UpdateCategory updates an existing category.
+func (s *Store) UpdateCategory(c *Category) error {
 	priv := 0
 	if c.IsPrivate {
 		priv = 1
 	}
 	now := time.Now().UnixMilli()
 
-	if _, err := tx.Exec(
+	_, err := s.DB.Exec(
 		`UPDATE category SET name = ?, icon_path = ?, parent_id = ?, sort = ?, is_private = ?, description = ?, updated_at = ?
 		 WHERE id = ?`,
 		c.Name, nullableString(c.IconPath), nullableInt64(c.ParentID), c.Sort, priv, nullableString(c.Description), now, c.ID,
-	); err != nil {
-		return err
-	}
-
-	if renameLinks {
-		if err := recomputeCategorySearchTx(tx, c.ID, c.Name); err != nil {
-			return err
-		}
-	}
-
-	return tx.Commit()
+	)
+	return err
 }
 
 // GetCategoryFamilyIDs returns the category id itself, and if it is a root, all its child ids.
@@ -186,53 +169,3 @@ func (s *Store) DeleteCategory(ids []int64, mode string, targetID int64) error {
 
 	return tx.Commit()
 }
-
-func recomputeCategorySearchTx(tx *sql.Tx, categoryID int64, categoryName string) error {
-	rows, err := tx.Query(`SELECT id, title, url, description FROM link WHERE category_id = ?`, categoryID)
-	if err != nil {
-		return err
-	}
-	type item struct {
-		id          int64
-		title       string
-		url         string
-		description sql.NullString
-	}
-	var items []item
-	for rows.Next() {
-		var it item
-		if err := rows.Scan(&it.id, &it.title, &it.url, &it.description); err != nil {
-			rows.Close()
-			return err
-		}
-		items = append(items, it)
-	}
-	rows.Close()
-
-	for _, it := range items {
-		host := ""
-		if u, err := url.Parse(it.url); err == nil {
-			host = strings.TrimPrefix(strings.ToLower(u.Hostname()), "www.")
-		}
-		titleNorm := strings.ToLower(strings.Join(strings.Fields(it.title), " "))
-
-		var b strings.Builder
-		for _, p := range []string{titleNorm, host, it.description.String, categoryName} {
-			p = strings.ToLower(strings.TrimSpace(p))
-			if p == "" {
-				continue
-			}
-			if b.Len() > 0 {
-				b.WriteByte(' ')
-			}
-			b.WriteString(p)
-		}
-		search := b.String()
-
-		if _, err := tx.Exec(`UPDATE link SET search_text = ? WHERE id = ?`, search, it.id); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-

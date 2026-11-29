@@ -55,8 +55,7 @@ func (s *Service) GetLinkDTO(id int64) (*LinkDTO, error) {
 }
 
 func (s *Service) CreateLink(input CreateLinkInput) (*LinkDTO, error) {
-	cat, err := s.store.GetCategory(input.CategoryID)
-	if err != nil {
+	if _, err := s.store.GetCategory(input.CategoryID); err != nil {
 		if errors.Is(err, store.ErrNotFound) {
 			return nil, ErrNotFound
 		}
@@ -76,18 +75,12 @@ func (s *Service) CreateLink(input CreateLinkInput) (*LinkDTO, error) {
 		sortVal = *input.Sort
 	}
 
-	descStr := ""
-	if input.Description != nil {
-		descStr = *input.Description
-	}
 	priv := false
 	if input.IsPrivate != nil {
 		priv = *input.IsPrivate
 	}
 
 	host := hostOf(input.URL)
-	titleNorm := normalizeTitle(input.Title)
-	searchText := buildSearchText(titleNorm, host, descStr, cat.Name)
 
 	iconPath, err := s.resolveStoredIcon(input.IconPath)
 	if err != nil {
@@ -110,9 +103,7 @@ func (s *Service) CreateLink(input CreateLinkInput) (*LinkDTO, error) {
 		Sort:        sortVal,
 		IsPrivate:   priv,
 		LastStatus:  "unknown",
-		TitleNorm:   titleNorm,
 		Host:        host,
-		SearchText:  searchText,
 	}
 
 	id, err := s.store.CreateLink(l)
@@ -143,8 +134,7 @@ func (s *Service) UpdateLink(id int64, input UpdateLinkInput) (*LinkDTO, error) 
 		catID = *input.CategoryID
 	}
 
-	cat, err := s.store.GetCategory(catID)
-	if err != nil {
+	if _, err := s.store.GetCategory(catID); err != nil {
 		return nil, err
 	}
 
@@ -178,13 +168,7 @@ func (s *Service) UpdateLink(id int64, input UpdateLinkInput) (*LinkDTO, error) 
 		sortVal = *input.Sort
 	}
 
-	descStr := ""
-	if desc != nil {
-		descStr = *desc
-	}
 	host := hostOf(linkURL)
-	titleNorm := normalizeTitle(title)
-	searchText := buildSearchText(titleNorm, host, descStr, cat.Name)
 
 	iconPath := cur.IconPath
 	iconSource := cur.IconSource
@@ -217,9 +201,7 @@ func (s *Service) UpdateLink(id int64, input UpdateLinkInput) (*LinkDTO, error) 
 		IconURL:     iconURL,
 		Sort:        sortVal,
 		IsPrivate:   priv,
-		TitleNorm:   titleNorm,
 		Host:        host,
-		SearchText:  searchText,
 	}
 
 	if err := s.store.UpdateLink(l); err != nil {
@@ -335,10 +317,6 @@ func (s *Service) BatchMoveLinks(ids []int64, targetCategoryID int64) (int64, er
 	return n, nil
 }
 
-func normalizeTitle(s string) string {
-	return strings.ToLower(strings.Join(strings.Fields(s), " "))
-}
-
 func hostOf(rawURL string) string {
 	u, err := url.Parse(rawURL)
 	if err != nil {
@@ -346,19 +324,4 @@ func hostOf(rawURL string) string {
 	}
 	h := strings.ToLower(u.Hostname())
 	return strings.TrimPrefix(h, "www.")
-}
-
-func buildSearchText(parts ...string) string {
-	var b strings.Builder
-	for _, p := range parts {
-		p = strings.ToLower(strings.TrimSpace(p))
-		if p == "" {
-			continue
-		}
-		if b.Len() > 0 {
-			b.WriteByte(' ')
-		}
-		b.WriteString(p)
-	}
-	return b.String()
 }

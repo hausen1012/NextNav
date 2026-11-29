@@ -997,9 +997,7 @@ func TestHealthCheckAPI(t *testing.T) {
 		Title:      "Local Server",
 		URL:        "https://example.com",
 		Sort:       10,
-		TitleNorm:  "local server",
 		Host:       "example.com",
-		SearchText: "local server",
 	})
 	if err != nil {
 		t.Fatalf("create link: %v", err)

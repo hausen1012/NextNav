@@ -11,7 +11,7 @@ import (
 func (s *Store) ListLinks(admin bool) ([]Link, error) {
 	q := `SELECT id, category_id, title, url, backup_url, description, icon_path, icon_source, icon_url,
 	             sort, is_private, last_status,
-	             last_checked_at, title_norm, host, search_text,
+	             last_checked_at, host,
 	             created_at, updated_at
 	      FROM link`
 	if !admin {
@@ -41,7 +41,7 @@ func (s *Store) GetLink(id int64) (*Link, error) {
 	row := s.DB.QueryRow(
 		`SELECT id, category_id, title, url, backup_url, description, icon_path, icon_source, icon_url,
 		        sort, is_private, last_status,
-		        last_checked_at, title_norm, host, search_text,
+		        last_checked_at, host,
 		        created_at, updated_at
 		 FROM link WHERE id = ?`, id,
 	)
@@ -77,12 +77,12 @@ func (s *Store) CreateLink(l *Link) (int64, error) {
 	res, err := s.DB.Exec(
 		`INSERT INTO link(category_id, title, url, backup_url, description, icon_path, icon_source, icon_url,
 		                  sort, is_private, last_status,
-		                  last_checked_at, title_norm, host, search_text,
+		                  last_checked_at, host,
 		                  created_at, updated_at)
-		 VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?)`,
+		 VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?)`,
 		l.CategoryID, l.Title, l.URL, nullableString(l.BackupURL), nullableString(l.Description),
 		nullableString(l.IconPath), nullableString(l.IconSource), nullableString(l.IconURL), l.Sort, priv,
-		status, l.TitleNorm, l.Host, l.SearchText, now, now,
+		status, l.Host, now, now,
 	)
 	if err != nil {
 		if strings.Contains(err.Error(), "UNIQUE constraint failed") {
@@ -104,12 +104,12 @@ func (s *Store) UpdateLink(l *Link) error {
 	_, err := s.DB.Exec(
 		`UPDATE link SET category_id = ?, title = ?, url = ?, backup_url = ?, description = ?,
 		                 icon_path = ?, icon_source = ?, icon_url = ?, sort = ?, is_private = ?,
-		                 title_norm = ?, host = ?, search_text = ?,
+		                 host = ?,
 		                 updated_at = ?
 		 WHERE id = ?`,
 		l.CategoryID, l.Title, l.URL, nullableString(l.BackupURL), nullableString(l.Description),
 		nullableString(l.IconPath), nullableString(l.IconSource), nullableString(l.IconURL), l.Sort, priv,
-		l.TitleNorm, l.Host, l.SearchText, now, l.ID,
+		l.Host, now, l.ID,
 	)
 	if err != nil {
 		if strings.Contains(err.Error(), "UNIQUE constraint failed") {
@@ -264,7 +264,7 @@ func scanLinkRow(rows *sql.Rows) (Link, error) {
 	err := rows.Scan(
 		&l.ID, &l.CategoryID, &l.Title, &l.URL, &backup, &desc, &iconPath, &iconSrc, &iconURL,
 		&l.Sort, &priv, &l.LastStatus,
-		&lastCheck, &l.TitleNorm, &l.Host, &l.SearchText,
+		&lastCheck, &l.Host,
 		&l.CreatedAt, &l.UpdatedAt,
 	)
 	if err != nil {
@@ -290,7 +290,7 @@ func scanLinkSingle(row *sql.Row) (Link, error) {
 	err := row.Scan(
 		&l.ID, &l.CategoryID, &l.Title, &l.URL, &backup, &desc, &iconPath, &iconSrc, &iconURL,
 		&l.Sort, &priv, &l.LastStatus,
-		&lastCheck, &l.TitleNorm, &l.Host, &l.SearchText,
+		&lastCheck, &l.Host,
 		&l.CreatedAt, &l.UpdatedAt,
 	)
 	if err != nil {

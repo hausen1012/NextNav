@@ -204,9 +204,7 @@ func TestBackupRoundTripPreservesLinkIcons(t *testing.T) {
 		IconSource: &iconSource,
 		IconURL:    &iconURL,
 		Sort:       10,
-		TitleNorm:  "l",
 		Host:       "a.test",
-		SearchText: "l a.test",
 	}); err != nil {
 		t.Fatalf("create link: %v", err)
 	}
