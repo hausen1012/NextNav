@@ -1,6 +1,6 @@
 # 数据模型
 
-数据存储在 SQLite 中，表结构由 `server/internal/store/migrations/` 下的 migration 管理。
+数据存储在 SQLite 中，表结构由 `server/internal/store/migrations/0001_init.sql` 定义，启动时幂等创建。
 
 ## 当前表
 
@@ -56,11 +56,10 @@
 | `last_status` | 最近检测状态 |
 | `last_checked_at` | 最近检测时间 |
 | `http_status` / `latency_ms` / `error_type` | 最近检测的 HTTP 状态、耗时与错误类型 |
-| `title_norm` / `host` / `search_text` | 预处理后的搜索字段 |
+| `host` | 站点域名 |
 | `created_at` / `updated_at` | 创建与更新时间 |
 
 ## 存储约定
 
 - 图标文件按用途存放于 `icons/asset/` 与 `icons/favicon/`。
-- 已移除的历史表：`link_check`（检测信息并入 `link`）、`api_token`、`favicon_cache`。
 - 备份为包含数据与图标的归档，通过管理端导出与导入。

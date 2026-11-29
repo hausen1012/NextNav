@@ -2,21 +2,17 @@ package store
 
 import (
 	"database/sql"
-	"embed"
+	_ "embed"
 	"fmt"
-	"io/fs"
 	"os"
 	"path/filepath"
-	"sort"
-	"strconv"
-	"strings"
 	"time"
 
 	_ "modernc.org/sqlite"
 )
 
-//go:embed all:migrations/*.sql
-var migrationFS embed.FS
+//go:embed migrations/0001_init.sql
+var initSchema string
 
 // Store wraps the SQLite connection plus the data directory layout.
 type Store struct {
@@ -24,8 +20,8 @@ type Store struct {
 	DataDir string
 }
 
-// Open creates the data directory, opens (or creates) the database, applies
-// pending migrations and makes sure runtime secrets exist.
+// Open creates the data directory, opens (or creates) the database and applies
+// the schema idempotently.
 func Open(dataDir string) (*Store, error) {
 	if err := os.MkdirAll(filepath.Join(dataDir, "icons"), 0o755); err != nil {
 		return nil, fmt.Errorf("create data dir: %w", err)
@@ -51,10 +47,11 @@ func Open(dataDir string) (*Store, error) {
 		return nil, fmt.Errorf("ping sqlite: %w", err)
 	}
 
-	s := &Store{DB: db, DataDir: dataDir}
-	if err := s.migrate(); err != nil {
-		return nil, err
+	if _, err := db.Exec(initSchema); err != nil {
+		return nil, fmt.Errorf("apply schema: %w", err)
 	}
+
+	s := &Store{DB: db, DataDir: dataDir}
 	if err := migrateIconLayout(dataDir); err != nil {
 		return nil, fmt.Errorf("migrate icon layout: %w", err)
 	}
@@ -119,60 +116,6 @@ func migrateIconLayout(dataDir string) error {
 }
 
 func (s *Store) Close() error { return s.DB.Close() }
-
-func (s *Store) migrate() error {
-	var current int
-	if err := s.DB.QueryRow("PRAGMA user_version").Scan(&current); err != nil {
-		return fmt.Errorf("read user_version: %w", err)
-	}
-
-	entries, err := fs.ReadDir(migrationFS, "migrations")
-	if err != nil {
-		return fmt.Errorf("read migrations: %w", err)
-	}
-
-	var names []string
-	for _, e := range entries {
-		if !e.IsDir() && strings.HasSuffix(e.Name(), ".sql") {
-			names = append(names, e.Name())
-		}
-	}
-	sort.Strings(names)
-
-	for _, name := range names {
-		prefix := strings.SplitN(name, "_", 2)[0]
-		version, err := strconv.Atoi(prefix)
-		if err != nil {
-			return fmt.Errorf("bad migration filename %q", name)
-		}
-		if version <= current {
-			continue
-		}
-
-		body, err := migrationFS.ReadFile("migrations/" + name)
-		if err != nil {
-			return fmt.Errorf("read migration %s: %w", name, err)
-		}
-
-		tx, err := s.DB.Begin()
-		if err != nil {
-			return err
-		}
-		if _, err := tx.Exec(string(body)); err != nil {
-			_ = tx.Rollback()
-			return fmt.Errorf("apply migration %s: %w", name, err)
-		}
-		if _, err := tx.Exec(fmt.Sprintf("PRAGMA user_version = %d", version)); err != nil {
-			_ = tx.Rollback()
-			return fmt.Errorf("set user_version: %w", err)
-		}
-		if err := tx.Commit(); err != nil {
-			return err
-		}
-		current = version
-	}
-	return nil
-}
 
 // DeleteSetting removes a setting key.
 func (s *Store) DeleteSetting(key string) error {
