@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"nextnav/internal/httpx"
@@ -79,8 +80,24 @@ func (a *API) ClearLinkIcon(w http.ResponseWriter, r *http.Request) {
 }
 
 // ListIcons 返回本地图标文件、体积与数据库引用情况。
-func (a *API) ListIcons(w http.ResponseWriter, _ *http.Request) {
-	data, err := a.Service.ListIcons()
+func (a *API) ListIcons(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	page := 1
+	if p, err := strconv.Atoi(q.Get("page")); err == nil && p >= 1 {
+		page = p
+	}
+	pageSize := 10
+	if ps, err := strconv.Atoi(q.Get("pageSize")); err == nil && ps >= 1 && ps <= 200 {
+		pageSize = ps
+	}
+
+	data, err := a.Service.ListIcons(service.IconListQuery{
+		Page:     page,
+		PageSize: pageSize,
+		Keyword:  q.Get("keyword"),
+		Kind:     q.Get("kind"),
+		Usage:    q.Get("usage"),
+	})
 	if err != nil {
 		slogx.Error("列出图标文件失败", "err", err)
 		httpx.Fail(w, http.StatusInternalServerError, "internal", "读取图标列表失败")

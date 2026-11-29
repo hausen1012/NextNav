@@ -543,6 +543,15 @@ logo 通过 `POST /api/links/{id}/icon` 之外单独处理：设置页上传走 
 
 返回本地图标文件的体积统计与引用来源。列表按类型与相对路径排序，`icons/asset` 与 `icons/favicon` 均纳入扫描。
 
+| 参数 | 说明 |
+|---|---|
+| `page` / `pageSize` | 分页，默认 `page=1`、`pageSize=10`，`pageSize` 上限 200 |
+| `keyword` | 搜索路径或引用名称（不区分大小写） |
+| `kind` | `all`（默认）/ `icon` / `favicon` |
+| `usage` | `all`（默认）/ `orphan` / `referenced` |
+
+统计信息（`icons` / `faviconCache`）始终基于全量文件，不受筛选与分页影响。
+
 ```json
 {
   "items": [
@@ -554,6 +563,9 @@ logo 通过 `POST /api/links/{id}/icon` 之外单独处理：设置页上传走 
       "refs": [{ "kind": "link", "id": 12, "name": "GitHub" }]
     }
   ],
+  "total": 15,
+  "page": 1,
+  "pageSize": 10,
   "icons": { "files": 10, "bytes": 20480, "orphanFiles": 2, "orphanBytes": 4096 },
   "faviconCache": { "files": 5, "bytes": 10240, "orphanFiles": 5, "orphanBytes": 10240 }
 }

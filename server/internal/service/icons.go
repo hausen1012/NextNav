@@ -278,20 +278,53 @@ type IconStorageDTO struct {
 	OrphanBytes int64 `json:"orphanBytes"`
 }
 
+// IconListQuery 是图标列表的查询条件。
+type IconListQuery struct {
+	Page     int
+	PageSize int
+	Keyword  string
+	Kind     string
+	Usage    string
+}
+
 // IconOverviewDTO 是图标管理页的数据集合。
 type IconOverviewDTO struct {
 	Items        []IconFileDTO  `json:"items"`
+	Total        int            `json:"total"`
+	Page         int            `json:"page"`
+	PageSize     int            `json:"pageSize"`
 	Icons        IconStorageDTO `json:"icons"`
 	FaviconCache IconStorageDTO `json:"faviconCache"`
 }
 
 // ListIcons 扫描图标目录并结合数据库引用生成管理列表。
-func (s *Service) ListIcons() (IconOverviewDTO, error) {
+// 统计信息始终基于全量文件，搜索、筛选与分页仅影响 Items。
+func (s *Service) ListIcons(q IconListQuery) (IconOverviewDTO, error) {
+	if q.Page < 1 {
+		q.Page = 1
+	}
+	if q.PageSize < 1 {
+		q.PageSize = 10
+	}
+	if q.PageSize > 200 {
+		q.PageSize = 200
+	}
+	if q.Kind == "" {
+		q.Kind = "all"
+	}
+	if q.Usage == "" {
+		q.Usage = "all"
+	}
+
 	refs, err := s.store.ListIconReferences()
 	if err != nil {
 		return IconOverviewDTO{}, err
 	}
-	out := IconOverviewDTO{Items: []IconFileDTO{}}
+	out := IconOverviewDTO{
+		Items:    []IconFileDTO{},
+		Page:     q.Page,
+		PageSize: q.PageSize,
+	}
 	dirs := []struct {
 		name string
 		kind string
@@ -299,6 +332,7 @@ func (s *Service) ListIcons() (IconOverviewDTO, error) {
 		{name: "icons/asset", kind: "icon"},
 		{name: "icons/favicon", kind: "favicon"},
 	}
+	allItems := []IconFileDTO{}
 	for _, dir := range dirs {
 		storage := &out.Icons
 		if dir.kind == "favicon" {
@@ -338,19 +372,58 @@ func (s *Service) ListIcons() (IconOverviewDTO, error) {
 			}
 			storage.Files++
 			storage.Bytes += info.Size()
-			out.Items = append(out.Items, item)
+			allItems = append(allItems, item)
 			return nil
 		})
 		if err != nil && !os.IsNotExist(err) {
 			return IconOverviewDTO{}, err
 		}
 	}
-	sort.Slice(out.Items, func(i, j int) bool {
-		if out.Items[i].Kind != out.Items[j].Kind {
-			return out.Items[i].Kind < out.Items[j].Kind
+	sort.Slice(allItems, func(i, j int) bool {
+		if allItems[i].Kind != allItems[j].Kind {
+			return allItems[i].Kind < allItems[j].Kind
 		}
-		return out.Items[i].Path < out.Items[j].Path
+		return allItems[i].Path < allItems[j].Path
 	})
+
+	keyword := strings.ToLower(strings.TrimSpace(q.Keyword))
+	filtered := make([]IconFileDTO, 0, len(allItems))
+	for _, item := range allItems {
+		if q.Kind != "all" && item.Kind != q.Kind {
+			continue
+		}
+		if q.Usage == "orphan" && len(item.Refs) > 0 {
+			continue
+		}
+		if q.Usage == "referenced" && len(item.Refs) == 0 {
+			continue
+		}
+		if keyword != "" {
+			matched := strings.Contains(strings.ToLower(item.Path), keyword)
+			if !matched {
+				for _, ref := range item.Refs {
+					if strings.Contains(strings.ToLower(ref.Name), keyword) {
+						matched = true
+						break
+					}
+				}
+			}
+			if !matched {
+				continue
+			}
+		}
+		filtered = append(filtered, item)
+	}
+
+	out.Total = len(filtered)
+	start := (q.Page - 1) * q.PageSize
+	if start < out.Total {
+		end := start + q.PageSize
+		if end > out.Total {
+			end = out.Total
+		}
+		out.Items = filtered[start:end]
+	}
 	return out, nil
 }
 

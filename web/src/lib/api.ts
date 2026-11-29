@@ -97,8 +97,19 @@ export interface IconStorageDTO {
 
 export interface IconOverviewDTO {
   items: IconFileDTO[]
+  total: number
+  page: number
+  pageSize: number
   icons: IconStorageDTO
   faviconCache: IconStorageDTO
+}
+
+export interface IconListParams {
+  page: number
+  pageSize: number
+  keyword: string
+  kind: 'all' | 'icon' | 'favicon'
+  usage: 'all' | 'orphan' | 'referenced'
 }
 
 export interface HomeResponse {
@@ -378,7 +389,16 @@ export const api = {
   clearLinkIcon: (id: number) =>
     request<LinkDTO>(`/api/links/${id}/icon`, { method: 'DELETE' }),
 
-  icons: () => request<IconOverviewDTO>('/api/admin/icons'),
+  icons: (params: IconListParams) => {
+    const q = new URLSearchParams({
+      page: String(params.page),
+      pageSize: String(params.pageSize),
+      keyword: params.keyword,
+      kind: params.kind,
+      usage: params.usage,
+    })
+    return request<IconOverviewDTO>(`/api/admin/icons?${q.toString()}`)
+  },
 
   deleteIcon: (path: string) =>
     request<{ removed: boolean; bytes: number }>(`/api/icons?path=${encodeURIComponent(path)}`, {

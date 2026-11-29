@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, type ReactNode } from 'react'
-import { ApiError, api } from './api'
+import { ApiError, api, type IconListParams } from './api'
 import {
   getCacheSnapshot,
   invalidatePwaData,
@@ -127,10 +127,10 @@ export function useAdminLinks() {
   })
 }
 
-export function useIcons() {
+export function useIcons(params: IconListParams) {
   return useQuery({
-    queryKey: ['icons'],
-    queryFn: api.icons,
+    queryKey: ['icons', params],
+    queryFn: () => api.icons(params),
   })
 }
 

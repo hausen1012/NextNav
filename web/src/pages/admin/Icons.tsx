@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { HardDrive, ImageOff, RefreshCw, Search, Trash2 } from 'lucide-react'
 import { api, iconPreviewUrl, type IconFileDTO } from '@/lib/api'
 import { useIcons } from '@/lib/query'
@@ -39,8 +39,6 @@ function refLabel(ref: IconFileDTO['refs'][number]): string {
 }
 
 export function AdminIconsPage() {
-  const { data, isLoading, refetch } = useIcons()
-
   const [keyword, setKeyword] = useState('')
   const [kind, setKind] = useState<'all' | 'icon' | 'favicon'>('all')
   const [usage, setUsage] = useState<'all' | 'orphan' | 'referenced'>('all')
@@ -52,22 +50,13 @@ export function AdminIconsPage() {
   const [error, setError] = useState<string | null>(null)
   const [broken, setBroken] = useState<Set<string>>(new Set())
 
+  const { data, isLoading, refetch } = useIcons({ page, pageSize, keyword, kind, usage })
+
   const items = data?.items ?? []
+  const total = data?.total ?? 0
   const icons = data?.icons ?? { files: 0, bytes: 0, orphanFiles: 0, orphanBytes: 0 }
   const cache = data?.faviconCache ?? { files: 0, bytes: 0, orphanFiles: 0, orphanBytes: 0 }
   const reclaimable = icons.orphanBytes + cache.orphanBytes
-
-  const filtered = useMemo(() => {
-    const q = keyword.trim().toLowerCase()
-    return items.filter((item) => {
-      if (kind !== 'all' && item.kind !== kind) return false
-      if (usage === 'orphan' && item.refs.length > 0) return false
-      if (usage === 'referenced' && item.refs.length === 0) return false
-      return !q || item.path.toLowerCase().includes(q) || item.refs.some((ref) => ref.name.toLowerCase().includes(q))
-    })
-  }, [items, keyword, kind, usage])
-
-  const paged = useMemo(() => filtered.slice((page - 1) * pageSize, page * pageSize), [filtered, page, pageSize])
 
   async function refresh() {
     await refetch()
@@ -228,7 +217,7 @@ export function AdminIconsPage() {
             <option value='orphan'>未引用 / 缓存</option>
           </select>
         </div>
-        <span className='text-xs text-muted-foreground'>共 {filtered.length} 个文件</span>
+        <span className='text-xs text-muted-foreground'>共 {total} 个文件</span>
       </div>
 
       <div className='overflow-hidden rounded-md border bg-card shadow-xs'>
@@ -262,14 +251,14 @@ export function AdminIconsPage() {
                   正在扫描图标目录...
                 </TableCell>
               </TableRow>
-            ) : paged.length === 0 ? (
+            ) : items.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={6} className='h-28 text-center text-xs text-muted-foreground'>
                   没有符合条件的图标文件
                 </TableCell>
               </TableRow>
             ) : (
-              paged.map((item) => (
+              items.map((item) => (
                 <TableRow key={item.path}>
                   <TableCell className='text-center'>
                     <div className='mx-auto flex size-8 items-center justify-center overflow-hidden rounded bg-muted/60'>
@@ -343,11 +332,11 @@ export function AdminIconsPage() {
         </Table>
       </div>
 
-      {filtered.length > 0 && (
+      {total > 0 && (
         <TablePagination
           page={page}
           pageSize={pageSize}
-          total={filtered.length}
+          total={total}
           onPageChange={setPage}
           onPageSizeChange={setPageSize}
         />

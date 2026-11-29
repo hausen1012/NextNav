@@ -49,7 +49,7 @@ func TestListIconsReportsReferencesAndReclaimableSpace(t *testing.T) {
 		t.Fatalf("create link: %v", err)
 	}
 
-	overview, err := svc.ListIcons()
+	overview, err := svc.ListIcons(service.IconListQuery{Page: 1, PageSize: 100})
 	if err != nil {
 		t.Fatalf("list icons: %v", err)
 	}
@@ -77,6 +77,94 @@ func TestListIconsReportsReferencesAndReclaimableSpace(t *testing.T) {
 	if len(byPath[orphan].Refs) != 0 {
 		t.Fatalf("orphan icon should have no refs: %+v", byPath[orphan].Refs)
 	}
+}
+
+func TestListIconsPaginationFilterAndSearch(t *testing.T) {
+	svc, st := newTestService(t)
+
+	used, err := svc.SaveIconContent(samplePNG, "used.png")
+	if err != nil {
+		t.Fatalf("save used icon: %v", err)
+	}
+	if _, err := svc.SaveIconContent([]byte{0x00, 0x00, 0x01, 0x00, 0x01}, "orphan1.ico"); err != nil {
+		t.Fatalf("save orphan1: %v", err)
+	}
+	if _, err := svc.SaveIconContent([]byte{0x00, 0x00, 0x01, 0x00, 0x02}, "orphan2.ico"); err != nil {
+		t.Fatalf("save orphan2: %v", err)
+	}
+	writeCacheFile(t, st.DataDir, "icons/favicon/aa/bb/cache.png", samplePNG)
+
+	catID, err := svc.CreateCategory(service.CreateCategoryInput{Name: "开发", Icon: &used})
+	if err != nil {
+		t.Fatalf("create category: %v", err)
+	}
+	if _, err := svc.CreateLink(service.CreateLinkInput{
+		CategoryID: catID,
+		Title:      "GitHub",
+		URL:        "https://github.com",
+		IconPath:   &used,
+	}); err != nil {
+		t.Fatalf("create link: %v", err)
+	}
+
+	t.Run("分页", func(t *testing.T) {
+		page1, err := svc.ListIcons(service.IconListQuery{Page: 1, PageSize: 2})
+		if err != nil {
+			t.Fatalf("page 1: %v", err)
+		}
+		if page1.Total != 4 || len(page1.Items) != 2 || page1.Page != 1 || page1.PageSize != 2 {
+			t.Fatalf("page 1 overview = total=%d items=%d page=%d size=%d", page1.Total, len(page1.Items), page1.Page, page1.PageSize)
+		}
+		page2, err := svc.ListIcons(service.IconListQuery{Page: 2, PageSize: 2})
+		if err != nil {
+			t.Fatalf("page 2: %v", err)
+		}
+		if page2.Total != 4 || len(page2.Items) != 2 {
+			t.Fatalf("page 2 overview = total=%d items=%d", page2.Total, len(page2.Items))
+		}
+		if page1.Items[0].Path == page2.Items[0].Path {
+			t.Fatalf("pages should not overlap")
+		}
+	})
+
+	t.Run("按类型筛选", func(t *testing.T) {
+		icons, err := svc.ListIcons(service.IconListQuery{Page: 1, PageSize: 100, Kind: "icon"})
+		if err != nil || icons.Total != 3 {
+			t.Fatalf("icons only = total=%d err=%v", icons.Total, err)
+		}
+		favicons, err := svc.ListIcons(service.IconListQuery{Page: 1, PageSize: 100, Kind: "favicon"})
+		if err != nil || favicons.Total != 1 {
+			t.Fatalf("favicons only = total=%d err=%v", favicons.Total, err)
+		}
+	})
+
+	t.Run("按引用状态筛选", func(t *testing.T) {
+		referenced, err := svc.ListIcons(service.IconListQuery{Page: 1, PageSize: 100, Usage: "referenced"})
+		if err != nil || referenced.Total != 1 || referenced.Items[0].Path != used {
+			t.Fatalf("referenced = %+v err=%v", referenced.Items, err)
+		}
+		orphans, err := svc.ListIcons(service.IconListQuery{Page: 1, PageSize: 100, Usage: "orphan"})
+		if err != nil || orphans.Total != 3 {
+			t.Fatalf("orphans = total=%d err=%v", orphans.Total, err)
+		}
+	})
+
+	t.Run("按引用名称搜索", func(t *testing.T) {
+		result, err := svc.ListIcons(service.IconListQuery{Page: 1, PageSize: 100, Keyword: "GITHUB"})
+		if err != nil || result.Total != 1 || result.Items[0].Path != used {
+			t.Fatalf("search by ref name = %+v err=%v", result.Items, err)
+		}
+	})
+
+	t.Run("统计不受筛选影响", func(t *testing.T) {
+		filtered, err := svc.ListIcons(service.IconListQuery{Page: 1, PageSize: 1, Kind: "favicon"})
+		if err != nil {
+			t.Fatalf("filtered: %v", err)
+		}
+		if filtered.Icons.Files != 3 || filtered.FaviconCache.Files != 1 {
+			t.Fatalf("summary should stay global: icons=%+v cache=%+v", filtered.Icons, filtered.FaviconCache)
+		}
+	})
 }
 
 func TestDeleteManagedIconGuardsReferencesAndRejectsTraversal(t *testing.T) {
