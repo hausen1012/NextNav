@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"net"
 	"net/http"
@@ -158,6 +159,92 @@ func TestGetOrFetchFaviconFetchesAndCaches(t *testing.T) {
 	}
 	if hits.Load() != before {
 		t.Fatalf("cache hit should not fetch remote again, hits %d -> %d", before, hits.Load())
+	}
+}
+
+func TestGetOrFetchFaviconAcceptsRemoteSVG(t *testing.T) {
+	const icon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="8"/></svg>`
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/icon.svg" {
+			w.Header().Set("Content-Type", "image/svg+xml")
+			_, _ = w.Write([]byte(icon))
+			return
+		}
+		_, _ = w.Write([]byte(`<html><head><link rel="icon" href="/icon.svg"></head></html>`))
+	}))
+	defer ts.Close()
+
+	svc, st := newCacheTestService(t)
+	dial := func(ctx context.Context, network, address string) (net.Conn, error) {
+		return (&net.Dialer{}).DialContext(ctx, network, ts.Listener.Addr().String())
+	}
+	svc.fetchClient = newSafeHTTPClientWith(2*time.Second, fakeOutboundResolver{
+		"svg.test": {net.ParseIP("8.8.8.8")},
+	}, dial)
+
+	rel, err := svc.GetOrFetchFavicon(context.Background(), "svg.test")
+	if err != nil {
+		t.Fatalf("fetch svg favicon: %v", err)
+	}
+	if !strings.HasSuffix(rel, ".svg") {
+		t.Fatalf("expected .svg cache path, got %q", rel)
+	}
+	data, err := os.ReadFile(cacheFilePath(st, rel))
+	if err != nil || string(data) != icon {
+		t.Fatalf("svg cache content mismatch: %q, %v", data, err)
+	}
+}
+
+func TestGetOrFetchFaviconDecodesInlineDataURI(t *testing.T) {
+	encoded := base64.StdEncoding.EncodeToString(cacheTestPNG)
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`<html><head><link rel="icon" href="data:image/png;base64,` + encoded + `"></head></html>`))
+	}))
+	defer ts.Close()
+
+	svc, _ := newCacheTestService(t)
+	dial := func(ctx context.Context, network, address string) (net.Conn, error) {
+		return (&net.Dialer{}).DialContext(ctx, network, ts.Listener.Addr().String())
+	}
+	svc.fetchClient = newSafeHTTPClientWith(2*time.Second, fakeOutboundResolver{
+		"inline.test": {net.ParseIP("8.8.8.8")},
+	}, dial)
+
+	if _, err := svc.GetOrFetchFavicon(context.Background(), "inline.test"); err != nil {
+		t.Fatalf("fetch inline favicon: %v", err)
+	}
+}
+
+func TestGetOrFetchFaviconFallsBackToPublicService(t *testing.T) {
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/icon") {
+			w.Header().Set("Content-Type", "image/png")
+			_, _ = w.Write(cacheTestPNG)
+			return
+		}
+		w.WriteHeader(http.StatusNotFound)
+	}))
+	defer ts.Close()
+
+	svc, _ := newCacheTestService(t)
+	policy, _ := svc.fetchRuntime()
+	policy.FaviconFallbacks = []string{"http://fallback.test/icon?domain={domain}"}
+	svc.fetchPolicy = policy
+
+	dial := func(ctx context.Context, network, address string) (net.Conn, error) {
+		return (&net.Dialer{}).DialContext(ctx, network, ts.Listener.Addr().String())
+	}
+	svc.fetchClient = newSafeHTTPClientWith(2*time.Second, fakeOutboundResolver{
+		"site.test":     {net.ParseIP("8.8.8.8")},
+		"fallback.test": {net.ParseIP("9.9.9.9")},
+	}, dial)
+
+	rel, err := svc.GetOrFetchFavicon(context.Background(), "site.test")
+	if err != nil {
+		t.Fatalf("fallback favicon: %v", err)
+	}
+	if !strings.HasPrefix(rel, "icons/favicon/") {
+		t.Fatalf("unexpected cache path: %q", rel)
 	}
 }
 

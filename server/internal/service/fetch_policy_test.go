@@ -35,6 +35,9 @@ func TestDefaultFetchPolicy(t *testing.T) {
 	if len(p.BlockedOutboundPrefixes) != 25 {
 		t.Fatalf("unexpected blocked prefix count: %d", len(p.BlockedOutboundPrefixes))
 	}
+	if len(p.FaviconFallbacks) == 0 {
+		t.Fatal("expected default favicon fallbacks")
+	}
 	if p.ProxyURL != nil {
 		t.Fatalf("expected no proxy by default, got %v", p.ProxyURL)
 	}
@@ -74,5 +77,27 @@ func TestExtractIconHref(t *testing.T) {
 				t.Fatalf("extractIconHref() = %q, want %q", got, tt.want)
 			}
 		})
+	}
+}
+
+func TestExtractIconHrefs(t *testing.T) {
+	body := `<link rel="icon" href="/small.ico">` +
+		`<link href=/plain.svg rel=icon>` +
+		`<link rel="apple-touch-icon" sizes="180x180" href="/apple.png">` +
+		`<link rel="shortcut icon" href="/shortcut.ico">` +
+		`<link rel="apple-touch-icon" href="/apple.png">`
+
+	got := extractIconHrefs(body, 6)
+	want := []string{"/apple.png", "/plain.svg", "/small.ico", "/shortcut.ico"}
+	if len(got) != len(want) {
+		t.Fatalf("extractIconHrefs() = %v, want %v", got, want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("extractIconHrefs()[%d] = %q, want %q", i, got[i], want[i])
+		}
+	}
+	if len(extractIconHrefs(body, 2)) != 2 {
+		t.Fatal("extractIconHrefs() should respect the limit")
 	}
 }

@@ -20,7 +20,9 @@ var (
 	ErrFaviconNotFound = errors.New("favicon not found")
 )
 
-var faviconCacheExts = []string{".ico", ".png", ".jpg", ".webp"}
+const maxFaviconCandidates = 6
+
+var faviconCacheExts = []string{".ico", ".png", ".jpg", ".webp", ".svg"}
 
 // CleanDomain normalizes a domain string, stripping protocols and paths.
 func CleanDomain(raw string) (string, error) {
@@ -110,29 +112,26 @@ func (s *Service) fetchFaviconForDomain(ctx context.Context, dom string) (string
 	ctx, cancel := context.WithTimeout(ctx, policy.FaviconTimeout)
 	defer cancel()
 
-	schemes := []string{"https://", "http://"}
-	for _, scheme := range schemes {
-		targetURL := scheme + dom
-		req, err := newFetchRequest(ctx, http.MethodGet, targetURL, policy.HTMLUserAgent, policy.HTMLAccept)
-		if err != nil {
-			continue
-		}
-
-		resp, err := client.Do(req)
-		if err == nil {
-			iconURL := extractIconURLFromResp(resp, policy.HTMLMaxBytes)
-			resp.Body.Close()
-
-			if iconURL != "" {
-				if path, ok := s.fetchAndCacheFavicon(ctx, client, policy, dom, iconURL); ok {
-					return path, nil
-				}
+	// 直连站点：首页声明的全部图标，再试默认路径。
+	for _, scheme := range []string{"https://", "http://"} {
+		base := scheme + dom
+		for _, iconURL := range s.extractIconURLs(ctx, client, policy, base) {
+			if path, ok := s.fetchAndCacheFavicon(ctx, client, policy, dom, iconURL); ok {
+				return path, nil
 			}
 		}
+		if path, ok := s.fetchAndCacheFavicon(ctx, client, policy, dom, base+"/favicon.ico"); ok {
+			return path, nil
+		}
+	}
 
-		// Fallback directly to /favicon.ico
-		directFavicon := scheme + dom + "/favicon.ico"
-		if path, ok := s.fetchAndCacheFavicon(ctx, client, policy, dom, directFavicon); ok {
+	// 公共图标服务兜底。
+	for _, template := range policy.FaviconFallbacks {
+		favURL := FormatFaviconURL(template, dom)
+		if favURL == "" {
+			continue
+		}
+		if path, ok := s.fetchAndCacheFavicon(ctx, client, policy, dom, favURL); ok {
 			return path, nil
 		}
 	}
@@ -208,19 +207,40 @@ func (s *Service) saveFaviconCache(domain string, data []byte, filename string) 
 	return relBase + ext, nil
 }
 
-func extractIconURLFromResp(resp *http.Response, maxBytes int64) string {
-	if resp == nil || resp.Body == nil {
-		return ""
+// extractIconURLs 抓取首页并按优先级返回全部图标绝对地址。
+func (s *Service) extractIconURLs(ctx context.Context, client *http.Client, policy FetchPolicy, targetURL string) []string {
+	req, err := newFetchRequest(ctx, http.MethodGet, targetURL, policy.HTMLUserAgent, policy.HTMLAccept)
+	if err != nil {
+		return nil
 	}
-	bodyBytes, _ := io.ReadAll(io.LimitReader(resp.Body, maxBytes))
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil
+	}
+	defer resp.Body.Close()
 
-	iconHref := extractIconHref(string(bodyBytes))
-	if iconHref != "" {
-		if u, err := url.Parse(iconHref); err == nil {
-			if resp.Request != nil && resp.Request.URL != nil {
-				return resp.Request.URL.ResolveReference(u).String()
-			}
-		}
+	body, err := io.ReadAll(io.LimitReader(resp.Body, policy.HTMLMaxBytes))
+	if err != nil {
+		return nil
 	}
-	return ""
+	base := resp.Request.URL
+	urls := make([]string, 0, maxFaviconCandidates)
+	for _, href := range extractIconHrefs(string(body), maxFaviconCandidates) {
+		if strings.HasPrefix(strings.ToLower(href), "data:") {
+			urls = append(urls, href)
+			continue
+		}
+		u, err := url.Parse(href)
+		if err != nil || (u.Scheme != "" && u.Scheme != "http" && u.Scheme != "https") {
+			continue
+		}
+		if base != nil {
+			u = base.ResolveReference(u)
+		}
+		if u.Scheme != "http" && u.Scheme != "https" {
+			continue
+		}
+		urls = append(urls, u.String())
+	}
+	return urls
 }

@@ -3,7 +3,6 @@ package service
 import (
 	"context"
 	"net/http"
-	"strings"
 )
 
 func newFetchRequest(ctx context.Context, method, rawURL, userAgent, accept string) (*http.Request, error) {
@@ -21,14 +20,9 @@ func newFetchRequest(ctx context.Context, method, rawURL, userAgent, accept stri
 }
 
 func extractIconHref(bodyStr string) string {
-	if match := iconRegex1.FindStringSubmatch(bodyStr); len(match) > 1 {
-		return strings.TrimSpace(match[1])
+	hrefs := extractIconHrefs(bodyStr, 1)
+	if len(hrefs) == 0 {
+		return ""
 	}
-	if match := iconRegex2.FindStringSubmatch(bodyStr); len(match) > 1 {
-		return strings.TrimSpace(match[1])
-	}
-	if match := appleIcon.FindStringSubmatch(bodyStr); len(match) > 1 {
-		return strings.TrimSpace(match[1])
-	}
-	return ""
+	return hrefs[0]
 }

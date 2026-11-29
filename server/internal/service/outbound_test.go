@@ -324,6 +324,10 @@ func TestGetOrFetchFaviconBlocksPrivateAddress(t *testing.T) {
 	defer st.Close()
 
 	svc := New(st)
+	// 隔离公网兜底，仅验证出站安全策略拦截私有地址。
+	policy, _ := svc.fetchRuntime()
+	policy.FaviconFallbacks = nil
+	svc.fetchPolicy = policy
 	domain := strings.TrimPrefix(ts.URL, "http://")
 	if _, err := svc.GetOrFetchFavicon(context.Background(), domain); !errors.Is(err, ErrFaviconNotFound) {
 		t.Fatalf("expected favicon not found for blocked target, got %v", err)

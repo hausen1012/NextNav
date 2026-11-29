@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"html"
@@ -9,6 +10,8 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -25,13 +28,96 @@ type MetaResult struct {
 }
 
 var (
-	titleRegex = regexp.MustCompile(`(?is)<title[^>]*>(.*?)</title>`)
-	descRegex1 = regexp.MustCompile(`(?is)<meta[^>]+(?:name|property)=["'](?:description|og:description)["'][^>]+content=["']([^"']*)["']`)
-	descRegex2 = regexp.MustCompile(`(?is)<meta[^>]+content=["']([^"']*)["'][^>]+(?:name|property)=["'](?:description|og:description)["']`)
-	iconRegex1 = regexp.MustCompile(`(?is)<link[^>]+rel=["'](?:shortcut\s+)?icon["'][^>]+href=["']([^"']*)["']`)
-	iconRegex2 = regexp.MustCompile(`(?is)<link[^>]+href=["']([^"']*)["'][^>]+rel=["'](?:shortcut\s+)?icon["']`)
-	appleIcon  = regexp.MustCompile(`(?is)<link[^>]+rel=["']apple-touch-icon(?:-precomposed)?["'][^>]+href=["']([^"']*)["']`)
+	titleRegex       = regexp.MustCompile(`(?is)<title[^>]*>(.*?)</title>`)
+	descRegex1       = regexp.MustCompile(`(?is)<meta[^>]+(?:name|property)=["'](?:description|og:description)["'][^>]+content=["']([^"']*)["']`)
+	descRegex2       = regexp.MustCompile(`(?is)<meta[^>]+content=["']([^"']*)["'][^>]+(?:name|property)=["'](?:description|og:description)["']`)
+	iconLinkTagRegex = regexp.MustCompile(`(?is)<link\b[^>]*>`)
+	linkRelRegex     = regexp.MustCompile(`(?is)\brel\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))`)
+	linkHrefRegex    = regexp.MustCompile(`(?is)\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))`)
+	linkSizesRegex   = regexp.MustCompile(`(?is)\bsizes\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))`)
+	iconSizeRegex    = regexp.MustCompile(`(?i)(\d+)\s*x\s*(\d+)`)
 )
+
+type iconCandidate struct {
+	href  string
+	score int
+}
+
+// extractIconHrefs 返回页面声明的全部图标地址，按可用性排序并去重。
+func extractIconHrefs(body string, limit int) []string {
+	if limit <= 0 {
+		return nil
+	}
+	seen := make(map[string]struct{})
+	candidates := make([]iconCandidate, 0, limit)
+	for _, tag := range iconLinkTagRegex.FindAllString(body, -1) {
+		rel := linkAttribute(linkRelRegex, tag)
+		if !strings.Contains(strings.ToLower(rel), "icon") {
+			continue
+		}
+		href := linkAttribute(linkHrefRegex, tag)
+		if href == "" {
+			continue
+		}
+		if _, ok := seen[href]; ok {
+			continue
+		}
+		seen[href] = struct{}{}
+		candidates = append(candidates, iconCandidate{
+			href:  href,
+			score: iconCandidateScore(rel, linkAttribute(linkSizesRegex, tag), href),
+		})
+	}
+	sort.SliceStable(candidates, func(i, j int) bool {
+		return candidates[i].score > candidates[j].score
+	})
+	if len(candidates) > limit {
+		candidates = candidates[:limit]
+	}
+	hrefs := make([]string, 0, len(candidates))
+	for _, c := range candidates {
+		hrefs = append(hrefs, c.href)
+	}
+	return hrefs
+}
+
+func linkAttribute(re *regexp.Regexp, tag string) string {
+	match := re.FindStringSubmatch(tag)
+	for i := 1; i < len(match); i++ {
+		if v := strings.TrimSpace(match[i]); v != "" {
+			return v
+		}
+	}
+	return ""
+}
+
+func iconCandidateScore(rel, sizes, href string) int {
+	score := 50
+	switch lower := strings.ToLower(rel); {
+	case strings.Contains(lower, "apple-touch-icon"):
+		score = 80
+	case strings.Contains(lower, "shortcut"):
+		score = 30
+	}
+	if strings.Contains(strings.ToLower(href), ".svg") {
+		score += 20
+	}
+	sizes = strings.ToLower(sizes)
+	if strings.Contains(sizes, "any") {
+		score += 15
+	} else if match := iconSizeRegex.FindStringSubmatch(sizes); len(match) == 3 {
+		size, _ := strconv.Atoi(match[1])
+		switch {
+		case size >= 192:
+			score += 18
+		case size >= 64:
+			score += 12
+		case size >= 32:
+			score += 6
+		}
+	}
+	return score
+}
 
 func (s *Service) FetchMeta(rawURL string) (*MetaResult, error) {
 	start := time.Now()
@@ -138,6 +224,9 @@ func (s *Service) fetchAndSaveFavicon(ctx context.Context, favURL string) (strin
 }
 
 func (s *Service) fetchIconData(ctx context.Context, client *http.Client, policy FetchPolicy, favURL string) ([]byte, error) {
+	if strings.HasPrefix(strings.ToLower(favURL), "data:") {
+		return decodeDataIcon(favURL, policy.IconMaxBytes)
+	}
 	req, err := newFetchRequest(ctx, http.MethodGet, favURL, policy.IconUserAgent, policy.IconAccept)
 	if err != nil {
 		return nil, err
@@ -161,5 +250,37 @@ func (s *Service) fetchIconData(ctx context.Context, client *http.Client, policy
 		return nil, errors.New("empty icon data")
 	}
 	slogx.Debug("下载网站图标成功", "url", favURL, "bytes", len(data))
+	return data, nil
+}
+
+// decodeDataIcon 解码 data:image/... 形式的内联图标。
+func decodeDataIcon(raw string, maxBytes int64) ([]byte, error) {
+	comma := strings.IndexByte(raw, ',')
+	if comma < 0 {
+		return nil, errors.New("invalid data url")
+	}
+	meta := strings.ToLower(raw[5:comma])
+	if !strings.HasPrefix(meta, "image/") {
+		return nil, errors.New("invalid data url")
+	}
+	payload := raw[comma+1:]
+	var data []byte
+	var err error
+	if strings.HasSuffix(meta, ";base64") {
+		data, err = base64.StdEncoding.DecodeString(payload)
+	} else {
+		var decoded string
+		decoded, err = url.PathUnescape(payload)
+		data = []byte(decoded)
+	}
+	if err != nil {
+		return nil, err
+	}
+	if len(data) == 0 {
+		return nil, errors.New("empty icon data")
+	}
+	if int64(len(data)) > maxBytes {
+		return nil, ErrImageTooLarge
+	}
 	return data, nil
 }

@@ -20,6 +20,13 @@ const (
 	defaultIconAccept      = "image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8"
 )
 
+// 站点直连失败时依次尝试的公共图标服务。
+var defaultFaviconFallbacks = []string{
+	"https://www.google.com/s2/favicons?domain={domain}&sz=64",
+	"https://a.favicon.im/{domain}",
+	"https://icons.duckduckgo.com/ip3/{domain}.ico",
+}
+
 var (
 	defaultFakeIPPrefix            = netip.MustParsePrefix("198.18.0.0/15")
 	defaultBlockedOutboundPrefixes = []netip.Prefix{
@@ -72,6 +79,7 @@ type FetchPolicy struct {
 	HealthUserAgent         string
 	HTMLAccept              string
 	IconAccept              string
+	FaviconFallbacks        []string
 	ProxyURL                *url.URL
 	FakeIPPrefix            netip.Prefix
 	BlockedOutboundPrefixes []netip.Prefix
@@ -98,6 +106,7 @@ func defaultFetchPolicy() FetchPolicy {
 		HealthUserAgent:         defaultHealthUserAgent,
 		HTMLAccept:              defaultHTMLAccept,
 		IconAccept:              defaultIconAccept,
+		FaviconFallbacks:        append([]string(nil), defaultFaviconFallbacks...),
 		FakeIPPrefix:            defaultFakeIPPrefix,
 		BlockedOutboundPrefixes: defaultBlockedOutboundPrefixes,
 	}

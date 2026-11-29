@@ -170,8 +170,19 @@ func iconContentType(path string) string {
 		return "image/jpeg"
 	case ".webp":
 		return "image/webp"
+	case ".svg":
+		return "image/svg+xml"
 	default:
 		return "image/x-icon"
+	}
+}
+
+// setIconResponseHeaders 设置图标 MIME 与安全响应头，SVG 额外禁用脚本执行。
+func setIconResponseHeaders(w http.ResponseWriter, path string) {
+	w.Header().Set("Content-Type", iconContentType(path))
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	if strings.EqualFold(filepath.Ext(path), ".svg") {
+		w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; sandbox")
 	}
 }
 
@@ -201,7 +212,7 @@ func (a *API) ServeIcon(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
-	w.Header().Set("X-Content-Type-Options", "nosniff")
+	setIconResponseHeaders(w, absFull)
 	http.ServeFile(w, r, absFull)
 }
 
@@ -215,9 +226,9 @@ func (a *API) ServeFavicon(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Strip optional image extension (.ico, .png, .jpg, .jpeg, .webp)
+	// Strip optional image extension (.ico, .png, .jpg, .jpeg, .webp, .svg)
 	lower := strings.ToLower(raw)
-	for _, ext := range []string{".ico", ".png", ".jpg", ".jpeg", ".webp"} {
+	for _, ext := range []string{".ico", ".png", ".jpg", ".jpeg", ".webp", ".svg"} {
 		if strings.HasSuffix(lower, ext) {
 			raw = raw[:len(raw)-len(ext)]
 			break
@@ -244,8 +255,7 @@ func (a *API) ServeFavicon(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.Header().Set("Content-Type", iconContentType(full))
 	w.Header().Set("Cache-Control", "private, max-age=86400")
-	w.Header().Set("X-Content-Type-Options", "nosniff")
+	setIconResponseHeaders(w, full)
 	http.ServeFile(w, r, full)
 }

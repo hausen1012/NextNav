@@ -1,6 +1,7 @@
 package service
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -26,8 +27,8 @@ const (
 	iconSourceFetch  = "fetched"
 )
 
-// DetectImageType checks magic bytes or content type and returns canonical extension (.png, .jpg, .webp, .ico).
-// Explicitly rejects SVG for security.
+// DetectImageType 按魔数、MIME 与扩展名识别图标格式，返回规范扩展名。
+// SVG 仅在 favicon 缓存路径使用，用户上传路径另行拒绝。
 func DetectImageType(data []byte, filename string) (string, error) {
 	if len(data) == 0 {
 		return "", ErrInvalidImageType
@@ -50,6 +51,12 @@ func DetectImageType(data []byte, filename string) (string, error) {
 	if len(data) >= 4 && data[0] == 0x00 && data[1] == 0x00 && data[2] == 0x01 && data[3] == 0x00 {
 		return ".ico", nil
 	}
+	// SVG: XML 声明或根元素开头，且包含 <svg 标签。
+	trimmed := bytes.TrimSpace(data)
+	if (bytes.HasPrefix(trimmed, []byte("<?xml")) && bytes.Contains(trimmed, []byte("<svg"))) ||
+		bytes.HasPrefix(trimmed, []byte("<svg")) {
+		return ".svg", nil
+	}
 
 	// 2. MIME sniffing
 	ct := http.DetectContentType(data)
@@ -65,9 +72,15 @@ func DetectImageType(data []byte, filename string) (string, error) {
 	if strings.Contains(ct, "x-icon") || strings.Contains(ct, "vnd.microsoft.icon") {
 		return ".ico", nil
 	}
+	if strings.Contains(ct, "xml") && bytes.Contains(data, []byte("<svg")) {
+		return ".svg", nil
+	}
 
 	// 3. Fallback to extension check
 	ext := strings.ToLower(filepath.Ext(filename))
+	if ext == ".svg" {
+		return ".svg", nil
+	}
 	if ext == ".ico" || ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".webp" {
 		if ext == ".jpeg" {
 			ext = ".jpg"
@@ -119,6 +132,9 @@ func (s *Service) SaveIconContent(data []byte, filename string) (string, error) 
 	ext, err := s.validateIconContent(data, filename)
 	if err != nil {
 		return "", err
+	}
+	if ext == ".svg" {
+		return "", ErrInvalidImageType
 	}
 
 	sum := sha256.Sum256(data)
