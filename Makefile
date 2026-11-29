@@ -3,13 +3,17 @@
 # Prefer ./dev.ps1 or ./dev.sh — they handle dependency installation and
 # process supervision. These targets remain for CI or manual use.
 
+# Version comes from the nearest git tag; override with `make build VERSION=x.y.z`.
+VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
+LDFLAGS := -s -w -X nextnav/internal/buildinfo.Version=$(VERSION)
+
 # Backend only; the frontend runs separately with `npm run dev` in web/.
 dev:
 	cd server && go run ./cmd/nextnav
 
 # Full build: frontend bundle -> embed -> single binary.
 build: embed
-	cd server && go build -trimpath -ldflags="-s -w" -o ../bin/nextnav ./cmd/nextnav
+	cd server && go build -trimpath -ldflags="$(LDFLAGS)" -o ../bin/nextnav ./cmd/nextnav
 
 embed:
 	cd web && npm run build

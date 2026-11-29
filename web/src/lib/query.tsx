@@ -1,6 +1,6 @@
-import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, type ReactNode } from 'react'
-import { ApiError, api, type IconListParams } from './api'
+import { ApiError, api, type AboutDTO, type IconListParams } from './api'
 import {
   getCacheSnapshot,
   invalidatePwaData,
@@ -124,6 +124,28 @@ export function useAdminLinks() {
     queryKey: ['admin-links'],
     queryFn: api.adminLinks,
     refetchOnWindowFocus: 'always',
+  })
+}
+
+export function useAbout() {
+  return useQuery({
+    queryKey: ['about'],
+    queryFn: api.about,
+  })
+}
+
+// 手动检查更新，结果写回关于信息缓存，避免整页重新请求。
+export function useCheckUpdate() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: api.checkUpdate,
+    onSuccess: (data) => {
+      qc.setQueryData<AboutDTO>(['about'], (prev) =>
+        prev
+          ? { ...prev, update: data.update }
+          : { version: data.update.currentVersion, update: data.update },
+      )
+    },
   })
 }
 

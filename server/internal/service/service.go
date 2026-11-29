@@ -28,6 +28,7 @@ type Service struct {
 	fetchSettings FetchSettingsDTO
 	fetchPolicy   FetchPolicy
 	fetchClient   *http.Client
+	update        updateState
 }
 
 func New(st *store.Store) *Service {

@@ -8,6 +8,7 @@ import { AdminOverviewPage } from './pages/admin/Overview'
 import { AdminCategoriesPage } from './pages/admin/Categories'
 import { AdminLinksPage } from './pages/admin/Links'
 import { AdminIconsPage } from './pages/admin/Icons'
+import { AdminAboutPage } from './pages/admin/About'
 import { AdminSiteSettingsPage } from './pages/admin/SiteSettings'
 import { AdminFetchSettingsPage } from './pages/admin/FetchSettings'
 import { AdminAccountSettingsPage } from './pages/admin/AccountSettings'
@@ -83,6 +84,7 @@ const router = createBrowserRouter([
       { path: 'categories', element: <AdminCategoriesPage /> },
       { path: 'links', element: <AdminLinksPage /> },
       { path: 'icons', element: <AdminIconsPage /> },
+      { path: 'about', element: <AdminAboutPage /> },
       {
         path: 'settings',
         element: <SettingsLayout />,

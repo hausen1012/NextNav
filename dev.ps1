@@ -212,10 +212,13 @@ function Invoke-Build {
     if ($LASTEXITCODE -ne 0) { throw 'embed step failed' }
 
     Write-Banner 'Compile binary'
+    $version = 'dev'
+    $describe = & git describe --tags --always --dirty 2>$null
+    if ($LASTEXITCODE -eq 0 -and $describe) { $version = $describe.Trim() }
     $bin = Join-Path $Root 'bin'
     New-Item -ItemType Directory -Force $bin | Out-Null
     Push-Location (Join-Path $Root 'server')
-    try { go build -trimpath -ldflags='-s -w' -o ..\bin\nextnav.exe ./cmd/nextnav } finally { Pop-Location }
+    try { go build -trimpath -ldflags="-s -w -X nextnav/internal/buildinfo.Version=$version" -o ..\bin\nextnav.exe ./cmd/nextnav } finally { Pop-Location }
     if ($LASTEXITCODE -ne 0) { throw 'go build failed' }
 
     Write-Banner "Start  http://localhost:$($env:PORT)"

@@ -50,6 +50,7 @@ func main() {
 	appCtx, appCancel := context.WithCancel(context.Background())
 	defer appCancel()
 	svc.StartPeriodicChecker(appCtx, cfg.CheckInterval)
+	svc.StartUpdateChecker(appCtx)
 
 	api := handler.NewAPI(svc, getStaticFS())
 

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { LayoutDashboard, FolderTree, Link2, Images, SlidersHorizontal } from 'lucide-react'
+import { LayoutDashboard, FolderTree, Link2, Images, SlidersHorizontal, Info } from 'lucide-react'
 import { Logo } from '@/components/Logo'
 import {
   Sidebar,
@@ -36,6 +36,7 @@ const navGroups: NavGroupType[] = [
     title: '系统与配置',
     items: [
       { title: '系统设置', url: '/admin/settings', icon: SlidersHorizontal },
+      { title: '关于项目', url: '/admin/about', icon: Info },
     ],
   },
 ]

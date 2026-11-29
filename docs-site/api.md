@@ -32,6 +32,8 @@
 |---|---|
 | GET | `/api/admin/categories` |
 | GET | `/api/admin/links` |
+| GET | `/api/admin/about` | 当前版本与更新检查结果 |
+| POST | `/api/admin/about/check` | 立即检查最新发布版本 |
 
 链接：
 

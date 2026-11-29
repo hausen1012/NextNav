@@ -89,8 +89,9 @@ case "$mode" in
     bash scripts/embed-web.sh
 
     banner "编译"
+    VERSION="${VERSION:-$(git describe --tags --always --dirty 2>/dev/null || echo dev)}"
     mkdir -p bin
-    (cd server && go build -trimpath -ldflags="-s -w" -o ../bin/nextnav ./cmd/nextnav)
+    (cd server && go build -trimpath -ldflags="-s -w -X nextnav/internal/buildinfo.Version=$VERSION" -o ../bin/nextnav ./cmd/nextnav)
 
     banner "启动  http://localhost:$PORT"
     exec ./bin/nextnav

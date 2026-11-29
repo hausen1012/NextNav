@@ -25,6 +25,8 @@ func NewRouter(a *API) http.Handler {
 	// --- admin: management reads ---
 	mux.HandleFunc("GET /api/admin/categories", a.RequireAdmin(a.ListAdminCategories))
 	mux.HandleFunc("GET /api/admin/links", a.RequireAdmin(a.ListAdminLinks))
+	mux.HandleFunc("GET /api/admin/about", a.RequireAdmin(a.About))
+	mux.HandleFunc("POST /api/admin/about/check", a.RequireAdmin(a.CheckUpdate))
 
 	// --- write: links ---
 	mux.HandleFunc("POST /api/links", a.RequireAdmin(a.CreateLink))

@@ -124,6 +124,21 @@ export interface MeResponse {
   expiresAt?: number
 }
 
+export interface UpdateStatusDTO {
+  currentVersion: string
+  latestVersion: string
+  hasUpdate: boolean
+  comparable: boolean
+  releaseUrl: string
+  checkedAt: number
+  error: string
+}
+
+export interface AboutDTO {
+  version: string
+  update: UpdateStatusDTO
+}
+
 export interface CheckItem {
   linkId: number
   title: string
@@ -247,6 +262,11 @@ export const api = {
   adminCategories: () => request<{ groups: GroupDTO[] }>('/api/admin/categories'),
 
   adminLinks: () => request<{ items: LinkDTO[] }>('/api/admin/links'),
+
+  about: () => request<AboutDTO>('/api/admin/about'),
+
+  checkUpdate: () =>
+    request<{ update: UpdateStatusDTO }>('/api/admin/about/check', { method: 'POST' }),
 
   updateSettings: (patch: Partial<{
     name: string
