@@ -83,10 +83,18 @@ docker run -d \
 
 ## 文档
 
-- [docs/FEATURES.md](docs/FEATURES.md) — 功能与行为说明
-- [docs/DATA_MODEL.md](docs/DATA_MODEL.md) — 表结构、排序、搜索索引、备份格式
-- [docs/API.md](docs/API.md) — API 契约与鉴权规则
+完整文档站：https://hausen1012.github.io/NextNav/
+
+本地预览：
+
+```bash
+cd docs-site
+npm install
+npm run docs:dev
+```
+
+内容涵盖功能说明、数据模型、API 契约、部署与配置。
 
 ## 功能概览
 
-前台支持分类浏览、链接卡片与快捷菜单、即时搜索、暗色模式、二维码与 PWA 离线访问；管理端涵盖概览看板、两级分类、链接与图标管理、站点/网络/账户设置、数据备份与系统维护。完整行为说明见 [docs/FEATURES.md](docs/FEATURES.md)。
+前台支持分类浏览、链接卡片与快捷菜单、即时搜索、暗色模式、二维码与 PWA 离线访问；管理端涵盖概览看板、两级分类、链接与图标管理、站点/网络/账户设置、数据备份与系统维护。完整行为说明见[文档站](https://hausen1012.github.io/NextNav/features.html)。

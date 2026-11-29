@@ -1,0 +1,80 @@
+# API 契约
+
+所有接口以 `/api` 为前缀，返回 JSON。
+
+## 鉴权
+
+- 公开接口无需登录；私有内容按当前身份过滤。
+- 管理接口需要管理员身份，支持两种方式：
+  - `Authorization: Bearer <token>`，Token 在管理端创建；
+  - Cookie 会话 `nn_session`。
+- 使用 Cookie 会话的写操作同时要求 CSRF 同源检查。
+
+## 公开接口
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/api/health` | 健康检查 |
+| POST | `/api/login` | 登录（带限流） |
+| POST | `/api/logout` | 登出 |
+| GET | `/api/me` | 当前身份与会话信息 |
+| GET | `/api/home` | 首页数据，访客自动隐藏私有内容 |
+| GET | `/api/settings` | 站点设置 |
+| GET | `/api/categories` | 分类树，访客自动隐藏私有分类 |
+| GET | `/api/favicon/` | 按域名获取 favicon，受白名单策略约束 |
+| GET | `/icons/` | 已上传或缓存的图标文件 |
+
+## 管理接口
+
+管理读取：
+
+| 方法 | 路径 |
+|---|---|
+| GET | `/api/admin/categories` |
+| GET | `/api/admin/links` |
+
+链接：
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| POST | `/api/links` | 新建链接 |
+| PATCH / DELETE | `/api/links/{id}` | 修改 / 删除链接 |
+| POST | `/api/links/batch-delete` | 批量删除 |
+| POST | `/api/links/batch-move` | 批量移动分类 |
+| POST / DELETE | `/api/links/{id}/icon` | 设置 / 清除图标 |
+| POST | `/api/meta` | 抓取链接元数据 |
+
+检测：
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| POST | `/api/links/check-all` | 检测全部链接 |
+| GET | `/api/check/status` | 检测任务状态 |
+| GET | `/api/checks` | 检测记录 |
+
+分类与 Token：
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| POST | `/api/categories` | 新建分类 |
+| PATCH / DELETE | `/api/categories/{id}` | 修改 / 删除分类 |
+| GET / POST / DELETE | `/api/tokens` | Token 管理 |
+
+设置、备份与图标：
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET / PATCH | `/api/settings` | 站点设置 |
+| GET / PATCH | `/api/settings/fetch` | 抓取设置 |
+| GET / PATCH | `/api/settings/security` | 安全设置 |
+| POST / DELETE | `/api/settings/logo` | 上传 / 删除 Logo |
+| POST | `/api/settings/account` | 修改管理员账号 |
+| GET | `/api/backup/export` | 导出备份 |
+| POST | `/api/backup/import` | 导入备份 |
+| GET | `/api/admin/icons` | 图标列表 |
+| GET | `/api/admin/icons/preview` | 图标预览 |
+| DELETE | `/api/icons` | 删除图标 |
+| POST | `/api/icons/purge` | 清理未使用图标 |
+| POST | `/api/icons/favicon-cache/purge` | 清理 favicon 缓存 |
+
+非 `/api` 请求由后端回退到前端入口文件，以支持前端路由。
