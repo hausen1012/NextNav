@@ -5,6 +5,7 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"errors"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -16,6 +17,13 @@ import (
 
 	"nextnav/internal/slogx"
 	"nextnav/internal/store"
+)
+
+const (
+	// settingCheckInterval 存储管理端配置的定时检测频率。
+	settingCheckInterval = "check.interval"
+	// defaultCheckInterval 为未配置时的默认检测频率。
+	defaultCheckInterval = "1d"
 )
 
 type CheckStatus struct {
@@ -288,30 +296,95 @@ func ParseCheckInterval(interval string) (time.Duration, bool) {
 	return dur, true
 }
 
-// StartPeriodicChecker starts the recurring health check background worker.
-func (s *Service) StartPeriodicChecker(ctx context.Context, intervalStr string) {
-	dur, enabled := ParseCheckInterval(intervalStr)
-	if !enabled {
-		slogx.Info("periodic link checker disabled", "interval", intervalStr)
-		return
+// validateCheckInterval 校验管理端提交的频率配置；空字符串表示恢复默认值。
+func validateCheckInterval(interval string) error {
+	v := strings.TrimSpace(strings.ToLower(interval))
+	if v == "" || v == "off" || v == "0" || v == "false" {
+		return nil
+	}
+	if _, ok := ParseCheckInterval(v); !ok {
+		return fmt.Errorf("checkInterval 需为 6h、1d 等时长或 off")
+	}
+	return nil
+}
+
+// currentCheckInterval 返回当前生效的频率配置；未配置时使用默认值。
+func (s *Service) currentCheckInterval() string {
+	if v := strings.TrimSpace(s.store.GetSetting(settingCheckInterval, "")); v != "" {
+		return v
+	}
+	return defaultCheckInterval
+}
+
+// applyCheckSettings 重新加载频率配置并唤醒调度协程，使改动即时生效。
+func (s *Service) applyCheckSettings() {
+	spec := s.currentCheckInterval()
+	dur, enabled := ParseCheckInterval(spec)
+
+	s.checkMu.Lock()
+	changed := s.checkSpec != spec
+	s.checkSpec, s.checkDur, s.checkOn = spec, dur, enabled
+	s.checkMu.Unlock()
+
+	if changed {
+		if enabled {
+			slogx.Info("periodic link checker enabled", "interval", spec, "duration", dur.String())
+		} else {
+			slogx.Info("periodic link checker disabled", "interval", spec)
+		}
 	}
 
-	slogx.Info("periodic link checker started", "interval", dur.String())
-	go func() {
-		ticker := time.NewTicker(dur)
-		defer ticker.Stop()
+	select {
+	case s.checkReload <- struct{}{}:
+	default:
+	}
+}
 
-		for {
+// StartPeriodicChecker 启动定时健康检测调度，频率按管理端配置动态生效。
+func (s *Service) StartPeriodicChecker(ctx context.Context) {
+	s.applyCheckSettings()
+	go s.runPeriodicChecker(ctx)
+}
+
+func (s *Service) runPeriodicChecker(ctx context.Context) {
+	timer := time.NewTimer(time.Hour)
+	if !timer.Stop() {
+		<-timer.C
+	}
+	defer timer.Stop()
+
+	for {
+		s.checkMu.Lock()
+		dur, enabled := s.checkDur, s.checkOn
+		s.checkMu.Unlock()
+
+		if !enabled {
 			select {
 			case <-ctx.Done():
 				slogx.Info("periodic link checker stopped")
 				return
-			case <-ticker.C:
-				slogx.Info("执行定时健康检测任务")
-				if _, err := s.StartCheckAll(); err != nil && !errors.Is(err, ErrAlreadyRunning) {
-					slogx.Error("定时健康检测启动失败", "err", err)
-				}
+			case <-s.checkReload:
+				continue
 			}
 		}
-	}()
+
+		timer.Reset(dur)
+		select {
+		case <-ctx.Done():
+			slogx.Info("periodic link checker stopped")
+			return
+		case <-s.checkReload:
+			if !timer.Stop() {
+				select {
+				case <-timer.C:
+				default:
+				}
+			}
+		case <-timer.C:
+			slogx.Info("执行定时健康检测任务")
+			if _, err := s.StartCheckAll(); err != nil && !errors.Is(err, ErrAlreadyRunning) {
+				slogx.Error("定时健康检测启动失败", "err", err)
+			}
+		}
+	}
 }

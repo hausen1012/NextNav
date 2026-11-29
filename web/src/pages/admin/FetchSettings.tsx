@@ -21,6 +21,21 @@ function mbToBytes(val: string): number {
   return Math.round(n * 1024 * 1024)
 }
 
+const checkIntervalOptions = [
+  { value: 'off', label: '关闭' },
+  { value: '6h', label: '每 6 小时' },
+  { value: '12h', label: '每 12 小时' },
+  { value: '1d', label: '每天' },
+  { value: '3d', label: '每 3 天' },
+  { value: '7d', label: '每 7 天' },
+]
+
+/** 兼容自定义时长配置：非预设值时追加为独立选项。 */
+function intervalOptions(current: string) {
+  if (checkIntervalOptions.some((o) => o.value === current)) return checkIntervalOptions
+  return [...checkIntervalOptions, { value: current, label: current }]
+}
+
 export function AdminFetchSettingsPage() {
   const { data } = useFetchSettings()
   const qc = useQueryClient()
@@ -186,9 +201,28 @@ export function AdminFetchSettingsPage() {
         <Card className='shadow-xs'>
           <CardHeader>
             <CardTitle>健康检测</CardTitle>
-            <CardDescription>链接连通性检测与全站后台批量巡检的请求参数。</CardDescription>
+            <CardDescription>全站定时巡检的执行频率与链接连通性检测的请求参数。</CardDescription>
           </CardHeader>
           <CardContent className='space-y-4'>
+            <Field
+              label='定时检测频率'
+              htmlFor='fetch-check-interval'
+              hint='定时对全部链接执行健康检测，保存后立即生效。'
+            >
+              <select
+                id='fetch-check-interval'
+                value={settings?.checkInterval ?? '1d'}
+                onChange={(e) => setSettings((prev) => prev && { ...prev, checkInterval: e.target.value })}
+                className='flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30'
+              >
+                {intervalOptions(settings?.checkInterval ?? '1d').map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+
             <Field label='健康检测 UA' htmlFor='fetch-health-ua'>
               <Textarea
                 id='fetch-health-ua'

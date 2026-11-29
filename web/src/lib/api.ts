@@ -71,6 +71,7 @@ export interface FetchSettingsDTO {
   htmlMaxBytes: number
   iconMaxBytes: number
   healthConcurrency: number
+  checkInterval: string
   faviconAllowedDomains: string
   }
 

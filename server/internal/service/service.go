@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"sync"
+	"time"
 
 	"nextnav/internal/store"
 )
@@ -28,11 +29,16 @@ type Service struct {
 	fetchSettings FetchSettingsDTO
 	fetchPolicy   FetchPolicy
 	fetchClient   *http.Client
+	checkMu       sync.Mutex
+	checkSpec     string
+	checkDur      time.Duration
+	checkOn       bool
+	checkReload   chan struct{}
 	update        updateState
 }
 
 func New(st *store.Store) *Service {
-	svc := &Service{store: st}
+	svc := &Service{store: st, checkReload: make(chan struct{}, 1)}
 	svc.applyFetchSettings()
 	svc.initCookieKey()
 	return svc

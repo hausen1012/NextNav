@@ -9,8 +9,6 @@ services:
     volumes:
       - ./data:/app/data
     environment:
-      # How often link checks run. Accepts Go durations: 6h, 1d, 24h, or "off".
-      CHECK_INTERVAL: ${CHECK_INTERVAL:-1d}
       # Initial admin credentials and demo data import on first startup
       ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123}

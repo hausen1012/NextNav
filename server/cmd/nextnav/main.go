@@ -49,7 +49,7 @@ func main() {
 
 	appCtx, appCancel := context.WithCancel(context.Background())
 	defer appCancel()
-	svc.StartPeriodicChecker(appCtx, cfg.CheckInterval)
+	svc.StartPeriodicChecker(appCtx)
 	svc.StartUpdateChecker(appCtx)
 
 	api := handler.NewAPI(svc, getStaticFS())
@@ -69,8 +69,7 @@ func main() {
 	}
 
 	go func() {
-		slogx.Info("listening", "addr", srv.Addr, "dataDir", cfg.DataDir,
-			"checkInterval", cfg.CheckInterval)
+		slogx.Info("listening", "addr", srv.Addr, "dataDir", cfg.DataDir)
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			slogx.Error("serve", "err", err)
 			os.Exit(1)

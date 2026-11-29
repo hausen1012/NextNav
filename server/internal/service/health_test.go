@@ -41,6 +41,101 @@ func TestParseCheckInterval(t *testing.T) {
 	}
 }
 
+func TestCheckIntervalConfigurable(t *testing.T) {
+	st, err := store.Open(t.TempDir())
+	if err != nil {
+		t.Fatalf("open store: %v", err)
+	}
+	defer st.Close()
+
+	svc := New(st)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	svc.StartPeriodicChecker(ctx)
+
+	if got := svc.GetFetchSettings().CheckInterval; got != defaultCheckInterval {
+		t.Fatalf("expected default %q, got %q", defaultCheckInterval, got)
+	}
+
+	off := "off"
+	updated, err := svc.UpdateFetchSettings(UpdateFetchSettingsInput{CheckInterval: &off})
+	if err != nil {
+		t.Fatalf("update check interval: %v", err)
+	}
+	if updated.CheckInterval != off {
+		t.Fatalf("expected %q, got %q", off, updated.CheckInterval)
+	}
+
+	svc.checkMu.Lock()
+	enabled := svc.checkOn
+	svc.checkMu.Unlock()
+	if enabled {
+		t.Fatal("expected checker disabled after off")
+	}
+
+	if got := New(st).GetFetchSettings().CheckInterval; got != off {
+		t.Fatalf("check interval not persisted: %q", got)
+	}
+
+	empty := ""
+	reset, err := svc.UpdateFetchSettings(UpdateFetchSettingsInput{CheckInterval: &empty})
+	if err != nil {
+		t.Fatalf("reset check interval: %v", err)
+	}
+	if reset.CheckInterval != defaultCheckInterval {
+		t.Fatalf("expected fallback to default %q, got %q", defaultCheckInterval, reset.CheckInterval)
+	}
+}
+
+func TestCheckIntervalHotReload(t *testing.T) {
+	st, err := store.Open(t.TempDir())
+	if err != nil {
+		t.Fatalf("open store: %v", err)
+	}
+	defer st.Close()
+
+	globalChecker.mu.Lock()
+	globalChecker.startedAt = 0
+	globalChecker.mu.Unlock()
+
+	svc := New(st)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	svc.StartPeriodicChecker(ctx)
+
+	fast := "50ms"
+	if _, err := svc.UpdateFetchSettings(UpdateFetchSettingsInput{CheckInterval: &fast}); err != nil {
+		t.Fatalf("update check interval: %v", err)
+	}
+
+	deadline := time.Now().Add(3 * time.Second)
+	for time.Now().Before(deadline) {
+		globalChecker.mu.RLock()
+		started := globalChecker.startedAt
+		globalChecker.mu.RUnlock()
+		if started > 0 {
+			return
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	t.Fatal("频率变更后定时检测未立即生效")
+}
+
+func TestValidateCheckInterval(t *testing.T) {
+	valid := []string{"", "off", "0", "false", "30m", "6h", "1d", "3d"}
+	for _, spec := range valid {
+		if err := validateCheckInterval(spec); err != nil {
+			t.Errorf("validateCheckInterval(%q) = %v, want nil", spec, err)
+		}
+	}
+	invalid := []string{"abc", "5", "-1h", "0h"}
+	for _, spec := range invalid {
+		if err := validateCheckInterval(spec); err == nil {
+			t.Errorf("validateCheckInterval(%q) = nil, want error", spec)
+		}
+	}
+}
+
 func TestClassifyError(t *testing.T) {
 	errType, status := classifyError(context.DeadlineExceeded)
 	if errType != "timeout" || status != "warn" {

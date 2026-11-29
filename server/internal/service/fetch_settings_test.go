@@ -92,6 +92,7 @@ func TestFetchSettingsValidation(t *testing.T) {
 	lowBytes := 100
 	highBytes := 20 * 1024 * 1024
 	highWorkers := maxFetchWorkers + 1
+	badInterval := "every-day"
 
 	tests := []struct {
 		name  string
@@ -104,6 +105,7 @@ func TestFetchSettingsValidation(t *testing.T) {
 		{"low bytes", UpdateFetchSettingsInput{HTMLMaxBytes: &lowBytes}},
 		{"high bytes", UpdateFetchSettingsInput{IconMaxBytes: &highBytes}},
 		{"high workers", UpdateFetchSettingsInput{HealthConcurrency: &highWorkers}},
+		{"invalid interval", UpdateFetchSettingsInput{CheckInterval: &badInterval}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

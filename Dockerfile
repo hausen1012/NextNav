@@ -35,8 +35,7 @@ RUN chmod +x /app/docker-entrypoint.sh \
  && chown -R app:app /app
 
 ENV PORT=3000 \
-    DATA_DIR=/app/data \
-    CHECK_INTERVAL=1d
+    DATA_DIR=/app/data
 VOLUME ["/app/data"]
 EXPOSE 3000
 

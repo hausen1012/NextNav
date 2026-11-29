@@ -23,7 +23,7 @@
 ```
 
 首次运行会自动 `npm ci`。默认后端 `:8787`、前端 `:5173`，打开 http://localhost:5173 。
-可用环境变量覆盖：`PORT`、`WEB_PORT`、`DATA_DIR`、`CHECK_INTERVAL`。
+可用环境变量覆盖：`PORT`、`WEB_PORT`、`DATA_DIR`。
 
 > Windows 上 PowerShell 必须能加载 `dev.ps1`。若提示"禁止运行脚本"，用
 > `powershell -ExecutionPolicy Bypass -File .\dev.ps1` 执行一次即可。
@@ -76,7 +76,6 @@ docker run -d \
 |---|---|---|
 | `PORT` | `8787`（容器内 `3000`） | 监听端口 |
 | `DATA_DIR` | `./data` | 数据目录 |
-| `CHECK_INTERVAL` | `1d` | 链接检测频率，支持 `6h` / `1d` / `off` |
 | `ADMIN_USERNAME` | `admin` | 首次启动初始化的管理员用户名（1–32 字符） |
 | `ADMIN_PASSWORD` | `admin123` | 首次启动初始化的管理员密码（至少 8 位） |
 | `IMPORT_SAMPLE_DATA` | `false` | 首次启动是否导入示例数据，设为 `true` 开启 |

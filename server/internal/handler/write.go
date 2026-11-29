@@ -423,7 +423,8 @@ func (a *API) UpdateFetchSettings(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, http.StatusBadRequest, "invalid_fetch_setting", err.Error())
 		return
 	}
-	slogx.Debug("更新抓取设置成功", "metaTimeoutMs", fetch.MetaTimeoutMs, "healthTimeoutMs", fetch.HealthTimeoutMs)
+	slogx.Debug("更新抓取设置成功", "metaTimeoutMs", fetch.MetaTimeoutMs, "healthTimeoutMs", fetch.HealthTimeoutMs,
+		"checkInterval", fetch.CheckInterval)
 	httpx.JSON(w, http.StatusOK, map[string]any{"fetch": fetch})
 }
 

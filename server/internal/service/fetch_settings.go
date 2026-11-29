@@ -31,7 +31,7 @@ const (
 	maxFetchUALength  = 512
 )
 
-// FetchSettingsDTO 是可运行时修改的网络请求、图标与防盗链参数；安全基线保持只读。
+// FetchSettingsDTO 是可运行时修改的网络请求、图标、健康检测与防盗链参数；安全基线保持只读。
 type FetchSettingsDTO struct {
 	HTMLUserAgent         string `json:"htmlUserAgent"`
 	IconUserAgent         string `json:"iconUserAgent"`
@@ -43,6 +43,7 @@ type FetchSettingsDTO struct {
 	HTMLMaxBytes          int    `json:"htmlMaxBytes"`
 	IconMaxBytes          int    `json:"iconMaxBytes"`
 	HealthConcurrency     int    `json:"healthConcurrency"`
+	CheckInterval         string `json:"checkInterval"`
 	FaviconAllowedDomains string `json:"faviconAllowedDomains"`
 }
 
@@ -58,6 +59,7 @@ type UpdateFetchSettingsInput struct {
 	HTMLMaxBytes          *int    `json:"htmlMaxBytes"`
 	IconMaxBytes          *int    `json:"iconMaxBytes"`
 	HealthConcurrency     *int    `json:"healthConcurrency"`
+	CheckInterval         *string `json:"checkInterval"`
 	FaviconAllowedDomains *string `json:"faviconAllowedDomains"`
 }
 
@@ -74,6 +76,7 @@ func defaultFetchSettings() FetchSettingsDTO {
 		HTMLMaxBytes:      int(p.HTMLMaxBytes),
 		IconMaxBytes:      int(p.IconMaxBytes),
 		HealthConcurrency: p.HealthConcurrency,
+		CheckInterval:     defaultCheckInterval,
 	}
 }
 
@@ -153,8 +156,10 @@ func (s *Service) applyFetchSettings() {
 
 func (s *Service) GetFetchSettings() FetchSettingsDTO {
 	s.fetchMu.RLock()
-	defer s.fetchMu.RUnlock()
-	return s.fetchSettings
+	d := s.fetchSettings
+	s.fetchMu.RUnlock()
+	d.CheckInterval = s.currentCheckInterval()
+	return d
 }
 
 func (s *Service) fetchRuntime() (FetchPolicy, *http.Client) {
@@ -201,8 +206,12 @@ func (s *Service) UpdateFetchSettings(input UpdateFetchSettingsInput) (FetchSett
 	if err := s.writeFetchString(settingFaviconAllowedDomains, input.FaviconAllowedDomains); err != nil {
 		return FetchSettingsDTO{}, err
 	}
+	if err := s.writeFetchString(settingCheckInterval, input.CheckInterval); err != nil {
+		return FetchSettingsDTO{}, err
+	}
 
 	s.applyFetchSettings()
+	s.applyCheckSettings()
 	return s.GetFetchSettings(), nil
 }
 
@@ -228,6 +237,11 @@ func (s *Service) writeFetchInt(key string, v *int) error {
 }
 
 func validateFetchSettings(input UpdateFetchSettingsInput) error {
+	if input.CheckInterval != nil {
+		if err := validateCheckInterval(*input.CheckInterval); err != nil {
+			return err
+		}
+	}
 	for name, v := range map[string]*string{
 		"htmlUserAgent":   input.HTMLUserAgent,
 		"iconUserAgent":   input.IconUserAgent,
