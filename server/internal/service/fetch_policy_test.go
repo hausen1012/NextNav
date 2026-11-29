@@ -35,6 +35,9 @@ func TestDefaultFetchPolicy(t *testing.T) {
 	if len(p.BlockedOutboundPrefixes) != 25 {
 		t.Fatalf("unexpected blocked prefix count: %d", len(p.BlockedOutboundPrefixes))
 	}
+	if p.ProxyURL != nil {
+		t.Fatalf("expected no proxy by default, got %v", p.ProxyURL)
+	}
 }
 
 func TestNewFetchRequest(t *testing.T) {

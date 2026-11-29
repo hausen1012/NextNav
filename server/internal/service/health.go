@@ -53,6 +53,7 @@ func newCheckClient(policy FetchPolicy) *http.Client {
 			return nil
 		},
 		Transport: &http.Transport{
+			Proxy:             proxyFromPolicy(policy),
 			TLSClientConfig:   &tls.Config{InsecureSkipVerify: false},
 			DisableKeepAlives: true,
 		},

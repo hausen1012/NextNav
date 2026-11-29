@@ -332,3 +332,60 @@ func TestGetOrFetchFaviconBlocksPrivateAddress(t *testing.T) {
 		t.Fatalf("expected no requests to private favicon target, got %d", got)
 	}
 }
+
+func TestSafeHTTPClientUsesConfiguredProxy(t *testing.T) {
+	var hits atomic.Int32
+	var gotURL string
+	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		gotURL = r.URL.String()
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer proxy.Close()
+
+	u, err := url.Parse(proxy.URL)
+	if err != nil {
+		t.Fatalf("parse proxy url: %v", err)
+	}
+	policy := defaultFetchPolicy()
+	policy.ProxyURL = u
+	client := newSafeHTTPClientForPolicy(policy)
+
+	resp, err := client.Get("http://public.test/proxied")
+	if err != nil {
+		t.Fatalf("get via proxy: %v", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("unexpected status: %d", resp.StatusCode)
+	}
+	if got := hits.Load(); got != 1 {
+		t.Fatalf("expected proxy to receive one request, got %d", got)
+	}
+	if gotURL != "http://public.test/proxied" {
+		t.Fatalf("unexpected proxied URL: %q", gotURL)
+	}
+}
+
+func TestSafeHTTPClientProxyStillValidatesTarget(t *testing.T) {
+	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer proxy.Close()
+
+	u, err := url.Parse(proxy.URL)
+	if err != nil {
+		t.Fatalf("parse proxy url: %v", err)
+	}
+	policy := defaultFetchPolicy()
+	policy.ProxyURL = u
+	client := newSafeHTTPClientForPolicy(policy)
+
+	resp, err := client.Get("file:///etc/passwd")
+	if resp != nil {
+		_ = resp.Body.Close()
+	}
+	if !errors.Is(err, errBlockedOutboundAddress) {
+		t.Fatalf("expected blocked outbound address, got %v", err)
+	}
+}

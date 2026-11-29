@@ -93,6 +93,10 @@ func TestFetchSettingsValidation(t *testing.T) {
 	highBytes := 20 * 1024 * 1024
 	highWorkers := maxFetchWorkers + 1
 	badInterval := "every-day"
+	badProxyScheme := "ftp://proxy.example.com:21"
+	badProxyHost := "http://"
+	badProxyNewline := "http://127.0.0.1:7890\ninjected"
+	tooLongProxy := "http://" + strings.Repeat("a", maxProxyURLLength) + ":80"
 
 	tests := []struct {
 		name  string
@@ -106,11 +110,98 @@ func TestFetchSettingsValidation(t *testing.T) {
 		{"high bytes", UpdateFetchSettingsInput{IconMaxBytes: &highBytes}},
 		{"high workers", UpdateFetchSettingsInput{HealthConcurrency: &highWorkers}},
 		{"invalid interval", UpdateFetchSettingsInput{CheckInterval: &badInterval}},
+		{"bad proxy scheme", UpdateFetchSettingsInput{ProxyURL: &badProxyScheme}},
+		{"bad proxy host", UpdateFetchSettingsInput{ProxyURL: &badProxyHost}},
+		{"bad proxy newline", UpdateFetchSettingsInput{ProxyURL: &badProxyNewline}},
+		{"too long proxy", UpdateFetchSettingsInput{ProxyURL: &tooLongProxy}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			if _, err := svc.UpdateFetchSettings(tt.input); err == nil {
 				t.Fatal("expected validation error")
+			}
+		})
+	}
+}
+
+func TestFetchSettingsProxyPersistAndReset(t *testing.T) {
+	st, err := store.Open(t.TempDir())
+	if err != nil {
+		t.Fatalf("open store: %v", err)
+	}
+	defer st.Close()
+
+	svc := New(st)
+	proxy := "socks5://user:pass@127.0.0.1:1080"
+	updated, err := svc.UpdateFetchSettings(UpdateFetchSettingsInput{ProxyURL: &proxy})
+	if err != nil {
+		t.Fatalf("update proxy setting: %v", err)
+	}
+	if updated.ProxyURL != proxy {
+		t.Fatalf("unexpected proxy setting: %q", updated.ProxyURL)
+	}
+	policy, _ := svc.fetchRuntime()
+	if policy.ProxyURL == nil || policy.ProxyURL.String() != proxy {
+		t.Fatalf("runtime proxy not updated: %v", policy.ProxyURL)
+	}
+	if got := New(st).GetFetchSettings().ProxyURL; got != proxy {
+		t.Fatalf("proxy setting not persisted: %q", got)
+	}
+
+	backup, err := st.ExportData()
+	if err != nil {
+		t.Fatalf("export backup: %v", err)
+	}
+	if _, ok := backup.Settings[settingProxyURL]; ok {
+		t.Fatal("proxy credentials must not be exported")
+	}
+
+	empty := ""
+	reset, err := svc.UpdateFetchSettings(UpdateFetchSettingsInput{ProxyURL: &empty})
+	if err != nil {
+		t.Fatalf("reset proxy setting: %v", err)
+	}
+	if reset.ProxyURL != "" {
+		t.Fatalf("expected proxy reset, got %q", reset.ProxyURL)
+	}
+	policy, _ = svc.fetchRuntime()
+	if policy.ProxyURL != nil {
+		t.Fatalf("expected runtime proxy cleared, got %v", policy.ProxyURL)
+	}
+}
+
+func TestParseProxyURL(t *testing.T) {
+	tests := []struct {
+		name string
+		raw  string
+		want string
+		ok   bool
+	}{
+		{"http", "http://127.0.0.1:7890", "http://127.0.0.1:7890", true},
+		{"https with auth", "https://user:pass@proxy.example.com:443", "https://user:pass@proxy.example.com:443", true},
+		{"socks5", "socks5://127.0.0.1:1080", "socks5://127.0.0.1:1080", true},
+		{"socks5h", "socks5h://127.0.0.1:1080", "socks5h://127.0.0.1:1080", true},
+		{"trim spaces and normalize scheme", "  HTTP://PROXY.EXAMPLE.COM:8080  ", "http://PROXY.EXAMPLE.COM:8080", true},
+		{"empty", "  ", "", true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			u, err := parseProxyURL(tt.raw)
+			if !tt.ok {
+				if err == nil {
+					t.Fatal("expected validation error")
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("parse proxy url: %v", err)
+			}
+			got := ""
+			if u != nil {
+				got = u.String()
+			}
+			if got != tt.want {
+				t.Fatalf("parseProxyURL(%q) = %q, want %q", tt.raw, got, tt.want)
 			}
 		})
 	}

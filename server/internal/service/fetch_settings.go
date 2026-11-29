@@ -3,6 +3,7 @@ package service
 import (
 	"fmt"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -20,6 +21,8 @@ const (
 	settingFetchIconMaxBytes     = "fetch.icon_max_bytes"
 	settingFetchHealthWorkers    = "fetch.health_concurrency"
 	settingFaviconAllowedDomains = "favicon.allowed_domains"
+	// 代理地址可能含账号密码，使用 secret. 前缀避免随备份导出。
+	settingProxyURL = "secret.proxy_url"
 )
 
 const (
@@ -29,6 +32,7 @@ const (
 	maxFetchBytes     = 10 * 1024 * 1024
 	maxFetchWorkers   = 50
 	maxFetchUALength  = 512
+	maxProxyURLLength = 512
 )
 
 // FetchSettingsDTO 是可运行时修改的网络请求、图标、健康检测与防盗链参数；安全基线保持只读。
@@ -45,6 +49,7 @@ type FetchSettingsDTO struct {
 	HealthConcurrency     int    `json:"healthConcurrency"`
 	CheckInterval         string `json:"checkInterval"`
 	FaviconAllowedDomains string `json:"faviconAllowedDomains"`
+	ProxyURL              string `json:"proxyUrl"`
 }
 
 // UpdateFetchSettingsInput 的 nil 字段表示不修改；空字符串或 0 表示恢复代码默认值。
@@ -61,6 +66,7 @@ type UpdateFetchSettingsInput struct {
 	HealthConcurrency     *int    `json:"healthConcurrency"`
 	CheckInterval         *string `json:"checkInterval"`
 	FaviconAllowedDomains *string `json:"faviconAllowedDomains"`
+	ProxyURL              *string `json:"proxyUrl"`
 }
 
 func defaultFetchSettings() FetchSettingsDTO {
@@ -93,6 +99,7 @@ func (s *Service) fetchSettingsFromStore() FetchSettingsDTO {
 	d.IconMaxBytes = s.settingInt(settingFetchIconMaxBytes, d.IconMaxBytes)
 	d.HealthConcurrency = s.settingInt(settingFetchHealthWorkers, d.HealthConcurrency)
 	d.FaviconAllowedDomains = s.store.GetSetting(settingFaviconAllowedDomains, d.FaviconAllowedDomains)
+	d.ProxyURL = s.store.GetSetting(settingProxyURL, d.ProxyURL)
 	return d
 }
 
@@ -120,6 +127,9 @@ func fetchPolicyFromSettings(d FetchSettingsDTO) FetchPolicy {
 	p.HTMLMaxBytes = int64(fetchBounded(d.HTMLMaxBytes, minFetchBytes, maxFetchBytes, int(p.HTMLMaxBytes)))
 	p.IconMaxBytes = int64(fetchBounded(d.IconMaxBytes, minFetchBytes, maxFetchBytes, int(p.IconMaxBytes)))
 	p.HealthConcurrency = fetchBounded(d.HealthConcurrency, 1, maxFetchWorkers, p.HealthConcurrency)
+	if u, err := parseProxyURL(d.ProxyURL); err == nil {
+		p.ProxyURL = u
+	}
 	return p
 }
 
@@ -135,6 +145,29 @@ func fetchBounded(v, min, max, def int) int {
 		return def
 	}
 	return v
+}
+
+// parseProxyURL 解析管理员配置的出站代理；空地址表示直连。
+func parseProxyURL(raw string) (*url.URL, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return nil, nil
+	}
+	if len(raw) > maxProxyURLLength || strings.ContainsAny(raw, "\r\n") {
+		return nil, fmt.Errorf("proxyUrl 需为单行且不超过 %d 个字符", maxProxyURLLength)
+	}
+	u, err := url.Parse(raw)
+	if err != nil {
+		return nil, fmt.Errorf("proxyUrl 格式不正确: %w", err)
+	}
+	u.Scheme = strings.ToLower(u.Scheme)
+	if u.Scheme != "http" && u.Scheme != "https" && u.Scheme != "socks5" && u.Scheme != "socks5h" {
+		return nil, fmt.Errorf("proxyUrl 仅支持 http、https、socks5 或 socks5h")
+	}
+	if u.Hostname() == "" {
+		return nil, fmt.Errorf("proxyUrl 缺少主机地址")
+	}
+	return u, nil
 }
 
 func (s *Service) applyFetchSettings() {
@@ -206,6 +239,9 @@ func (s *Service) UpdateFetchSettings(input UpdateFetchSettingsInput) (FetchSett
 	if err := s.writeFetchString(settingFaviconAllowedDomains, input.FaviconAllowedDomains); err != nil {
 		return FetchSettingsDTO{}, err
 	}
+	if err := s.writeFetchString(settingProxyURL, input.ProxyURL); err != nil {
+		return FetchSettingsDTO{}, err
+	}
 	if err := s.writeFetchString(settingCheckInterval, input.CheckInterval); err != nil {
 		return FetchSettingsDTO{}, err
 	}
@@ -239,6 +275,11 @@ func (s *Service) writeFetchInt(key string, v *int) error {
 func validateFetchSettings(input UpdateFetchSettingsInput) error {
 	if input.CheckInterval != nil {
 		if err := validateCheckInterval(*input.CheckInterval); err != nil {
+			return err
+		}
+	}
+	if input.ProxyURL != nil {
+		if _, err := parseProxyURL(*input.ProxyURL); err != nil {
 			return err
 		}
 	}

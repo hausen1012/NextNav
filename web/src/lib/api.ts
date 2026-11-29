@@ -73,7 +73,8 @@ export interface FetchSettingsDTO {
   healthConcurrency: number
   checkInterval: string
   faviconAllowedDomains: string
-  }
+  proxyUrl: string
+}
 
 export interface IconRefDTO {
   kind: 'link' | 'category' | 'logo'

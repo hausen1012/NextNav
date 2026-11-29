@@ -2,6 +2,7 @@ package service
 
 import (
 	"net/netip"
+	"net/url"
 	"time"
 )
 
@@ -71,6 +72,7 @@ type FetchPolicy struct {
 	HealthUserAgent         string
 	HTMLAccept              string
 	IconAccept              string
+	ProxyURL                *url.URL
 	FakeIPPrefix            netip.Prefix
 	BlockedOutboundPrefixes []netip.Prefix
 }

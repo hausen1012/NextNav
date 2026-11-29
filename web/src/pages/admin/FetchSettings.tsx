@@ -77,13 +77,34 @@ export function AdminFetchSettingsPage() {
       <div>
         <h1 className='text-xl font-semibold tracking-tight'>网络请求</h1>
         <p className='text-sm text-muted-foreground'>
-          按功能分块配置网页元信息抓取、站点图标回源与健康检测参数。
+          配置出站代理与网页元信息抓取、站点图标回源、健康检测参数。
         </p>
       </div>
 
       <form onSubmit={save} className='space-y-6'>
         {notice && <Notice kind='success'>{notice}</Notice>}
         {error && <Notice kind='error'>{error}</Notice>}
+
+        <Card className='shadow-xs'>
+          <CardHeader>
+            <CardTitle>出站代理</CardTitle>
+            <CardDescription>服务端抓取、图标回源、健康检测与检查更新共用。</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Field
+              label='代理地址'
+              htmlFor='fetch-proxy-url'
+              hint='支持 http、https、socks5、socks5h 代理，可含用户名密码；留空则直连。'
+            >
+              <Input
+                id='fetch-proxy-url'
+                value={settings?.proxyUrl ?? ''}
+                placeholder='http://127.0.0.1:7890'
+                onChange={(e) => setSettings((prev) => prev && { ...prev, proxyUrl: e.target.value })}
+              />
+            </Field>
+          </CardContent>
+        </Card>
 
         <Card className='shadow-xs'>
           <CardHeader>

@@ -6,6 +6,8 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
+	"sync/atomic"
 	"syscall"
 	"testing"
 	"time"
@@ -342,5 +344,34 @@ func TestListChecks(t *testing.T) {
 	}
 	if err := st.RecordLinkCheck(999999, nil, nil, nil, "dead"); !errors.Is(err, store.ErrNotFound) {
 		t.Fatalf("expected ErrNotFound for missing link, got %v", err)
+	}
+}
+
+func TestCheckClientUsesConfiguredProxy(t *testing.T) {
+	var hits atomic.Int32
+	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer proxy.Close()
+
+	u, err := url.Parse(proxy.URL)
+	if err != nil {
+		t.Fatalf("parse proxy url: %v", err)
+	}
+	policy := defaultFetchPolicy()
+	policy.ProxyURL = u
+	client := newCheckClient(policy)
+
+	resp, err := client.Get("http://public.test/health")
+	if err != nil {
+		t.Fatalf("get via proxy: %v", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("unexpected status: %d", resp.StatusCode)
+	}
+	if got := hits.Load(); got != 1 {
+		t.Fatalf("expected proxy to receive one request, got %d", got)
 	}
 }

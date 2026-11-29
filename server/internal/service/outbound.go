@@ -47,12 +47,24 @@ func newSafeHTTPClientWith(timeout time.Duration, resolver outboundResolver, dia
 	return newSafeHTTPClientWithPolicy(policy, resolver, dial)
 }
 
+func proxyFromPolicy(policy FetchPolicy) func(*http.Request) (*url.URL, error) {
+	if policy.ProxyURL == nil {
+		return nil
+	}
+	return http.ProxyURL(policy.ProxyURL)
+}
+
 func newSafeHTTPClientWithPolicy(policy FetchPolicy, resolver outboundResolver, dial outboundDialFunc) *http.Client {
 	transport := &http.Transport{
-		Proxy:                 nil,
+		Proxy:                 proxyFromPolicy(policy),
 		DialContext:           safeOutboundDialContextWithPolicy(resolver, dial, policy),
 		TLSHandshakeTimeout:   policy.TLSHandshakeTimeout,
 		ResponseHeaderTimeout: policy.ResponseHeaderTimeout,
+	}
+	if policy.ProxyURL != nil {
+		// 代理地址由管理员配置，目标域名由代理解析；本地 DNS/IP 过滤不适用于代理连接。
+		// 原始目标仍由 safeOutboundTransport 校验协议与重定向。
+		transport.DialContext = dial
 	}
 	return &http.Client{
 		Timeout: policy.ClientTimeout,
