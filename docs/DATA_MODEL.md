@@ -38,6 +38,7 @@ CREATE TABLE setting (
 | key | 类型 | 默认 | 说明 |
 |---|---|---|---|
 | `site.name` | string | `NextNav` | 站点名 |
+| `site.brand_text` | string | `极简个人导航系统` | 页头品牌文案 |
 | `site.description` | string | `""` | 副标题 |
 | `site.backgroundLight` | string | `""` | 亮色背景，CSS 色值或图片路径 |
 | `site.backgroundDark` | string | `""` | 暗色背景，CSS 色值或图片路径 |
@@ -49,7 +50,7 @@ CREATE TABLE setting (
 | `api.token` | string | `""` | API 访问令牌明文，空表示未配置 |
 | `secret.cookie_key` | string | 首次启动生成 | 会话 cookie 的 HMAC 密钥（32 字节随机，hex 存储） |
 
-> `site.background` 为旧版单一背景键，仅在 `site.backgroundLight` 为空时作为亮色回退读取，不再写入。
+> `site.background` 仅在 `site.backgroundLight` 为空时作为亮色回退读取，不再写入。
 
 > `secret.*` 在备份导出时**必须剔除**，否则导出的文件等于泄露会话密钥。
 
@@ -134,7 +135,7 @@ CREATE INDEX idx_link_status        ON link(last_status);
 
 要点：
 
-- **`url` 不做唯一约束**。同一个站点在不同分类下重复收录是合理需求；新增时检测到「同分类 + 同 URL」返回 409 由前端提示，但不强制。
+- **`url` 在同一分类下唯一**（`idx_link_category_url`）。同一站点可在不同分类重复收录；同分类重复写入返回 `409 duplicate_link`。
 - `icon_source = 'upload'` 时 `icon_path` 必填；`'placeholder'` 表示走前端首字母渲染。
 - `icon_path` 存相对 `data/` 的本地上传图标路径（如 `icons/asset/ab/cd/...`）；`icon_url` 存直接配置的外部图标链接或站内 Favicon 抓取接口（如 `/api/favicon/...`）。若同时配置优先展示本地图标。
 - 检测明细统一存于 `link`；`updated_at` 仅表示用户编辑时间，检测不改写。
@@ -160,12 +161,7 @@ CREATE INDEX idx_link_status        ON link(last_status);
 | `host` | URL 的 host，小写，去 `www.` | `weixin.qq.com` |
 | `search_text` | 标题 + 域名 + 描述 + 分类名，全部小写，空格拼接 | `微信 weixin.qq.com 即时通讯 社交…` |
 
-查询流程：
-
-1. 文本过滤：对标题、域名、描述与分类名转小写后进行即时包含匹配。
-2. 结果展示：保持数据原有分类归属与默认 `sort` 顺序直接呈现。
-
-> `search_text` 含分类名，所以分类改名时要批量重算其下链接的索引——用一个「下载重算」的后台任务完成，不阻塞改名的响应。
+检索由前端基于 `GET /api/home` 的返回数据即时过滤，匹配标题、域名、描述与分类名，服务端不执行关键词查询；`search_text` 含分类名，分类改名时同步重算其下链接。
 
 ---
 
@@ -216,15 +212,15 @@ data/
 约定：
 
 - 分类用 `ref`/`parentRef` 表达层级，**不导出数据库 id**，避免导入到另一实例时冲突。
-- `settings` 中剔除所有 `secret.*`，剔除 `site.logo_path` 指向的自定义 logo（文件不在 JSON 里，导入后为空，回退文字字标）。
-- 不导出检测结果、`admin`；`api.token` 随 `settings` 一起导出。
+- `settings` 导出全部设置并剔除 `secret.*`；`site.logo_path` 随 JSON 导出但不含图片文件，导入后文件缺失则回退文字字标。
+- 不导出检测结果与 `admin`；`api.token` 随 `settings` 一起导出。
 - 导入 `merge` 的匹配规则：分类按「`name` + 父级」匹配，链接按「`url` + 所属分类」匹配；匹配到则更新，未匹配则新建。`replace` 先清空分类与链接再全量写入。
 
 ---
 
 ## 6. 初始数据
 
-安装向导成功后写入第 8 节所列示例数据。
+`IMPORT_SAMPLE_DATA` 为真时，首次启动写入 `server/internal/store/sample.go` 定义的示例分类与链接。
 
 - 分类与链接同一事务写入，任一失败整体回滚。
 - 示例数据写入后立即返回，**图标抓取异步进行**，不阻塞安装完成。

@@ -1,6 +1,6 @@
 # NextNav API 契约
 
-配套 [FEATURES.md](FEATURES.md) 的 F3 与 [DATA_MODEL.md](DATA_MODEL.md)。
+配套 [FEATURES.md](FEATURES.md) 与 [DATA_MODEL.md](DATA_MODEL.md)。
 后端 Go 实现，路径统一前缀 `/api`；前端 SPA、curl 脚本、浏览器插件调用的是**同一组端点**。
 
 ---
@@ -11,7 +11,7 @@
 
 - `Content-Type: application/json; charset=utf-8`（图标上传除外，用 `multipart/form-data`）
 - 时间为 **Unix 毫秒整数**；布尔为 JSON `true/false`
-- 未列出的字段一律忽略；响应中未定义字段可能增加，客户端不得因多余字段报错
+- 请求体出现未定义字段时返回 `400 bad_request`；响应中未定义字段可能增加，客户端不得因多余字段报错
 
 ### 0.2 身份判定
 
@@ -57,13 +57,9 @@
 
 ### 0.5 分页与排序
 
-- 列表接口支持 `?page=1&pageSize=50`（`page` 从 1 起，`pageSize` 默认 50、上限 200）
+- 分页接口支持 `?page=1&pageSize=50`，`page` 从 1 起；图标列表默认 `pageSize=10`，其余默认 50，图标列表上限 200
 - 响应：`{ "items": [...], "total": 123, "page": 1, "pageSize": 50 }`
-- 默认按 `sort ASC`；显式传 `sort=clicks` 时按 `click_count DESC`
-
-### 0.6 CORS
-
-默认不发送任何 CORS 头（同源访问）。若浏览器插件需要跨域调用，在部署时设置 `CORS_ORIGINS`（逗号分隔）；仅对 `Authorization`、`Content-Type` 放宽，**不开启 `credentials`**，即跨域请求只能用 token，不能用 cookie。
+- 列表统一按 `sort ASC` 排序，不支持点击量排序
 
 ---
 
@@ -93,10 +89,20 @@
 | GET | `/api/admin/links` | 管理员 | 管理端扁平链接列表（含分类名） |
 | GET | `/api/settings` | 公开 | 站点公开设置 |
 | PATCH | `/api/settings` | 管理员 | 修改站点设置 |
+| GET | `/api/settings/fetch` | 管理员 | 网络请求参数 |
+| PATCH | `/api/settings/fetch` | 管理员 | 修改网络请求参数 |
+| GET | `/api/settings/security` | 管理员 | 账户安全参数（会话有效期） |
+| PATCH | `/api/settings/security` | 管理员 | 修改账户安全参数 |
+| POST | `/api/settings/logo` | 管理员 | 上传站点 Logo（multipart） |
+| DELETE | `/api/settings/logo` | 管理员 | 移除站点 Logo |
 | POST | `/api/settings/account` | 管理员 | 修改管理员用户名与密码 |
 | GET | `/api/tokens` | 管理员 | 获取当前 API Token 明文，未配置返回 `null` |
 | POST | `/api/tokens` | 管理员 | 生成并轮换 API Token，返回完整明文 |
 | DELETE | `/api/tokens` | 管理员 | 撤回 API Token |
+| POST | `/api/links/check-all` | 管理员 | 全站健康检测 |
+| GET | `/api/check/status` | 管理员 | 检测进度查询 |
+| GET | `/api/checks` | 管理员 | 检测记录查询（失效清单） |
+| POST | `/api/meta` | 管理员 | 抓取 URL 元信息预览 |
 | GET | `/api/backup/export` | 管理员 | 导出全站数据 JSON 备份 |
 | POST | `/api/backup/import` | 管理员 | 导入全站数据（支持 merge / overwrite） |
 | GET | `/api/admin/icons` | 管理员 | 图标文件列表、体积统计与引用来源 |
@@ -106,17 +112,6 @@
 | POST | `/api/icons/favicon-cache/purge` | 管理员 | 清空 Favicon 域名缓存 |
 | GET | `/api/favicon/*` | 公开（防盗链） | 抓取或返回站点 Favicon 图标缓存 |
 | GET | `/icons/*` | 公开 | 图标静态资源托管 |
-
-### 1.2 规划中扩展端点
-
-| 方法 | 路径 | 身份 | 说明 |
-|---|---|---|---|
-| GET | `/api/links` | 任意 | 独立链接列表 / 服务端高级搜索 |
-| GET | `/api/links/{id}` | 任意 | 链接详情 |
-| POST | `/api/links/check-all` | 管理员 | 全站健康检测 |
-| GET | `/api/check/status` | 管理员 | 检测进度查询 |
-| POST | `/api/meta` | 管理员 | 抓取 URL 元信息预览 |
-| GET | `/api/checks` | 管理员 | 检测记录查询（失效清单） |
 
 非 `/api` 的静态路径：`/icons/*`（图标，长缓存）、`/manifest.webmanifest`、`/sw.js`；其余路径一律返回 SPA 的 `index.html`。
 
@@ -162,11 +157,13 @@
 {
   "site": {
     "name": "NextNav",
+    "brandText": "极简个人导航系统",
     "description": "",
     "backgroundLight": "",
     "backgroundDark": "",
     "logoUrl": null,
-    "openInNewTab": true
+    "openInNewTab": true,
+    "faviconServiceUrl": ""
   },
   "groups": [
     {
@@ -180,7 +177,7 @@
             {
               "id": 12, "title": "GitHub", "url": "https://github.com",
               "backupUrl": null, "description": "代码托管",
-              "iconUrl": "/icons/ab/cd/abcdef0123456789.webp",
+              "iconUrl": "/icons/asset/ab/cd/abcdef0123456789.webp",
               "isPrivate": false, "status": "ok",
               "sort": 1000, "lastCheckedAt": 1764000000000
             }
@@ -206,33 +203,6 @@
 | `Vary` | 包含 `Cookie` |
 | `X-NextNav-Session-Expires-At` | 仅 Cookie 管理员私有响应返回，Unix 毫秒 |
 
-### GET /api/links
-
-查询参数：
-
-| 参数 | 说明 |
-|---|---|
-| `q` | 搜索词，走 `search_text` 粗筛 + 服务端精排（见 DATA_MODEL 第 3 节） |
-| `categoryId` | 限定分类 |
-| `parentId` | 限定某个一级分类（含其下所有子分类的链接） |
-| `status` | `ok` / `warn` / `dead` / `unknown`，用于失效清单 |
-| `sort` | `manual`（默认，按 sort）或 `clicks` |
-| `page` / `pageSize` | 分页 |
-
-带 `q` 时不走分页（结果全量返回，前端本地展示），并返回每条的 `matchedField`，便于前端高亮：
-
-```json
-{
-  "items": [
-    { "id": 12, "title": "GitHub", "url": "https://github.com", "iconUrl": "...",
-      "categoryId": 3, "categoryName": "代码托管", "matchedField": "title" }
-  ],
-  "total": 1
-}
-```
-
-`matchedField` ∈ `title | host | description | category`。
-
 ---
 
 ## 4. 链接写操作
@@ -246,7 +216,7 @@
   "url": "https://github.com",
   "backupUrl": null,
   "description": "代码托管",
-  "iconPath": "icons/ab/cd/abcdef0123456789.png",
+  "iconPath": "icons/asset/ab/cd/abcdef0123456789.png",
   "iconUrl": "https://github.com/fluidicon.png",
   "sort": 1000,
   "isPrivate": false
@@ -256,7 +226,7 @@
 - `categoryId` 与 `url` 为必填项；`url` 必须为 http/https。
 - `title` 为空时服务端使用 host 兜底（最多 128 字符）。
 - `backupUrl`、`description`、`sort`、`isPrivate` 为可选项。
-- `iconPath` 为上传落盘的本地图标文件相对路径（如 `icons/ab/cd/...`，不带前导 `/`）。
+- `iconPath` 为上传落盘的本地图标文件相对路径（如 `icons/asset/ab/cd/...`，不带前导 `/`）。
 - `iconUrl` 为直接配置的图标链接（支持外部 `https://` 链接或站内 `/api/favicon/...` 接口地址）。若同时存在 `iconPath` 与 `iconUrl`，展示时优先使用上传的本地图标；若均未配置则展示首字母占位头像。
 - 同分类下 URL 重复 → `409 duplicate_link`。
 - 响应 `201` + 完整链接对象（含用于渲染的 `iconUrl`、本地文件路径 `iconPath` 与用户配置链接 `customIconUrl`）。
@@ -269,13 +239,13 @@
 
 `204`。同时删除其图标文件（若不再被引用）。
 
-### POST /api/links/move
+### POST /api/links/batch-move
 
 ```json
 { "ids": [12, 15], "categoryId": 4 }
 ```
 
-批量移动，追加到目标分类末尾，`204`。
+批量移动，追加到目标分类末尾，响应 `{ "movedCount": 2 }`；目标分类下已存在相同 URL 时返回 `409 duplicate_link`。
 
 ### POST /api/links/batch-delete
 
@@ -283,7 +253,7 @@
 { "ids": [12, 15] }
 ```
 
-`200 { "deleted": 2 }`。
+`200 { "deletedCount": 2 }`。
 
 ### POST /api/links/check-all
 
@@ -293,7 +263,7 @@
 { "started": true, "total": 49 }
 ```
 
-已在运行时返回 `409`（复用 `already_installed` 之外新加 `409 already_running`）。
+已在运行时返回 `409 already_running`。
 
 ### GET /api/check/status
 
@@ -314,7 +284,7 @@
   "host": "github.com", "iconUrl": "/icons/...", "iconPath": "icons/..." }
 ```
 
-抓取失败仍返回 `200`，字段尽量给：`{ "resolvedUrl": "...", "title": null, ... }`，前端回退到手填。
+抓取失败（不可达、非公网地址、超时等）返回 `400 invalid_url` 并在 `message` 中说明原因，前端回退到手填。
 
 抓到的 favicon 已写入 `data/icons`。把响应里的 `iconPath`（不含前导 `/`）随 `POST /api/links` 一起提交即可持久化该图标；不提交时该文件保持未被引用，可由 `POST /api/icons/purge` 回收。
 
@@ -429,7 +399,7 @@
 
 | 参数 | 说明 |
 |---|---|
-| `status` | `warn` / `dead`，缺省查全部 |
+| `status` | `ok` / `warn` / `dead` / `unknown`，缺省或 `all` 查全部 |
 | `categoryId` | 限定分类 |
 | `page` / `pageSize` | 分页 |
 
@@ -448,16 +418,41 @@
 
 ### GET /api/settings
 
-游客可用，只返回公开子集（站点名、描述、亮色/暗色背景、logoUrl、openInNewTab、faviconServiceUrl）。**不得**返回任何 `secret.*`。
+游客可用，返回 `{ "site": { ... } }`：站点名、品牌文案、描述、亮色/暗色背景、`logoUrl`、`openInNewTab`、`faviconServiceUrl`。**不得**返回任何 `secret.*`。
 
 ### PATCH /api/settings
 
+字段均可省略：
+
 ```json
-{ "name": "我的导航", "description": "...", "backgroundLight": "#f4f5f7", "backgroundDark": "#0f1115",
+{ "name": "我的导航", "brandText": "极简个人导航系统", "description": "...",
+  "backgroundLight": "#f4f5f7", "backgroundDark": "#0f1115",
   "openInNewTab": true, "faviconServiceUrl": "https://a.favicon.im/" }
 ```
 
-logo 通过 `POST /api/links/{id}/icon` 之外单独处理：设置页上传走 `POST /api/settings/logo`（multipart，≤ 1 MB，png/jpeg/webp）。**不接受 SVG。**
+响应 `200` + 与 GET 相同的 `{ "site": ... }`。
+
+### POST /api/settings/logo
+
+`multipart/form-data`，字段 `file`，≤ 1 MB，仅 png/jpeg/webp，**不接受 SVG**。响应 `{ "logoUrl": "/icons/asset/..." }`。
+
+### DELETE /api/settings/logo
+
+`204`。移除自定义 Logo，回退到文字字标。
+
+### GET /api/settings/security
+
+```json
+{ "security": { "sessionTtlHours": 720 } }
+```
+
+### PATCH /api/settings/security
+
+```json
+{ "sessionTtlHours": 168 }
+```
+
+范围 1–8760 小时，默认 720（30 天）；设为默认值时删除该配置。响应 `200` + 与 GET 相同的 `{ "security": ... }`。
 
 ### GET /api/settings/fetch
 
@@ -635,7 +630,7 @@ logo 通过 `POST /api/links/{id}/icon` 之外单独处理：设置页上传走 
 
 ## 10. 前端调用约定
 
-- TanStack Query 的 key 约定：`['home']`、`['links', params]`、`['categories']`、`['settings']`、`['check-status']`
+- TanStack Query 的 key 约定：`['home']`、`['me']`、`['settings']`、`['fetch-settings']`、`['security-settings']`、`['api-token']`、`['admin-categories']`、`['admin-links']`、`['icons', params]`、`['check-status']`
 - 任意请求收到 `401` → 清本地登录态、跳 `/login`
 - 收到 `403 csrf_failed` → 提示「会话已失效，请重新登录」
 - 添加链接：先 `POST /api/meta` 预览 → 用户确认 → `POST /api/links`；`meta` 失败不阻塞提交

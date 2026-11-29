@@ -17,6 +17,7 @@ server/data/
 Thumbs.db
 .idea/
 .vscode/
+.workbuddy
 *.swp
 
 # local env
@@ -27,10 +28,6 @@ Thumbs.db
 *.test
 coverage.out
 
-
-# ide
-.vscode
-.workbuddy
 
 # playwright
 .playwright
