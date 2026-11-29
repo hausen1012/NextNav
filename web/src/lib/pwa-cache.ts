@@ -90,8 +90,8 @@ async function clearLocalPrivateData() {
   if (typeof caches === 'undefined' || hasServiceWorker()) return
   try {
     await Promise.all([caches.delete(CACHE_NAMES.private), caches.delete(CACHE_NAMES.icons)])
-  } catch {
-    // 缓存不可用时仍允许页面继续使用。
+  } catch (err) {
+    console.warn('清理本地私有缓存失败', err)
   }
 }
 
@@ -245,8 +245,8 @@ export async function invalidatePwaData(notify = true) {
   if (typeof caches !== 'undefined') {
     try {
       await Promise.all([caches.delete(CACHE_NAMES.public), caches.delete(CACHE_NAMES.private)])
-    } catch {
-      // 缓存不可用时仍允许页面继续使用。
+    } catch (err) {
+      console.warn('清理离线缓存失败', err)
     }
   }
   clearImageCache()

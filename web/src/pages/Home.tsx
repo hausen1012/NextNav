@@ -79,6 +79,7 @@ export function HomePage() {
     title: '',
   })
   const [qrCopied, setQrCopied] = useState(false)
+  const [qrCopyFailed, setQrCopyFailed] = useState(false)
   const qrCanvasRef = useRef<HTMLCanvasElement>(null)
 
   const [deletingLink, setDeletingLink] = useState<LinkDTO | null>(null)
@@ -471,8 +472,12 @@ export function HomePage() {
     try {
       await navigator.clipboard.writeText(qrModal.url)
       setQrCopied(true)
+      setQrCopyFailed(false)
       setTimeout(() => setQrCopied(false), 2000)
     } catch {
+      setQrCopied(false)
+      setQrCopyFailed(true)
+      setTimeout(() => setQrCopyFailed(false), 2000)
     }
   }
 
@@ -1339,8 +1344,14 @@ export function HomePage() {
                 onClick={handleCopyQRLink}
                 className='flex items-center justify-center gap-1.5 rounded-xl border border-zinc-200 bg-zinc-50 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700 transition'
               >
-                {qrCopied ? <Check className='size-3.5 text-green-500' /> : <Copy className='size-3.5' />}
-                <span>{qrCopied ? '已复制' : '复制链接'}</span>
+                {qrCopied ? (
+                  <Check className='size-3.5 text-green-500' />
+                ) : qrCopyFailed ? (
+                  <AlertTriangle className='size-3.5 text-red-500' />
+                ) : (
+                  <Copy className='size-3.5' />
+                )}
+                <span>{qrCopied ? '已复制' : qrCopyFailed ? '复制失败' : '复制链接'}</span>
               </button>
               <button
                 type='button'

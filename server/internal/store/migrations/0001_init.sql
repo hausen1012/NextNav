@@ -1,5 +1,5 @@
 -- NextNav initial schema.
--- Authoritative field documentation lives in docs/DATA_MODEL.md.
+-- Authoritative field documentation lives in docs-site/data-model.md.
 
 CREATE TABLE setting (
   key        TEXT PRIMARY KEY,

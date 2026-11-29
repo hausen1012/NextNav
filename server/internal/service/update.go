@@ -17,8 +17,6 @@ import (
 )
 
 const (
-	// updateRepo 是发布版本的 GitHub 仓库。
-	updateRepo = "hausen1012/NextNav"
 	// updateCheckInterval 是后台自动检查的间隔。
 	updateCheckInterval = 24 * time.Hour
 	// updateStartupDelay 推迟首次后台检查，避免与启动初始化争抢资源。
@@ -32,7 +30,7 @@ const (
 )
 
 // updateReleaseAPI 是查询最新发布版本的地址，测试中可替换。
-var updateReleaseAPI = "https://api.github.com/repos/" + updateRepo + "/releases/latest"
+var updateReleaseAPI = "https://api.github.com/repos/" + buildinfo.Repo + "/releases/latest"
 
 // UpdateStatus 是当前实例与最新发布版本的比对结果。
 type UpdateStatus struct {

@@ -199,6 +199,30 @@ func (s *Store) SetSetting(key, value string) error {
 	return err
 }
 
+// SetSettings upserts multiple settings atomically.
+func (s *Store) SetSettings(values map[string]string) error {
+	if len(values) == 0 {
+		return nil
+	}
+	tx, err := s.DB.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	now := time.Now().UnixMilli()
+	for key, value := range values {
+		if _, err := tx.Exec(
+			`INSERT INTO setting(key, value, updated_at) VALUES(?, ?, ?)
+			 ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+			key, value, now,
+		); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
 // AdminCount reports how many administrator rows exist (0 or 1).
 func (s *Store) AdminCount() (int, error) {
 	var n int

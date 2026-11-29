@@ -138,6 +138,8 @@ export interface UpdateStatusDTO {
 
 export interface AboutDTO {
   version: string
+  repoUrl?: string
+  docsUrl?: string
   update: UpdateStatusDTO
 }
 

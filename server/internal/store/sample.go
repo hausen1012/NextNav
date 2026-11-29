@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-// sampleJSON mirrors docs/FEATURES.md §8.2 so a fresh install has visible content.
+// sampleJSON 是首次启动时导入的示例导航内容。
 const sampleJSON = `{
   "groups": [
     { "name": "搜索", "categories": [

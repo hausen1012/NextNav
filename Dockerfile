@@ -11,6 +11,7 @@ FROM --platform=$BUILDPLATFORM golang:1.23-alpine AS server
 ARG TARGETOS
 ARG TARGETARCH
 ARG VERSION=dev
+ARG REPO=hausen1012/NextNav
 WORKDIR /src
 
 # Dependency layer first so source edits do not re-download modules.
@@ -18,10 +19,9 @@ COPY server/go.mod server/go.sum ./
 RUN go mod download
 
 COPY server/ ./
-# Replace the placeholder bundle with the real build.
 COPY --from=web /app/web/dist ./cmd/nextnav/web
 RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -trimpath \
-    -ldflags="-s -w -X nextnav/internal/buildinfo.Version=${VERSION}" -o /out/nextnav ./cmd/nextnav
+    -ldflags="-s -w -X nextnav/internal/buildinfo.Version=${VERSION} -X nextnav/internal/buildinfo.Repo=${REPO}" -o /out/nextnav ./cmd/nextnav
 
 # --- stage 3: runtime ---
 FROM alpine:3.20

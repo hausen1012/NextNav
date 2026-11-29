@@ -7,7 +7,7 @@ make build      # 前端构建 → 内嵌 → bin/nextnav
 ./bin/nextnav
 ```
 
-默认监听 `:8787`，可用 `PORT` 覆盖。
+默认监听 `:8787`，可用 `PORT` 覆盖。更新检查与管理端的仓库、文档链接由构建参数 `REPO`（`owner/name`）决定，默认 `hausen1012/NextNav`；其他仓库用 `make build REPO=owner/name`，Docker 构建时传 `--build-arg REPO=owner/name` 覆盖。
 
 ## Docker Compose
 
@@ -26,7 +26,7 @@ docker run -d \
   --restart unless-stopped \
   -p 3000:3000 \
   -v $(pwd)/data:/app/data \
-  ghcr.io/<owner>/nextnav:beta
+  ghcr.io/hausen1012/nextnav:beta
 ```
 
 ## 数据目录

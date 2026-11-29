@@ -590,17 +590,32 @@ func (s *Service) PurgeOrphanIcons() (int, int64, error) {
 // removeEmptyIconDirs 删除图标目录下的空子目录，保留根目录。
 func (s *Service) removeEmptyIconDirs(base string) {
 	var dirs []string
-	_ = filepath.WalkDir(base, func(path string, d os.DirEntry, err error) error {
-		if err != nil || !d.IsDir() || path == base {
+	if err := filepath.WalkDir(base, func(path string, d os.DirEntry, err error) error {
+		if err != nil {
+			if os.IsNotExist(err) {
+				return nil
+			}
+			slogx.Warn("扫描图标目录失败", "path", path, "err", err)
 			return nil
 		}
-		dirs = append(dirs, path)
+		if d.IsDir() && path != base {
+			dirs = append(dirs, path)
+		}
 		return nil
-	})
+	}); err != nil && !os.IsNotExist(err) {
+		slogx.Warn("扫描图标目录失败", "path", base, "err", err)
+	}
 	for i := len(dirs) - 1; i >= 0; i-- {
 		entries, err := os.ReadDir(dirs[i])
-		if err == nil && len(entries) == 0 {
-			_ = os.Remove(dirs[i])
+		if err != nil {
+			slogx.Warn("读取图标目录失败", "path", dirs[i], "err", err)
+			continue
+		}
+		if len(entries) > 0 {
+			continue
+		}
+		if err := os.Remove(dirs[i]); err != nil && !os.IsNotExist(err) {
+			slogx.Warn("删除空图标目录失败", "path", dirs[i], "err", err)
 		}
 	}
 }

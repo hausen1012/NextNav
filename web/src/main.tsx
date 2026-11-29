@@ -9,7 +9,9 @@ import './index.css'
 registerSW({ immediate: true })
 
 async function renderApp() {
-  await initializePwaCache().catch(() => undefined)
+  await initializePwaCache().catch((err) => {
+    console.warn('离线缓存初始化失败', err)
+  })
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <Providers>

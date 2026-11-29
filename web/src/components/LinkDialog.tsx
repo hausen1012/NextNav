@@ -171,7 +171,7 @@ export function LinkDialog({
         setIconPath(meta.iconPath)
       }
     } catch {
-      // 抓取失败不打断流程
+      setError('元数据抓取失败，请手动填写')
     } finally {
       setIsFetchingMeta(false)
     }

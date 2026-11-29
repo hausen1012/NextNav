@@ -14,7 +14,9 @@ func TestSiteBrandTextSetting(t *testing.T) {
 	}
 
 	brandText := "我的专属导航"
-	svc.UpdateSettings(service.UpdateSettingsInput{BrandText: &brandText})
+	if _, err := svc.UpdateSettings(service.UpdateSettingsInput{BrandText: &brandText}); err != nil {
+		t.Fatalf("更新品牌文案: %v", err)
+	}
 
 	if got := svc.GetPublicSite().BrandText; got != brandText {
 		t.Errorf("更新后品牌文案 = %q，期望 %q", got, brandText)
@@ -25,10 +27,12 @@ func TestSiteBackgroundLightAndDark(t *testing.T) {
 	svc, _ := newTestService(t)
 
 	light, dark := "#ffffff", "#0f1114"
-	svc.UpdateSettings(service.UpdateSettingsInput{
+	if _, err := svc.UpdateSettings(service.UpdateSettingsInput{
 		BackgroundLight: &light,
 		BackgroundDark:  &dark,
-	})
+	}); err != nil {
+		t.Fatalf("更新背景色: %v", err)
+	}
 
 	site := svc.GetPublicSite()
 	if site.BackgroundLight != light {
@@ -36,5 +40,17 @@ func TestSiteBackgroundLightAndDark(t *testing.T) {
 	}
 	if site.BackgroundDark != dark {
 		t.Errorf("暗色背景 = %q，期望 %q", site.BackgroundDark, dark)
+	}
+}
+
+func TestUpdateSettingsReturnsWriteError(t *testing.T) {
+	svc, st := newTestService(t)
+	if err := st.Close(); err != nil {
+		t.Fatalf("关闭数据库: %v", err)
+	}
+
+	brandText := "写入失败"
+	if _, err := svc.UpdateSettings(service.UpdateSettingsInput{BrandText: &brandText}); err == nil {
+		t.Fatal("数据库不可用时 UpdateSettings 应返回错误")
 	}
 }

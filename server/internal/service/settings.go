@@ -1,6 +1,9 @@
 package service
 
-import "strings"
+import (
+	"fmt"
+	"strings"
+)
 
 type UpdateSettingsInput struct {
 	Name              *string
@@ -12,31 +15,35 @@ type UpdateSettingsInput struct {
 	OpenInNewTab      *bool
 }
 
-func (s *Service) UpdateSettings(input UpdateSettingsInput) PublicSiteDTO {
+func (s *Service) UpdateSettings(input UpdateSettingsInput) (PublicSiteDTO, error) {
+	values := make(map[string]string)
 	if input.Name != nil {
-		_ = s.store.SetSetting("site.name", strings.TrimSpace(*input.Name))
+		values["site.name"] = strings.TrimSpace(*input.Name)
 	}
 	if input.Description != nil {
-		_ = s.store.SetSetting("site.description", strings.TrimSpace(*input.Description))
+		values["site.description"] = strings.TrimSpace(*input.Description)
 	}
 	if input.BrandText != nil {
-		_ = s.store.SetSetting("site.brand_text", strings.TrimSpace(*input.BrandText))
+		values["site.brand_text"] = strings.TrimSpace(*input.BrandText)
 	}
 	if input.BackgroundLight != nil {
-		_ = s.store.SetSetting("site.backgroundLight", strings.TrimSpace(*input.BackgroundLight))
+		values["site.backgroundLight"] = strings.TrimSpace(*input.BackgroundLight)
 	}
 	if input.BackgroundDark != nil {
-		_ = s.store.SetSetting("site.backgroundDark", strings.TrimSpace(*input.BackgroundDark))
+		values["site.backgroundDark"] = strings.TrimSpace(*input.BackgroundDark)
 	}
 	if input.FaviconServiceURL != nil {
-		_ = s.store.SetSetting("site.favicon_service_url", strings.TrimSpace(*input.FaviconServiceURL))
+		values["site.favicon_service_url"] = strings.TrimSpace(*input.FaviconServiceURL)
 	}
 	if input.OpenInNewTab != nil {
 		v := "0"
 		if *input.OpenInNewTab {
 			v = "1"
 		}
-		_ = s.store.SetSetting("link.open_in_new_tab", v)
+		values["link.open_in_new_tab"] = v
 	}
-	return s.GetPublicSite()
+	if err := s.store.SetSettings(values); err != nil {
+		return PublicSiteDTO{}, fmt.Errorf("保存站点设置: %w", err)
+	}
+	return s.GetPublicSite(), nil
 }

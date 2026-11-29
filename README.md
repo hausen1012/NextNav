@@ -50,7 +50,7 @@ make test       # Go + 前端测试
 ### Docker Compose 本地构建
 
 ```bash
-cp .env.example .env   # 可选，调整端口与检测频率
+cp .env.example .env   # 可选，调整端口与首次启动参数
 docker compose up -d --build
 ```
 
@@ -63,7 +63,7 @@ docker run -d \
   --restart unless-stopped \
   -p 3000:3000 \
   -v $(pwd)/data:/app/data \
-  ghcr.io/<owner>/nextnav:beta
+  ghcr.io/hausen1012/nextnav:beta
 ```
 
 数据（SQLite 与上传图标）保存在 `./data`，日志只写 stdout，由 Docker 日志驱动收集。

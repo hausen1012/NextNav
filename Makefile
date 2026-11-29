@@ -5,7 +5,8 @@
 
 # Version comes from the nearest git tag; override with `make build VERSION=x.y.z`.
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
-LDFLAGS := -s -w -X nextnav/internal/buildinfo.Version=$(VERSION)
+REPO ?= hausen1012/NextNav
+LDFLAGS := -s -w -X nextnav/internal/buildinfo.Version=$(VERSION) -X nextnav/internal/buildinfo.Repo=$(REPO)
 
 # Backend only; the frontend runs separately with `npm run dev` in web/.
 dev:

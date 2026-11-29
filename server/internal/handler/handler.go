@@ -45,8 +45,8 @@ func serveIndex(w http.ResponseWriter, r *http.Request, spaFS fs.FS) {
 	if err != nil {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-cache")
-		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte("<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"UTF-8\"/><title>NextNav</title></head><body><p style=\"font-family:sans-serif;padding:2rem;text-align:center;color:#666;\">NextNav 前端尚未构建。请运行 <code>npm run build</code> 后启动服务，或使用 Docker 镜像。</p></body></html>"))
+		w.WriteHeader(http.StatusServiceUnavailable)
+		_, _ = w.Write([]byte("<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"UTF-8\"/><title>NextNav</title></head><body><p style=\"font-family:sans-serif;padding:2rem;text-align:center;color:#666;\">前端资源未构建，请运行 npm run build 后重启服务。</p></body></html>"))
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")

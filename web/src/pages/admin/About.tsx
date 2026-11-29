@@ -4,9 +4,6 @@ import { useAbout, useCheckUpdate } from '@/lib/query'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 
-const REPO_URL = 'https://github.com/hausen1012/NextNav'
-const DOCS_URL = 'https://hausen1012.github.io/NextNav/'
-
 function formatCheckedAt(ts?: number): string {
   if (!ts) return '尚未检查'
   return new Date(ts).toLocaleString('zh-CN', { hour12: false })
@@ -16,6 +13,8 @@ export function AdminAboutPage() {
   const { data, isError } = useAbout()
   const checkUpdate = useCheckUpdate()
   const update = data?.update
+  const repoUrl = data?.repoUrl
+  const docsUrl = data?.docsUrl
   const version = update?.currentVersion ?? data?.version ?? '—'
   const checking = checkUpdate.isPending
   const message = checkUpdate.isError
@@ -46,18 +45,22 @@ export function AdminAboutPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className='flex flex-wrap gap-2'>
-          <Button variant='outline' size='sm' className='gap-1.5' asChild>
-            <a href={REPO_URL} target='_blank' rel='noopener noreferrer'>
-              <Github className='size-4' />
-              <span>源码仓库</span>
-            </a>
-          </Button>
-          <Button variant='outline' size='sm' className='gap-1.5' asChild>
-            <a href={DOCS_URL} target='_blank' rel='noopener noreferrer'>
-              <BookOpen className='size-4' />
-              <span>使用文档</span>
-            </a>
-          </Button>
+          {repoUrl && (
+            <Button variant='outline' size='sm' className='gap-1.5' asChild>
+              <a href={repoUrl} target='_blank' rel='noopener noreferrer'>
+                <Github className='size-4' />
+                <span>源码仓库</span>
+              </a>
+            </Button>
+          )}
+          {docsUrl && (
+            <Button variant='outline' size='sm' className='gap-1.5' asChild>
+              <a href={docsUrl} target='_blank' rel='noopener noreferrer'>
+                <BookOpen className='size-4' />
+                <span>使用文档</span>
+              </a>
+            </Button>
+          )}
         </CardContent>
       </Card>
 

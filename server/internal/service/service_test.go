@@ -547,9 +547,11 @@ func TestFaviconServicePriority(t *testing.T) {
 
 	// 配置全局 Favicon 服务
 	favURL := "https://a.favicon.im/{domain}"
-	svc.UpdateSettings(service.UpdateSettingsInput{
+	if _, err := svc.UpdateSettings(service.UpdateSettingsInput{
 		FaviconServiceURL: &favURL,
-	})
+	}); err != nil {
+		t.Fatalf("配置 Favicon 服务: %v", err)
+	}
 
 	catID, err := svc.CreateCategory(service.CreateCategoryInput{Name: "测试分类"})
 	if err != nil {

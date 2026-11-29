@@ -87,8 +87,8 @@ async function clearPrivateCache() {
     if (!home) continue
     try {
       collectPublicIconUrls(await home.clone().json(), iconPaths)
-    } catch {
-      // 单个缓存损坏时仍可清理其余数据。
+    } catch (err) {
+      console.warn('单个缓存数据损坏，跳过该缓存', err)
     }
   }
   const publicIcons = new Set(

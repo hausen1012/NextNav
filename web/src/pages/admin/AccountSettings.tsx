@@ -125,7 +125,7 @@ export function AdminAccountSettingsPage() {
       setTokenCopied(true)
       setTimeout(() => setTokenCopied(false), 2000)
     } catch {
-      // ignore
+      setError('复制令牌失败，请重试')
     }
   }
 

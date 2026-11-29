@@ -381,7 +381,7 @@ func (a *API) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	site := a.Service.UpdateSettings(service.UpdateSettingsInput{
+	site, err := a.Service.UpdateSettings(service.UpdateSettingsInput{
 		Name:              req.Name,
 		Description:       req.Description,
 		BrandText:         req.BrandText,
@@ -390,6 +390,11 @@ func (a *API) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 		FaviconServiceURL: req.FaviconServiceURL,
 		OpenInNewTab:      req.OpenInNewTab,
 	})
+	if err != nil {
+		slogx.Error("更新站点设置失败", "err", err)
+		httpx.Fail(w, http.StatusInternalServerError, "internal", "保存设置失败")
+		return
+	}
 	slogx.Debug("更新站点设置成功", "name", site.Name)
 	httpx.JSON(w, http.StatusOK, map[string]any{"site": site})
 }

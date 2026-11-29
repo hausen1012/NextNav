@@ -32,6 +32,7 @@ export function LinkCard({
   onDelete,
 }: LinkCardProps) {
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
+  const [copyFailedKey, setCopyFailedKey] = useState<string | null>(null)
   const [menuPos, setMenuPos] = useState<{ x: number; y: number } | null>(null)
   const menuRef = useRef<HTMLDivElement>(null)
 
@@ -39,12 +40,15 @@ export function LinkCard({
     try {
       await navigator.clipboard.writeText(text)
       setCopiedKey(key)
+      setCopyFailedKey(null)
       setTimeout(() => {
         setCopiedKey(null)
         setMenuPos(null)
       }, 1000)
     } catch {
-      // ignore
+      setCopiedKey(null)
+      setCopyFailedKey(key)
+      setTimeout(() => setCopyFailedKey(null), 2000)
     }
   }
 
@@ -146,10 +150,18 @@ export function LinkCard({
             >
               {copiedKey === 'backup' ? (
                 <Check className='size-3.5 text-green-500' />
+              ) : copyFailedKey === 'backup' ? (
+                <Copy className='size-3.5 text-red-500' />
               ) : (
                 <Copy className='size-3.5 text-zinc-400' />
               )}
-              <span>{copiedKey === 'backup' ? '已复制备用链接' : '复制备用链接'}</span>
+              <span>
+                {copiedKey === 'backup'
+                  ? '已复制备用链接'
+                  : copyFailedKey === 'backup'
+                    ? '复制失败，请重试'
+                    : '复制备用链接'}
+              </span>
             </button>
           ) : null}
 
