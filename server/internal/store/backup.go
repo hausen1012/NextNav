@@ -22,6 +22,9 @@ type BackupLink struct {
 	URL         string  `json:"url"`
 	BackupURL   *string `json:"backupUrl,omitempty"`
 	Description *string `json:"description,omitempty"`
+	IconPath    *string `json:"iconPath,omitempty"`
+	IconSource  *string `json:"iconSource,omitempty"`
+	IconURL     *string `json:"iconUrl,omitempty"`
 	Sort        int64   `json:"sort"`
 	IsPrivate   bool    `json:"isPrivate"`
 }
@@ -94,12 +97,37 @@ func (s *Store) ExportData() (*BackupData, error) {
 			URL:         l.URL,
 			BackupURL:   l.BackupURL,
 			Description: l.Description,
+			IconPath:    l.IconPath,
+			IconSource:  l.IconSource,
+			IconURL:     l.IconURL,
 			Sort:        l.Sort,
 			IsPrivate:   l.IsPrivate,
 		})
 	}
 
 	return data, nil
+}
+
+// backupLinkIcons 校验备份中的图标引用：只接受 icons/asset/ 下的安全相对路径，
+// 避免导入文件注入任意磁盘路径。跨机器恢复时图标文件可能尚未就位，这里不校验文件存在。
+func backupLinkIcons(l BackupLink) (iconPath, iconSource, iconURL *string) {
+	if l.IconPath != nil {
+		if p := strings.TrimSpace(*l.IconPath); p != "" &&
+			!strings.Contains(p, "..") && strings.HasPrefix(p, "icons/asset/") {
+			iconPath = &p
+		}
+	}
+	if l.IconSource != nil {
+		if src := strings.TrimSpace(*l.IconSource); src == "upload" || src == "fetched" {
+			iconSource = &src
+		}
+	}
+	if l.IconURL != nil {
+		if u := strings.TrimSpace(*l.IconURL); u != "" {
+			iconURL = &u
+		}
+	}
+	return
 }
 
 // ImportData imports backup data using either "merge" or "overwrite" mode.
@@ -226,12 +254,14 @@ func (s *Store) ImportData(data *BackupData, mode string) (*ImportResult, error)
 			desc = *l.Description
 		}
 		searchText := sampleJoinLower(titleNorm, host, desc)
+		iconPath, iconSource, iconURL := backupLinkIcons(l)
 
 		if _, err := tx.Exec(
-			`INSERT INTO link(category_id, title, url, backup_url, description, sort,
-			                  is_private, last_status, title_norm, host, search_text, created_at, updated_at)
-			 VALUES(?, ?, ?, ?, ?, ?, ?, 'unknown', ?, ?, ?, ?, ?)`,
+			`INSERT INTO link(category_id, title, url, backup_url, description, icon_path, icon_source, icon_url,
+			                  sort, is_private, last_status, title_norm, host, search_text, created_at, updated_at)
+			 VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'unknown', ?, ?, ?, ?, ?)`,
 			mappedCatID, l.Title, l.URL, nullableString(l.BackupURL), nullableString(l.Description),
+			nullableString(iconPath), nullableString(iconSource), nullableString(iconURL),
 			l.Sort, priv, titleNorm, host, searchText, now, now,
 		); err != nil {
 			if strings.Contains(err.Error(), "UNIQUE constraint failed") {
@@ -244,5 +274,3 @@ func (s *Store) ImportData(data *BackupData, mode string) (*ImportResult, error)
 
 	return res, tx.Commit()
 }
-
-
