@@ -174,7 +174,7 @@ func (s *Service) findCachedFavicon(domain string) (string, bool) {
 func (s *Service) faviconCacheBase(dom string) (string, string) {
 	sum := sha256.Sum256([]byte(dom))
 	hash := hex.EncodeToString(sum[:])
-	relBase := filepath.ToSlash(filepath.Join("favicon-cache", hash[:2], hash[2:4], hash))
+	relBase := filepath.ToSlash(filepath.Join("icons", "favicon", hash[:2], hash[2:4], hash))
 	return relBase, filepath.Join(s.DataDir(), filepath.FromSlash(relBase))
 }
 

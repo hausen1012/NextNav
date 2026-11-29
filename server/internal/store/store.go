@@ -55,7 +55,67 @@ func Open(dataDir string) (*Store, error) {
 	if err := s.migrate(); err != nil {
 		return nil, err
 	}
+	if err := migrateIconLayout(dataDir); err != nil {
+		return nil, fmt.Errorf("migrate icon layout: %w", err)
+	}
 	return s, nil
+}
+
+// migrateIconLayout 把旧的 icons/ 根哈希目录与 favicon-cache/ 合并到
+// icons/asset/ 和 icons/favicon/。两步操作均可重复执行。
+func migrateIconLayout(dataDir string) error {
+	iconsDir := filepath.Join(dataDir, "icons")
+	entries, err := os.ReadDir(iconsDir)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil
+		}
+		return err
+	}
+
+	assetDir := filepath.Join(iconsDir, "asset")
+	needsAsset := false
+	for _, e := range entries {
+		if e.Name() != "asset" && e.Name() != "favicon" {
+			needsAsset = true
+			break
+		}
+	}
+	if needsAsset {
+		if err := os.MkdirAll(assetDir, 0o755); err != nil {
+			return err
+		}
+		for _, e := range entries {
+			if e.Name() == "asset" || e.Name() == "favicon" {
+				continue
+			}
+			if err := os.Rename(filepath.Join(iconsDir, e.Name()), filepath.Join(assetDir, e.Name())); err != nil {
+				return fmt.Errorf("move icon entry %s: %w", e.Name(), err)
+			}
+		}
+	}
+
+	oldCache := filepath.Join(dataDir, "favicon-cache")
+	if _, err := os.Stat(oldCache); err != nil {
+		if os.IsNotExist(err) {
+			return nil
+		}
+		return err
+	}
+	faviconDir := filepath.Join(iconsDir, "favicon")
+	if err := os.MkdirAll(faviconDir, 0o755); err != nil {
+		return err
+	}
+	cacheEntries, err := os.ReadDir(oldCache)
+	if err != nil {
+		return err
+	}
+	for _, e := range cacheEntries {
+		if err := os.Rename(filepath.Join(oldCache, e.Name()), filepath.Join(faviconDir, e.Name())); err != nil {
+			return fmt.Errorf("move favicon cache %s: %w", e.Name(), err)
+		}
+	}
+	return os.Remove(oldCache)
 }
 
 func (s *Store) Close() error { return s.DB.Close() }

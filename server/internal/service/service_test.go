@@ -223,7 +223,7 @@ func TestLinkIconRules(t *testing.T) {
 	}
 
 	// 未保存过的路径一律拒绝，防止数据库引用任意文件
-	missing := "icons/ab/cd/0000000000000000.png"
+	missing := "icons/asset/ab/cd/0000000000000000.png"
 	_, err = svc.CreateLink(service.CreateLinkInput{
 		CategoryID: catID,
 		Title:      "Bad Icon",

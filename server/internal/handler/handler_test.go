@@ -603,14 +603,14 @@ func TestIconPathTraversalBlocked(t *testing.T) {
 	}
 
 	// A real icon file is served.
-	iconDir := filepath.Join(api.Service.DataDir(), "icons", "ab", "cd")
+	iconDir := filepath.Join(api.Service.DataDir(), "icons", "asset", "ab", "cd")
 	if err := os.MkdirAll(iconDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(iconDir, "x.png"), []byte("png"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	rec := do(t, h, "GET", "/icons/ab/cd/x.png", reqOpts{})
+	rec := do(t, h, "GET", "/icons/asset/ab/cd/x.png", reqOpts{})
 	if rec.Code != http.StatusOK {
 		t.Fatalf("icon: %d", rec.Code)
 	}
@@ -1161,7 +1161,7 @@ func seedFaviconCache(t *testing.T, api *API, domain string, data []byte) {
 	}
 	sum := sha256.Sum256([]byte(domain))
 	hash := hex.EncodeToString(sum[:])
-	rel := filepath.ToSlash(filepath.Join("favicon-cache", hash[:2], hash[2:4], hash+ext))
+	rel := filepath.ToSlash(filepath.Join("icons", "favicon", hash[:2], hash[2:4], hash+ext))
 	full := filepath.Join(api.Service.DataDir(), filepath.FromSlash(rel))
 	if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
 		t.Fatalf("mkdir favicon cache: %v", err)
@@ -1269,7 +1269,7 @@ func TestLinkIconPathMustExistInStore(t *testing.T) {
 	// A path that was never stored must not be accepted.
 	rec := do(t, h, "PATCH", "/api/links/1", reqOpts{
 		cookie: cookie, origin: "http://example.com", fetchSite: "same-origin",
-		body: map[string]any{"iconPath": "icons/ab/cd/not-real.png"},
+		body: map[string]any{"iconPath": "icons/asset/ab/cd/not-real.png"},
 	})
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("expected 400 for missing icon, got %d %s", rec.Code, rec.Body)

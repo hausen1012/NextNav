@@ -34,7 +34,7 @@ func TestListIconsReportsReferencesAndReclaimableSpace(t *testing.T) {
 	if err != nil {
 		t.Fatalf("save orphan icon: %v", err)
 	}
-	writeCacheFile(t, st.DataDir, "favicon-cache/aa/bb/cache.png", samplePNG)
+	writeCacheFile(t, st.DataDir, "icons/favicon/aa/bb/cache.png", samplePNG)
 
 	catID, err := svc.CreateCategory(service.CreateCategoryInput{Name: "开发", Icon: &used})
 	if err != nil {
@@ -116,7 +116,7 @@ func TestDeleteManagedIconGuardsReferencesAndRejectsTraversal(t *testing.T) {
 	if _, err := svc.DeleteManagedIcon("../icons/../nextnav.db"); !errors.Is(err, service.ErrInvalidIconPath) {
 		t.Fatalf("traversal path err = %v, want ErrInvalidIconPath", err)
 	}
-	if _, err := svc.DeleteManagedIcon("favicon-cache/aa/bb/cache.txt"); !errors.Is(err, service.ErrInvalidIconPath) {
+	if _, err := svc.DeleteManagedIcon("icons/favicon/aa/bb/cache.txt"); !errors.Is(err, service.ErrInvalidIconPath) {
 		t.Fatalf("unsupported extension err = %v, want ErrInvalidIconPath", err)
 	}
 }
@@ -128,7 +128,7 @@ func TestCleanupReturnsReclaimedBytes(t *testing.T) {
 	if err != nil {
 		t.Fatalf("save orphan icon: %v", err)
 	}
-	cacheRel := "favicon-cache/aa/bb/cache.png"
+	cacheRel := "icons/favicon/aa/bb/cache.png"
 	writeCacheFile(t, st.DataDir, cacheRel, samplePNG)
 
 	removed, bytes, err := svc.ClearFaviconCache()

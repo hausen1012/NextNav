@@ -136,7 +136,7 @@ CREATE INDEX idx_link_status        ON link(last_status);
 
 - **`url` 不做唯一约束**。同一个站点在不同分类下重复收录是合理需求；新增时检测到「同分类 + 同 URL」返回 409 由前端提示，但不强制。
 - `icon_source = 'upload'` 时 `icon_path` 必填；`'placeholder'` 表示走前端首字母渲染。
-- `icon_path` 存相对 `data/` 的本地上传图标路径（如 `icons/ab/cd/...`）；`icon_url` 存直接配置的外部图标链接或站内 Favicon 抓取接口（如 `/api/favicon/...`）。若同时配置优先展示本地图标。
+- `icon_path` 存相对 `data/` 的本地上传图标路径（如 `icons/asset/ab/cd/...`）；`icon_url` 存直接配置的外部图标链接或站内 Favicon 抓取接口（如 `/api/favicon/...`）。若同时配置优先展示本地图标。
 - 检测明细统一存于 `link`；`updated_at` 仅表示用户编辑时间，检测不改写。
 - `last_status` 与 `ok` 的映射：2xx / 3xx 最终落到 2xx 为 `ok`；超时、DNS、TLS、连接拒绝、4xx / 5xx、重定向过多为 `dead`；请求成功但耗时 > 5s 为 `warn`。UI 上 `warn` 用黄色角标、`dead` 用红色角标。
 
@@ -175,18 +175,19 @@ CREATE INDEX idx_link_status        ON link(last_status);
 data/
   nextnav.db
   icons/
-    ab/cd/abcdef0123456789.webp     ← 文件名 = 内容 sha256 前 16 位
-  favicon-cache/
-    ab/cd/<sha256(domain)>.<ext>    ← /api/favicon 的域名缓存
+    asset/
+      ab/cd/abcdef0123456789.webp   ← 文件名 = 内容 sha256 前 16 位
+    favicon/
+      ab/cd/<sha256(domain)>.<ext>  ← /api/favicon 的域名缓存
 ```
 
-- 路径规则：`icons/<hash前2位>/<hash第3-4位>/<hash16>.<ext>`，避免单目录文件过多。
+- 路径规则：`icons/asset/<hash前2位>/<hash第3-4位>/<hash16>.<ext>`，避免单目录文件过多。
 - 同内容永远同路径，因此可以 `Cache-Control: public, max-age=31536000, immutable`。
 - 允许类型：`png` / `jpeg` / `webp` / `ico`。**禁止 SVG**（可内嵌脚本，作为图片返回仍有风险）。
 - 上传限制：单文件 ≤ 1 MB。抓取 favicon 同样走此限制，超限按失败处理。
-- `icon_path` 存相对 `data/` 的路径（如 `icons/ab/cd/....webp`），对外 URL 为 `/icons/ab/cd/....webp`。
+- `icon_path` 存相对 `data/` 的路径（如 `icons/asset/ab/cd/....webp`），对外 URL 为 `/icons/asset/ab/cd/....webp`。
 - 引用计数：链接、分类与 `site.logo_path` 都算引用。删除链接、清除图标或换 Logo 时，若文件引用归零则立即删除；管理端「图标管理」页展示每个文件的体积与引用来源，可删除未引用文件，`POST /api/icons/purge` 批量回收其余孤立文件。
-- `/api/favicon` 缓存独立存放于 `favicon-cache/<sha256(domain)前2位>/<第3-4位>/<sha256(domain)>.<ext>`，不参与 `icons/` 的引用计数与清理，可通过 `POST /api/icons/favicon-cache/purge` 清空后重新抓取。
+- `/api/favicon` 缓存存放于 `icons/favicon/<sha256(domain)前2位>/<第3-4位>/<sha256(domain)>.<ext>`，不参与 `icons/asset` 的引用计数与清理，可通过 `POST /api/icons/favicon-cache/purge` 清空后重新抓取。
 
 ---
 
@@ -245,5 +246,6 @@ data/
 | 0009_drop_link_check | 最近一次检测详情迁入 `link`，删除 `link_check` 表，`PRAGMA user_version = 9` |
 | 0010_drop_api_token | 删除 `api_token` 表，令牌改存 `setting.api.token`，`PRAGMA user_version = 10` |
 | 0011_drop_favicon_cache | Favicon 缓存改为按域名哈希落盘，删除 `favicon_cache` 表，`PRAGMA user_version = 11` |
+| 0012_unify_icon_dirs | 图标路径统一到 `icons/asset` 与 `icons/favicon`，重写存量路径，`PRAGMA user_version = 12` |
 
-后续变更一律新增 `000N_*.sql`，不改历史文件。启动时在事务内逐版本执行，失败则回滚并拒绝启动（打印到 stderr）。
+后续变更一律新增 `000N_*.sql`，不改历史文件。启动时在事务内逐版本执行，失败则回滚并拒绝启动（打印到 stderr）。SQL 迁移完成后搬迁 `icons/` 根哈希目录与 `favicon-cache/` 的存量文件，搬迁可重复执行。

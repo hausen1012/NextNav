@@ -51,7 +51,7 @@ func TestFaviconCacheUsesDomainHash(t *testing.T) {
 
 	sum := sha256.Sum256([]byte(dom))
 	hash := hex.EncodeToString(sum[:])
-	want := filepath.ToSlash(filepath.Join("favicon-cache", hash[:2], hash[2:4], hash+".png"))
+	want := filepath.ToSlash(filepath.Join("icons", "favicon", hash[:2], hash[2:4], hash+".png"))
 	if rel != want {
 		t.Fatalf("cache path = %q, want %q", rel, want)
 	}
@@ -145,7 +145,7 @@ func TestGetOrFetchFaviconFetchesAndCaches(t *testing.T) {
 	if err != nil {
 		t.Fatalf("fetch favicon: %v", err)
 	}
-	if !strings.HasPrefix(rel, "favicon-cache/") {
+	if !strings.HasPrefix(rel, "icons/favicon/") {
 		t.Fatalf("unexpected cache path: %q", rel)
 	}
 	if _, err := os.Stat(cacheFilePath(st, rel)); err != nil {

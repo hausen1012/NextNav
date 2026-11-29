@@ -114,7 +114,7 @@ func writeFileAtomic(fullPath string, data []byte) error {
 	return os.Rename(tmpPath, fullPath)
 }
 
-// SaveIconContent stores image data under icons/ab/cd/abcdef0123456789.<ext>
+// SaveIconContent stores image data under icons/asset/ab/cd/abcdef0123456789.<ext>
 func (s *Service) SaveIconContent(data []byte, filename string) (string, error) {
 	ext, err := s.validateIconContent(data, filename)
 	if err != nil {
@@ -127,22 +127,22 @@ func (s *Service) SaveIconContent(data []byte, filename string) (string, error) 
 	p2 := hashStr[2:4]
 	fn := hashStr[:16] + ext
 
-	fullPath := filepath.Join(s.DataDir(), "icons", p1, p2, fn)
+	fullPath := filepath.Join(s.DataDir(), "icons", "asset", p1, p2, fn)
 	if err := writeFileAtomic(fullPath, data); err != nil {
 		slogx.Error("写入图标文件失败", "path", fullPath, "err", err)
 		return "", fmt.Errorf("write icon: %w", err)
 	}
 
-	relPath := filepath.ToSlash(filepath.Join("icons", p1, p2, fn))
+	relPath := filepath.ToSlash(filepath.Join("icons", "asset", p1, p2, fn))
 	slogx.Debug("保存图标文件成功", "path", relPath, "bytes", len(data))
 	return relPath, nil
 }
 
-// iconFilePath resolves a stored icon path to an absolute path inside data/icons.
-// It returns ok=false for anything that is not a plain path under icons/.
+// iconFilePath resolves a stored icon path to an absolute path inside data/icons/asset.
+// It returns ok=false for anything that is not a plain path under icons/asset.
 func (s *Service) iconFilePath(relPath string) (string, bool) {
 	relPath = strings.TrimSpace(filepath.ToSlash(relPath))
-	if relPath == "" || strings.Contains(relPath, "..") || !strings.HasPrefix(relPath, "icons/") {
+	if relPath == "" || strings.Contains(relPath, "..") || !strings.HasPrefix(relPath, "icons/asset/") {
 		return "", false
 	}
 	full := filepath.Join(s.DataDir(), filepath.FromSlash(relPath))
@@ -159,7 +159,7 @@ func isURLOrWebPath(s string) bool {
 }
 
 // resolveStoredIcon validates an incoming icon path. Empty (or nil) clears the
-// icon; otherwise it can be an external URL, API path, or an existing file inside data/icons.
+// icon; otherwise it can be an external URL, API path, or an existing file inside data/icons/asset.
 // It returns the normalized path/URL.
 func (s *Service) resolveStoredIcon(raw *string) (*string, error) {
 	if raw == nil || strings.TrimSpace(*raw) == "" {
@@ -234,7 +234,7 @@ func (s *Service) CleanupIconIfUnreferenced(relPath string) {
 	if strings.TrimSpace(relPath) == "" {
 		return
 	}
-	if !strings.HasPrefix(filepath.ToSlash(relPath), "icons/") {
+	if !strings.HasPrefix(filepath.ToSlash(relPath), "icons/asset/") {
 		return
 	}
 	n, err := s.store.CountIconReferences(relPath)
@@ -296,8 +296,8 @@ func (s *Service) ListIcons() (IconOverviewDTO, error) {
 		name string
 		kind string
 	}{
-		{name: "icons", kind: "icon"},
-		{name: "favicon-cache", kind: "favicon"},
+		{name: "icons/asset", kind: "icon"},
+		{name: "icons/favicon", kind: "favicon"},
 	}
 	for _, dir := range dirs {
 		storage := &out.Icons
@@ -327,7 +327,7 @@ func (s *Service) ListIcons() (IconOverviewDTO, error) {
 
 			item := IconFileDTO{Path: rel, Size: info.Size(), Kind: dir.kind, Refs: []IconRefDTO{}}
 			if dir.kind == "icon" {
-				item.URL = "/icons/" + strings.TrimPrefix(rel, "icons/")
+				item.URL = "/" + rel
 				for _, ref := range refs[rel] {
 					item.Refs = append(item.Refs, IconRefDTO{Kind: ref.Kind, ID: ref.ID, Name: ref.Name})
 				}
@@ -362,9 +362,9 @@ func (s *Service) ManagedIconPath(rel string) (string, string, bool) {
 	}
 	kind := ""
 	switch {
-	case strings.HasPrefix(rel, "icons/"):
+	case strings.HasPrefix(rel, "icons/asset/"):
 		kind = "icon"
-	case strings.HasPrefix(rel, "favicon-cache/"):
+	case strings.HasPrefix(rel, "icons/favicon/"):
 		kind = "favicon"
 	default:
 		return "", "", false
@@ -376,7 +376,7 @@ func (s *Service) ManagedIconPath(rel string) (string, string, bool) {
 	}
 
 	full := filepath.Join(s.DataDir(), filepath.FromSlash(rel))
-	base := filepath.Join(s.DataDir(), strings.SplitN(rel, "/", 2)[0])
+	base := filepath.Join(s.DataDir(), strings.Join(strings.SplitN(rel, "/", 3)[:2], "/"))
 	absFull, err1 := filepath.Abs(full)
 	absBase, err2 := filepath.Abs(base)
 	if err1 != nil || err2 != nil || !strings.HasPrefix(absFull, absBase+string(os.PathSeparator)) {
@@ -419,7 +419,7 @@ func (s *Service) DeleteManagedIcon(rel string) (int64, error) {
 
 // ClearFaviconCache 清空域名 favicon 缓存，缓存可随时重新抓取。
 func (s *Service) ClearFaviconCache() (int, int64, error) {
-	base := filepath.Join(s.DataDir(), "favicon-cache")
+	base := filepath.Join(s.DataDir(), "icons", "favicon")
 	var removed int
 	var bytes int64
 	err := filepath.WalkDir(base, func(path string, d os.DirEntry, walkErr error) error {
@@ -460,7 +460,7 @@ func (s *Service) PurgeOrphanIcons() (int, int64, error) {
 		keep[filepath.ToSlash(filepath.Clean(p))] = struct{}{}
 	}
 
-	base := filepath.Join(s.DataDir(), "icons")
+	base := filepath.Join(s.DataDir(), "icons", "asset")
 	var removed int
 	var bytes int64
 	err = filepath.WalkDir(base, func(path string, d os.DirEntry, walkErr error) error {

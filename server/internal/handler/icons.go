@@ -162,7 +162,7 @@ func iconContentType(path string) string {
 // Only paths that resolve inside the icons directory are served.
 func (a *API) ServeIcon(w http.ResponseWriter, r *http.Request) {
 	rel := strings.TrimPrefix(r.URL.Path, "/icons/")
-	if rel == "" || strings.Contains(rel, "..") {
+	if rel == "" || strings.Contains(rel, "..") || !strings.HasPrefix(rel, "asset/") {
 		http.NotFound(w, r)
 		return
 	}
