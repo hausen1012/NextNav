@@ -60,14 +60,12 @@ func (s *Store) ListChecks(status string, categoryID *int64, page, pageSize int)
 		args = append(args, *categoryID)
 	}
 
-	// Count total
 	countQuery := `SELECT COUNT(*) FROM link l ` + baseWhere
 	var total int
 	if err := s.DB.QueryRow(countQuery, args...).Scan(&total); err != nil {
 		return nil, 0, err
 	}
 
-	// Query paginated items
 	dataQuery := `
 		SELECT l.id, l.title, l.url, c.name, l.last_status,
 		       l.http_status, l.latency_ms, l.error_type, COALESCE(l.last_checked_at, 0)

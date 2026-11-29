@@ -44,12 +44,10 @@ export function Header({ className, fixed = true, me, ...props }: HeaderProps) {
             'after:absolute after:inset-0 after:-z-10 after:bg-background/80 after:backdrop-blur-lg'
         )}
       >
-        {/* Left: SidebarTrigger */}
         <div className='flex items-center gap-3'>
           <SidebarTrigger variant='outline' className='max-md:scale-110 size-8' />
         </div>
 
-        {/* Right: Actions */}
         <div className='flex items-center gap-2'>
           <Button variant='outline' size='sm' className='h-8 gap-1.5 text-xs' asChild>
             <Link to='/'>

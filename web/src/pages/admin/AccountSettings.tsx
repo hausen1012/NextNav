@@ -141,7 +141,6 @@ export function AdminAccountSettingsPage() {
       {notice && <Notice kind='success'>{notice}</Notice>}
       {error && <Notice kind='error'>{error}</Notice>}
 
-      {/* Admin Credentials */}
       <Card className='shadow-xs'>
         <CardHeader>
           <CardTitle className='flex items-center gap-2'>
@@ -204,7 +203,6 @@ export function AdminAccountSettingsPage() {
         </CardContent>
       </Card>
 
-      {/* 会话有效期 */}
       <Card className='shadow-xs'>
         <CardHeader>
           <CardTitle className='flex items-center gap-2'>
@@ -234,7 +232,6 @@ export function AdminAccountSettingsPage() {
         </CardContent>
       </Card>
 
-      {/* API Token Management */}
       <Card className='shadow-xs'>
         <CardHeader>
           <CardTitle className='flex items-center gap-2'>

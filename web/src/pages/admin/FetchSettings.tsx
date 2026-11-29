@@ -70,7 +70,6 @@ export function AdminFetchSettingsPage() {
         {notice && <Notice kind='success'>{notice}</Notice>}
         {error && <Notice kind='error'>{error}</Notice>}
 
-        {/* 1. 网页元信息 */}
         <Card className='shadow-xs'>
           <CardHeader>
             <CardTitle>网页元信息</CardTitle>
@@ -121,7 +120,6 @@ export function AdminFetchSettingsPage() {
           </CardContent>
         </Card>
 
-        {/* 2. 站点图标 */}
         <Card className='shadow-xs'>
           <CardHeader>
             <CardTitle>站点图标</CardTitle>
@@ -185,7 +183,6 @@ export function AdminFetchSettingsPage() {
           </CardContent>
         </Card>
 
-        {/* 3. 健康检测 */}
         <Card className='shadow-xs'>
           <CardHeader>
             <CardTitle>健康检测</CardTitle>

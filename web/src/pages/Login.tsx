@@ -35,7 +35,6 @@ export function LoginPage() {
 
   return (
     <div className='relative container grid min-h-svh max-w-none items-center justify-center p-4'>
-      {/* 顶部辅助操作栏 */}
       <div className='absolute right-4 top-4 flex items-center gap-2 sm:right-8 sm:top-8'>
         <Button
           type='button'
@@ -61,9 +60,7 @@ export function LoginPage() {
         </Button>
       </div>
 
-      {/* 登录主体 */}
       <div className='mx-auto flex w-full flex-col justify-center space-y-4 py-8 sm:w-[380px]'>
-        {/* 品牌标识 */}
         <div className='mb-2 flex items-center justify-center gap-2.5'>
           <Logo src={homeData?.site.logoUrl} className='size-8' />
           <h1 className='text-xl font-medium tracking-tight text-foreground'>
@@ -71,7 +68,6 @@ export function LoginPage() {
           </h1>
         </div>
 
-        {/* 登录卡片 */}
         <Card className='max-w-sm gap-4 shadow-sm sm:w-[380px]'>
           <CardHeader className='space-y-1 text-center'>
             <CardTitle className='text-lg font-semibold tracking-tight'>登录</CardTitle>

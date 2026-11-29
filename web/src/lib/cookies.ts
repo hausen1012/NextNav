@@ -33,11 +33,3 @@ export function setCookie(
   document.cookie = `${name}=${value}; path=/; max-age=${maxAge}`
 }
 
-/**
- * Remove a cookie by setting its max age to 0
- */
-export function removeCookie(name: string): void {
-  if (typeof document === 'undefined') return
-
-  document.cookie = `${name}=; path=/; max-age=0`
-}

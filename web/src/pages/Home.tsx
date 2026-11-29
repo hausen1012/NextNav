@@ -40,7 +40,6 @@ import {
   ExternalLink,
 } from 'lucide-react'
 
-// 搜索引擎配置
 const SEARCH_ENGINES = [
   { id: 'google', name: '谷歌', url: 'https://www.google.com/search?q=' },
   { id: 'baidu', name: '百度', url: 'https://www.baidu.com/s?wd=' },
@@ -49,7 +48,6 @@ const SEARCH_ENGINES = [
   { id: 'local', name: '站内', url: '' },
 ]
 
-// 常用推荐图标
 const COMMON_ICONS = ['folder', 'globe', 'compass', 'code', 'terminal', 'cpu', 'sparkles', 'wrench', 'music', 'server', 'star', 'tag']
 
 export function HomePage() {
@@ -59,28 +57,22 @@ export function HomePage() {
   const refreshData = useRefreshNavigationData()
   const isAdmin = me?.auth === 'admin'
 
-  // 搜索相关状态
   const [keyword, setKeyword] = useState('')
   const [engineIndex, setEngineIndex] = useState(0)
   const [showEngineDropdown, setShowEngineDropdown] = useState(false)
   const searchInputRef = useRef<HTMLInputElement>(null)
   const engineDropdownRef = useRef<HTMLDivElement>(null)
 
-  // 侧边栏与导航分类状态
   const [activeId, setActiveId] = useState<string>('')
   const [openGroupIds, setOpenGroupIds] = useState<Record<number, boolean>>({})
   const [sidebarOpen, setSidebarOpen] = useState(false)
 
-  // 主题与交互状态
   const [theme, setThemeState] = useState<Theme>(getTheme())
   const [refreshing, setRefreshing] = useState(false)
   const [showScrollTop, setShowScrollTop] = useState(false)
 
-  // ==================== 模态弹窗状态 ====================
-  // 登录弹窗
   const [loginOpen, setLoginOpen] = useState(false)
 
-  // 1. 二维码弹窗
   const [qrModal, setQrModal] = useState<{ open: boolean; url: string; title: string }>({
     open: false,
     url: '',
@@ -89,18 +81,15 @@ export function HomePage() {
   const [qrCopied, setQrCopied] = useState(false)
   const qrCanvasRef = useRef<HTMLCanvasElement>(null)
 
-  // 2. 链接删除确认弹窗
   const [deletingLink, setDeletingLink] = useState<LinkDTO | null>(null)
   const [isDeletingLink, setIsDeletingLink] = useState(false)
 
-  // 3. 链接表单弹窗 (新建 / 编辑)
   const [linkDialog, setLinkDialog] = useState<{
     open: boolean
     link?: LinkDTO | null
     defaultCategoryId?: number
   }>({ open: false })
 
-  // 4. 分类表单弹窗 (新建 / 编辑)
   const [categoryModal, setCategoryModal] = useState<{
     open: boolean
     mode: 'create' | 'edit'
@@ -124,13 +113,11 @@ export function HomePage() {
   const [categorySubmitting, setCategorySubmitting] = useState(false)
   const [categoryFormError, setCategoryFormError] = useState<string | null>(null)
 
-  // 5. 分类删除确认弹窗
   const [deletingCategory, setDeletingCategory] = useState<{ id: number; name: string } | null>(null)
   const [deleteCategoryMode, setDeleteCategoryMode] = useState<'delete' | 'move'>('delete')
   const [moveTargetCatId, setMoveTargetCatId] = useState<number | undefined>(undefined)
   const [isDeletingCat, setIsDeletingCat] = useState(false)
 
-  // 6. 分类一键全部打开确认弹窗
   const [openAllConfirm, setOpenAllConfirm] = useState<{
     open: boolean
     categoryName: string
@@ -225,7 +212,6 @@ export function HomePage() {
     return () => window.removeEventListener('mousedown', handleClickOutside)
   }, [])
 
-  // 二维码绘制
   useEffect(() => {
     if (!qrModal.open || !qrCanvasRef.current || !qrModal.url) return
     QRCode.toCanvas(
@@ -258,7 +244,6 @@ export function HomePage() {
     return { flatCategoryOptions: flat, rootCategoryOptions: roots }
   }, [data?.groups])
 
-  // 站内搜索过滤
   const { filteredGroups, totalMatched } = useMemo(() => {
     if (!data?.groups) return { filteredGroups: [], totalMatched: 0 }
     const q = keyword.trim().toLowerCase()
@@ -319,7 +304,6 @@ export function HomePage() {
     return { filteredGroups: groups, totalMatched: matchCount }
   }, [data?.groups, keyword])
 
-  // 平滑定位到目标分类锚点
   const scrollToCategory = (targetId: string) => {
     setActiveId(targetId)
     setSidebarOpen(false)
@@ -329,7 +313,6 @@ export function HomePage() {
     }
   }
 
-  // 执行搜索
   const handleSearchSubmit = (e?: React.FormEvent) => {
     if (e) e.preventDefault()
     const trimmed = keyword.trim()
@@ -353,7 +336,6 @@ export function HomePage() {
     }
   }
 
-  // 切换折叠分组
   const toggleGroup = (groupId: number) => {
     setOpenGroupIds((prev) => ({
       ...prev,
@@ -361,7 +343,6 @@ export function HomePage() {
     }))
   }
 
-  // ==================== 链接操作逻辑 ====================
   const openCreateLinkModal = (defaultCatId?: number) => {
     setLinkDialog({
       open: true,
@@ -388,7 +369,6 @@ export function HomePage() {
     }
   }
 
-  // ==================== 分类操作逻辑 ====================
   const openCreateCategoryModal = (defaultParentId?: number | null) => {
     setCategoryFormError(null)
     setCategoryModal({
@@ -479,7 +459,6 @@ export function HomePage() {
     }
   }
 
-  // 二维码下载与复制
   const handleDownloadQR = () => {
     if (!qrCanvasRef.current) return
     const a = document.createElement('a')
@@ -494,7 +473,6 @@ export function HomePage() {
       setQrCopied(true)
       setTimeout(() => setQrCopied(false), 2000)
     } catch {
-      // ignore
     }
   }
 
@@ -543,7 +521,6 @@ export function HomePage() {
         background: (theme === 'dark' ? data.site.backgroundDark : data.site.backgroundLight) || undefined,
       }}
     >
-      {/* 移动端侧边栏抽屉遮罩 */}
       {sidebarOpen && (
         <div
           className='fixed inset-0 z-40 bg-black/40 backdrop-blur-xs md:hidden'
@@ -551,13 +528,11 @@ export function HomePage() {
         />
       )}
 
-      {/* ===================== 左侧边栏 (Sidebar) ===================== */}
       <aside
         className={`fixed top-0 bottom-0 left-0 z-50 flex w-60 flex-col border-r border-zinc-200/80 bg-[#fafafa] transition-transform duration-300 ease-in-out dark:border-zinc-800/80 dark:bg-[#15171a] md:translate-x-0 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        {/* 顶部 Logo 与站点名称 */}
         <div className='flex h-16 items-center px-4 border-b border-zinc-200/60 dark:border-zinc-800/60'>
           <div className='flex items-center gap-2.5 truncate'>
             <Logo src={data.site.logoUrl} alt={data.site.name} className='size-8' />
@@ -571,7 +546,6 @@ export function HomePage() {
           </div>
         </div>
 
-        {/* 分类导航树形列表 (纯净无编辑按钮) */}
         <nav className='flex-1 overflow-y-auto px-3 py-4 space-y-1 select-none no-scrollbar hover:scrollbar-thin'>
           {data.groups.map((group) => {
             const hasSub = group.categories && group.categories.length > 0
@@ -580,7 +554,6 @@ export function HomePage() {
 
             return (
               <div key={group.id} className='space-y-0.5'>
-                {/* 一级分类项 */}
                 {isAdmin ? (
                   <CategoryContextMenu
                     className={`group flex items-center justify-between rounded-xl px-3 py-2 text-sm font-medium transition cursor-pointer ${
@@ -601,7 +574,6 @@ export function HomePage() {
                       <span className='truncate'>{group.name}</span>
                     </div>
 
-                    {/* 折叠/展开箭头 */}
                     {hasSub && (
                       <button
                         type='button'
@@ -637,7 +609,6 @@ export function HomePage() {
                       <span className='truncate'>{group.name}</span>
                     </div>
 
-                    {/* 折叠/展开箭头 */}
                     {hasSub && (
                       <button
                         type='button'
@@ -657,7 +628,6 @@ export function HomePage() {
                   </div>
                 )}
 
-                {/* 二级子分类列表 (纯净无编辑按钮) */}
                 {hasSub && isGroupOpen && (
                   <div className='pl-6 space-y-0.5 pt-0.5'>
                     {group.categories.map((sub) => {
@@ -708,9 +678,7 @@ export function HomePage() {
         </nav>
       </aside>
 
-      {/* ===================== 右侧主内容区 (Main Content) ===================== */}
       <main className='min-h-screen flex flex-col md:ml-60 transition-all'>
-        {/* 移动端顶栏 */}
         <div className='sticky top-0 z-30 flex h-14 items-center justify-between border-b border-zinc-200/80 bg-white/90 px-4 backdrop-blur-md dark:border-zinc-800/80 dark:bg-[#15171a]/90 md:hidden'>
           <button
             type='button'
@@ -726,13 +694,10 @@ export function HomePage() {
           <div className='w-8' />
         </div>
 
-        {/* 右侧主内容容器 (水平居中、左右对称留白) */}
         <div className='w-full max-w-6xl mx-auto px-6 sm:px-10 lg:px-12 py-8 space-y-10'>
-          {/* 顶部搜索区 (经典胶囊搜索框 - 黑白灰风格) */}
           <div className='max-w-3xl mx-auto w-full'>
             <form onSubmit={handleSearchSubmit} className='relative w-full'>
               <div className='relative flex items-center rounded-full border border-black/[0.06] bg-white shadow-xs transition-all focus-within:border-black/20 focus-within:shadow-md dark:border-white/[0.08] dark:bg-[#181a1f] dark:focus-within:border-white/20'>
-                {/* 搜索引擎下拉选择 */}
                 <div ref={engineDropdownRef} className='relative shrink-0'>
                   <button
                     type='button'
@@ -768,10 +733,8 @@ export function HomePage() {
                   )}
                 </div>
 
-                {/* 垂直分割线 */}
                 <div className='h-4 w-px bg-black/[0.08] dark:bg-white/[0.1]' />
 
-                {/* 搜索输入框 */}
                 <input
                   ref={searchInputRef}
                   type='search'
@@ -781,7 +744,6 @@ export function HomePage() {
                   className='w-full bg-transparent px-3 py-3 text-sm text-zinc-900 placeholder-zinc-400 outline-hidden dark:text-zinc-100 dark:placeholder-zinc-500'
                 />
 
-                {/* 清除按钮 */}
                 {keyword && (
                   <button
                     type='button'
@@ -796,7 +758,6 @@ export function HomePage() {
                   </button>
                 )}
 
-                {/* 搜索按钮 */}
                 <button
                   type='submit'
                   className='mr-1.5 flex size-9 items-center justify-center rounded-full text-zinc-400 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white transition'
@@ -807,7 +768,6 @@ export function HomePage() {
               </div>
             </form>
 
-            {/* 搜索提示或匹配统计 */}
             {keyword.trim() && (
               <div className='mt-2.5 flex items-center justify-between px-2 text-xs text-zinc-500 dark:text-zinc-400'>
                 <span>站内匹配到 {totalMatched} 个链接</span>
@@ -822,7 +782,6 @@ export function HomePage() {
             )}
           </div>
 
-          {/* 链接分类展示区 */}
           <div className='space-y-10'>
           {isInitialEmpty ? (
             <div className='rounded-2xl border border-dashed border-zinc-300 p-12 text-center dark:border-zinc-800'>
@@ -882,7 +841,6 @@ export function HomePage() {
                   data-nav-section
                   className='group/root scroll-mt-6 space-y-5'
                 >
-                  {/* 一级分类标题行 (悬浮在分类或直属链接区域时显现编辑按钮) */}
                   <div className='flex items-center justify-between pt-2'>
                     <div className='flex items-baseline gap-2.5'>
                       <div className='flex items-center gap-2'>
@@ -902,7 +860,6 @@ export function HomePage() {
                       )}
                     </div>
 
-                    {/* 分类操作按钮组 */}
                     <div className='flex items-center gap-1.5'>
                       {isAdmin && (
                         <button
@@ -928,7 +885,6 @@ export function HomePage() {
                     </div>
                   </div>
 
-                  {/* 一级分类直属链接网格 */}
                   {group.links.length > 0 && (
                     <div className='grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3.5'>
                       {group.links.map((link) => (
@@ -945,7 +901,6 @@ export function HomePage() {
                     </div>
                   )}
 
-                  {/* 二级子分类区块 */}
                   {group.categories.map((sub) => {
                     if (sub.links.length === 0) return null
                     return (
@@ -955,7 +910,6 @@ export function HomePage() {
                         data-nav-section
                         className='group/sub scroll-mt-6 space-y-3 pt-2'
                       >
-                        {/* 二级子分类标题行 (悬浮在子分类或其链接区域时显现编辑按钮) */}
                         <div className='flex items-center justify-between'>
                           <div className='flex items-center gap-2'>
                             <CategoryIcon
@@ -998,7 +952,6 @@ export function HomePage() {
                           </div>
                         </div>
 
-                        {/* 二级子分类链接卡片网格 */}
                         {sub.links.length > 0 ? (
                           <div className='grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3.5'>
                             {sub.links.map((link) => (
@@ -1029,10 +982,8 @@ export function HomePage() {
         </div>
       </main>
 
-      {/* ===================== 右下角悬浮工具条 (统一添加链接 & 控制) ===================== */}
       <div className='fixed right-6 bottom-6 z-40 flex flex-col items-center gap-2 select-none'>
         <div className='flex flex-col items-center gap-1.5 rounded-2xl border border-black/[0.06] bg-white/95 p-1.5 shadow-xl backdrop-blur-md dark:border-white/[0.08] dark:bg-[#181a1f]/95'>
-          {/* 统一添加链接快捷入口 (黑白灰配色) */}
           {isAdmin && (
             <button
               type='button'
@@ -1044,7 +995,6 @@ export function HomePage() {
             </button>
           )}
 
-          {/* 深浅主题切换 */}
           <button
             type='button'
             onClick={() => {
@@ -1058,7 +1008,6 @@ export function HomePage() {
             {theme === 'dark' ? <Sun className='size-4' /> : <Moon className='size-4' />}
           </button>
 
-          {/* 刷新数据 */}
           <button
             type='button'
             onClick={handleRefresh}
@@ -1070,7 +1019,6 @@ export function HomePage() {
             <RefreshCw className={`size-4 ${refreshing ? 'animate-spin text-zinc-900 dark:text-zinc-100' : ''}`} />
           </button>
 
-          {/* 后台管理入口 / 登录入口 */}
           {isAdmin ? (
             <Link
               to='/admin'
@@ -1091,7 +1039,6 @@ export function HomePage() {
             </button>
           )}
 
-          {/* 退出登录 (仅管理员) */}
           {isAdmin && (
             <button
               type='button'
@@ -1108,7 +1055,6 @@ export function HomePage() {
           )}
         </div>
 
-        {/* 回到顶部按钮 */}
         {showScrollTop && (
           <button
             type='button'
@@ -1133,7 +1079,6 @@ export function HomePage() {
         onSuccess={invalidate}
       />
 
-      {/* ===================== 前台原生分类编辑/新建 Modal (纯净黑白灰) ===================== */}
       {categoryModal.open && (
         <div className='fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-xs overflow-y-auto'>
           <div className='w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-6 shadow-2xl dark:border-zinc-800 dark:bg-[#1a1d24] animate-in fade-in zoom-in-95 duration-150 my-8'>
@@ -1157,7 +1102,6 @@ export function HomePage() {
             )}
 
             <form onSubmit={handleSaveCategory} className='mt-4 space-y-4 text-xs'>
-              {/* 分类名称 */}
               <div>
                 <label className='block font-medium text-zinc-700 dark:text-zinc-300 mb-1'>
                   分类名称 <span className='text-red-500'>*</span>
@@ -1172,7 +1116,6 @@ export function HomePage() {
                 />
               </div>
 
-              {/* 父级分类 */}
               <div>
                 <label className='block font-medium text-zinc-700 dark:text-zinc-300 mb-1'>
                   父级分类
@@ -1198,7 +1141,6 @@ export function HomePage() {
                 </select>
               </div>
 
-              {/* 分类图标 */}
               <div>
                 <label className='block font-medium text-zinc-700 dark:text-zinc-300 mb-1'>
                   分类图标 (Emoji / 图标名 / 图片地址)
@@ -1226,7 +1168,6 @@ export function HomePage() {
                 </div>
               </div>
 
-              {/* 描述 */}
               <div>
                 <label className='block font-medium text-zinc-700 dark:text-zinc-300 mb-1'>
                   分类描述
@@ -1240,7 +1181,6 @@ export function HomePage() {
                 />
               </div>
 
-              {/* 排序与私有状态 */}
               <div className='flex items-center justify-between pt-1'>
                 <div className='flex items-center gap-2'>
                   <label className='font-medium text-zinc-700 dark:text-zinc-300'>排序:</label>
@@ -1263,7 +1203,6 @@ export function HomePage() {
                 </label>
               </div>
 
-              {/* 底部操作按钮 */}
               <div className='mt-6 flex items-center justify-between pt-3 border-t border-zinc-100 dark:border-zinc-800'>
                 {categoryModal.mode === 'edit' && categoryModal.id ? (
                   <button
@@ -1302,7 +1241,6 @@ export function HomePage() {
         </div>
       )}
 
-      {/* ===================== 原生轻量删除分类确认 Modal ===================== */}
       {deletingCategory && (
         <div className='fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-xs'>
           <div className='w-full max-w-sm rounded-2xl border border-zinc-200 bg-white p-5 shadow-2xl dark:border-zinc-800 dark:bg-[#1a1d24] animate-in fade-in zoom-in-95 duration-150'>
@@ -1370,7 +1308,6 @@ export function HomePage() {
         </div>
       )}
 
-      {/* ===================== 原生轻量二维码 Modal ===================== */}
       {qrModal.open && (
         <div className='fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs'>
           <div className='w-full max-w-xs rounded-2xl border border-zinc-200 bg-white p-5 shadow-2xl dark:border-zinc-800 dark:bg-[#1a1d24] text-center animate-in fade-in zoom-in-95 duration-150'>
@@ -1418,7 +1355,6 @@ export function HomePage() {
         </div>
       )}
 
-      {/* ===================== 原生轻量删除链接确认 Modal ===================== */}
       {deletingLink && (
         <div className='fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs'>
           <div className='w-full max-w-sm rounded-2xl border border-zinc-200 bg-white p-5 shadow-2xl dark:border-zinc-800 dark:bg-[#1a1d24] animate-in fade-in zoom-in-95 duration-150'>
@@ -1450,7 +1386,6 @@ export function HomePage() {
         </div>
       )}
 
-      {/* ===================== 一键全部打开确认 Modal ===================== */}
       {openAllConfirm && (
         <div className='fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs'>
           <div className='w-full max-w-sm rounded-2xl border border-zinc-200 bg-white p-5 shadow-2xl dark:border-zinc-800 dark:bg-[#1a1d24] animate-in fade-in zoom-in-95 duration-150'>

@@ -45,7 +45,6 @@ export function AppSidebar({ siteName, me }: AppSidebarProps) {
 
   return (
     <Sidebar collapsible='icon' variant={variant}>
-      {/* Brand Header */}
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
@@ -62,19 +61,16 @@ export function AppSidebar({ siteName, me }: AppSidebarProps) {
         </SidebarMenu>
       </SidebarHeader>
 
-      {/* Navigation Groups */}
       <SidebarContent>
         {navGroups.map((group) => (
           <NavGroup key={group.title} {...group} />
         ))}
       </SidebarContent>
 
-      {/* Footer User */}
       <SidebarFooter>
         <NavUser me={me} />
       </SidebarFooter>
 
-      {/* Rail */}
       <SidebarRail />
     </Sidebar>
   )

@@ -58,22 +58,18 @@ export function AdminCategoriesPage() {
   const [keyword, setKeyword] = useState('')
   const [selectedPrivacy, setSelectedPrivacy] = useState<'all' | 'public' | 'private'>('all')
 
-  // Pagination（针对一级分类分页）
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
 
-  // Expanded root category IDs
   const [expandedIds, setExpandedIds] = useState<Set<number>>(new Set())
 
   // Sort: 仅允许通过“排序”字段查询排序
   const [sortAsc, setSortAsc] = useState(true)
 
-  // Category Dialog state
   const [formOpen, setFormOpen] = useState(false)
   const [editingCategory, setEditingCategory] = useState<FlatCategory | null>(null)
   const [defaultParentId, setDefaultParentId] = useState<number | undefined>(undefined)
 
-  // Delete modal
   const [deleteItem, setDeleteItem] = useState<FlatCategory | null>(null)
   const [deleteMode, setDeleteMode] = useState<'delete' | 'move'>('delete')
   const [targetCatId, setTargetCatId] = useState<number | undefined>(undefined)
@@ -119,14 +115,12 @@ export function AdminCategoriesPage() {
     return { flatCategories: list, rootGroups: roots }
   }, [groups])
 
-  // All root categories that have child categories
   const rootsWithChildren = useMemo(() => {
     return groups.filter((g) => g.categories && g.categories.length > 0).map((g) => g.id)
   }, [groups])
 
   const isAllExpanded = rootsWithChildren.length > 0 && rootsWithChildren.every((id) => expandedIds.has(id))
 
-  // Toggle single category expansion
   const toggleExpand = (id: number) => {
     setExpandedIds((prev) => {
       const next = new Set(prev)
@@ -139,7 +133,6 @@ export function AdminCategoriesPage() {
     })
   }
 
-  // Toggle expand/collapse all
   const toggleExpandAll = () => {
     if (isAllExpanded) {
       setExpandedIds(new Set())
@@ -148,7 +141,6 @@ export function AdminCategoriesPage() {
     }
   }
 
-  // Auto expand parent when searching keyword matches children
   useEffect(() => {
     if (keyword.trim()) {
       const q = keyword.toLowerCase()
@@ -167,13 +159,11 @@ export function AdminCategoriesPage() {
     }
   }, [keyword, groups])
 
-  // Check if an editing root category currently has child categories
   const editingHasChildren = useMemo(() => {
     if (!editingCategory || !editingCategory.isRoot) return false
     return flatCategories.some((c) => c.parentId === editingCategory.id)
   }, [editingCategory, flatCategories])
 
-  // Filter and sort root groups and their children
   const displayGroups = useMemo(() => {
     const q = keyword.trim().toLowerCase()
 
@@ -202,7 +192,6 @@ export function AdminCategoriesPage() {
         const hasContent = rootMatch || matchedChildren.length > 0
         if (!hasContent) return null
 
-        // 子分类同样按 sort 排序
         const sortedChildren = [...matchedChildren].sort((a, b) => {
           const diff = a.sort - b.sort
           return diff !== 0 ? (sortAsc ? diff : -diff) : (sortAsc ? a.id - b.id : b.id - a.id)
@@ -215,14 +204,12 @@ export function AdminCategoriesPage() {
       })
       .filter((g): g is NonNullable<typeof g> => g !== null)
 
-    // 一级分类仅按 sort 排序
     return filtered.sort((a, b) => {
       const diff = a.sort - b.sort
       return diff !== 0 ? (sortAsc ? diff : -diff) : (sortAsc ? a.id - b.id : b.id - a.id)
     })
   }, [groups, keyword, selectedPrivacy, sortAsc])
 
-  // 一级分类分页切片
   const paginatedGroups = useMemo(() => {
     const start = (page - 1) * pageSize
     return displayGroups.slice(start, start + pageSize)
@@ -270,7 +257,6 @@ export function AdminCategoriesPage() {
 
   return (
     <div className='space-y-4'>
-      {/* Page Header */}
       <div className='flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between'>
         <div>
           <h1 className='text-xl font-bold tracking-tight'>分类管理</h1>
@@ -298,7 +284,6 @@ export function AdminCategoriesPage() {
         </div>
       </div>
 
-      {/* Filter Toolbar */}
       <div className='flex flex-col sm:flex-row sm:items-center justify-between gap-2.5'>
         <div className='flex flex-1 flex-wrap items-center gap-2'>
           <div className='relative w-full sm:w-64'>
@@ -341,7 +326,6 @@ export function AdminCategoriesPage() {
         </div>
       </div>
 
-      {/* Tree Table */}
       <div className='overflow-hidden rounded-md border bg-card shadow-xs'>
         <Table>
           <TableHeader>
@@ -400,7 +384,6 @@ export function AdminCategoriesPage() {
 
                 return (
                   <Fragment key={g.id}>
-                    {/* Root Category Row */}
                     <TableRow className='font-medium bg-background hover:bg-muted/40 transition-colors'>
                       <TableCell className='w-8 text-center px-1'>
                         {hasChildren ? (
@@ -468,7 +451,6 @@ export function AdminCategoriesPage() {
                         )}
                       </TableCell>
 
-                      {/* Root Row Actions */}
                       <TableCell className='text-right'>
                         <div className='inline-flex items-center justify-end gap-1'>
                           <Button
@@ -507,7 +489,6 @@ export function AdminCategoriesPage() {
                       </TableCell>
                     </TableRow>
 
-                    {/* Child Categories (Visible when expanded) */}
                     {hasChildren &&
                       isExpanded &&
                       g.categories.map((c) => {
@@ -575,7 +556,6 @@ export function AdminCategoriesPage() {
                               )}
                             </TableCell>
 
-                            {/* Child Row Actions */}
                             <TableCell className='text-right'>
                               <div className='inline-flex items-center justify-end gap-1'>
                                 <div className='w-[60px]' />
@@ -614,7 +594,6 @@ export function AdminCategoriesPage() {
         </Table>
       </div>
 
-      {/* Pagination (按一级分类分页) */}
       {displayGroups.length > 0 && (
         <TablePagination
           page={page}
@@ -626,7 +605,6 @@ export function AdminCategoriesPage() {
         />
       )}
 
-      {/* Shared Category Dialog */}
       <CategoryDialog
         open={formOpen}
         onOpenChange={setFormOpen}
@@ -642,7 +620,6 @@ export function AdminCategoriesPage() {
         }}
       />
 
-      {/* Delete Dialog */}
       <Dialog open={!!deleteItem} onOpenChange={(open) => !open && setDeleteItem(null)}>
         <DialogContent className='sm:max-w-md'>
           <DialogHeader>

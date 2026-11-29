@@ -100,12 +100,10 @@ export function LinkCard({
       >
         <StatusDot status={link.status} />
 
-        {/* 网站图标容器 (纯圆满幅展示，无外圈白边) */}
         <div className='flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full'>
           <SiteIcon name={link.title} url={link.url} iconUrl={link.iconUrl} size={40} />
         </div>
 
-        {/* 文本区域：两行展示（标题 + 描述） */}
         <div className='min-w-0 flex-1 pr-1'>
           <div className='flex items-center gap-1.5'>
             <span className='truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100'>
@@ -123,7 +121,6 @@ export function LinkCard({
         </div>
       </a>
 
-      {/* 原生轻量右键浮动菜单 */}
       {menuPos && (
         <div
           ref={menuRef}

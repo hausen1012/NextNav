@@ -79,7 +79,6 @@ export function AdminSystemMaintenancePage() {
       {notice && <Notice kind='success'>{notice}</Notice>}
       {error && <Notice kind='error'>{error}</Notice>}
 
-      {/* Backup and Migration */}
       <Card className='shadow-xs'>
         <CardHeader>
           <CardTitle className='flex items-center gap-2'>
@@ -91,7 +90,6 @@ export function AdminSystemMaintenancePage() {
           </CardDescription>
         </CardHeader>
         <CardContent className='space-y-6'>
-          {/* Export */}
           <div className='flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b'>
             <div>
               <p className='text-sm font-medium'>数据导出</p>
@@ -111,7 +109,6 @@ export function AdminSystemMaintenancePage() {
             </Button>
           </div>
 
-          {/* Import */}
           <form onSubmit={handleImport} className='space-y-3'>
             <div>
               <p className='text-sm font-medium'>数据导入</p>
@@ -155,7 +152,6 @@ export function AdminSystemMaintenancePage() {
         </CardContent>
       </Card>
 
-      {/* Cache & Maintenance */}
       <Card className='shadow-xs'>
         <CardHeader>
           <CardTitle className='flex items-center gap-2'>

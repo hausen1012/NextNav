@@ -24,11 +24,9 @@ export function AdminOverviewPage() {
   const isLoading = categoriesLoading || linksLoading
   const invalidate = useInvalidateNavigationData()
 
-  // Quick dialog states
   const [addLinkOpen, setAddLinkOpen] = useState(false)
   const [addCatOpen, setAddCatOpen] = useState(false)
 
-  // Flatten links and categories
   const allCategories: { id: number; name: string; isGroup: boolean }[] = []
   const allLinks: (LinkDTO & { categoryName?: string })[] = []
 
@@ -48,7 +46,6 @@ export function AdminOverviewPage() {
 
   return (
     <div className='space-y-6'>
-      {/* Page Header */}
       <div className='flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between'>
         <div>
           <h1 className='text-2xl font-bold tracking-tight'>概览看板</h1>
@@ -77,7 +74,6 @@ export function AdminOverviewPage() {
         </div>
       </div>
 
-      {/* Metric Cards */}
       <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>
         <Card className='shadow-xs'>
           <CardHeader className='flex flex-row items-center justify-between pb-2'>
@@ -145,7 +141,6 @@ export function AdminOverviewPage() {
         </Card>
       </div>
 
-      {/* Recent Links Table */}
       <Card className='gap-3 py-4 shadow-xs'>
         <CardHeader className='flex flex-row items-center justify-between pb-2'>
           <div>
@@ -204,7 +199,6 @@ export function AdminOverviewPage() {
         </CardContent>
       </Card>
 
-      {/* Shared Modals */}
       <LinkDialog
         open={addLinkOpen}
         onOpenChange={setAddLinkOpen}

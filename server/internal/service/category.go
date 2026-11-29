@@ -165,7 +165,6 @@ func (s *Service) DeleteCategory(id int64, mode string, targetID int64) error {
 			}
 		}
 	case "delete":
-		// Cascades
 	default:
 		if linkCount > 0 {
 			return errors.New("unknown link handling mode")

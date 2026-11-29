@@ -104,7 +104,6 @@ export function FaviconPresetPicker({ id, value, onChange }: FaviconPresetPicker
 
   return (
     <div className='space-y-3'>
-      {/* 地址输入 + 实时预览 */}
       <div className='flex items-center gap-2'>
         <div className='relative flex-1'>
           <Input
@@ -172,7 +171,6 @@ export function FaviconPresetPicker({ id, value, onChange }: FaviconPresetPicker
         </Tooltip>
       </div>
 
-      {/* 预设快选条 */}
       <div className='flex flex-wrap items-center gap-1.5'>
         {allPresets.map((preset) => {
           const active = trimmedValue === preset.url

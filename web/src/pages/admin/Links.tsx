@@ -53,32 +53,25 @@ export function AdminLinksPage() {
   const { data: categoryData } = useAdminCategories()
   const invalidate = useInvalidateNavigationData()
 
-  // Filter & Search states
   const [keyword, setKeyword] = useState('')
   const [selectedCatId, setSelectedCatId] = useState<number | 'all'>('all')
   const [selectedStatus, setSelectedStatus] = useState<string>('all')
 
-  // Pagination states
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
 
-  // Sort states
   const [sortField, setSortField] = useState<'title' | 'category' | 'sort' | 'status'>('title')
   const [sortAsc, setSortAsc] = useState(true)
 
-  // Copy feedback
   const [copiedId, setCopiedId] = useState<number | null>(null)
 
-  // Modal states
   const [modalOpen, setModalOpen] = useState(false)
   const [editingLink, setEditingLink] = useState<LinkWithMeta | null>(null)
 
-  // Delete modal
   const [deleteItem, setDeleteItem] = useState<LinkWithMeta | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
 
-  // Batch states
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set())
   const [batchMoveOpen, setBatchMoveOpen] = useState(false)
   const [batchMoveCatId, setBatchMoveCatId] = useState<number>(0)
@@ -86,7 +79,6 @@ export function AdminLinksPage() {
   const [isBatchOperating, setIsBatchOperating] = useState(false)
   const [batchError, setBatchError] = useState<string | null>(null)
 
-  // Health check states
   const { data: checkStatus, refetch: refetchCheckStatus } = useCheckStatus()
   const [isStartingCheck, setIsStartingCheck] = useState(false)
   const wasRunningRef = useRef(false)
@@ -104,13 +96,11 @@ export function AdminLinksPage() {
       await api.checkAll()
       await refetchCheckStatus()
     } catch {
-      // 容错
     } finally {
       setIsStartingCheck(false)
     }
   }
 
-  // Flatten links and category options
   const { flatCategories, flatLinks } = useMemo(() => {
     const categories: { id: number; name: string }[] = []
     for (const group of categoryData?.groups || []) {
@@ -126,7 +116,6 @@ export function AdminLinksPage() {
     return { flatCategories: categories, flatLinks: links }
   }, [categoryData, linkData])
 
-  // Filter & Sort
   const filteredLinks = useMemo(() => {
     let list = flatLinks.filter((link) => {
       if (keyword.trim()) {
@@ -164,7 +153,6 @@ export function AdminLinksPage() {
     return list
   }, [flatLinks, keyword, selectedCatId, selectedStatus, sortField, sortAsc])
 
-  // Paginated slice
   const paginatedLinks = useMemo(() => {
     const start = (page - 1) * pageSize
     return filteredLinks.slice(start, start + pageSize)
@@ -262,7 +250,6 @@ export function AdminLinksPage() {
 
   return (
     <div className='space-y-4'>
-      {/* Page Header */}
       <div className='flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between'>
         <div>
           <h1 className='text-xl font-bold tracking-tight'>链接管理</h1>
@@ -296,7 +283,6 @@ export function AdminLinksPage() {
         </div>
       </div>
 
-      {/* Toolbar */}
       <div className='flex flex-col sm:flex-row sm:items-center justify-between gap-2.5'>
         <div className='flex flex-1 flex-wrap items-center gap-2'>
           <div className='relative w-full sm:w-64'>
@@ -358,7 +344,6 @@ export function AdminLinksPage() {
         </div>
       </div>
 
-      {/* Main Table */}
       <div className='overflow-hidden rounded-md border bg-card shadow-xs'>
         <Table>
             <TableHeader>
@@ -565,7 +550,6 @@ export function AdminLinksPage() {
           </Table>
         </div>
 
-        {/* Clean Shadcn Pagination */}
         {filteredLinks.length > 0 && (
           <TablePagination
             page={page}
@@ -577,7 +561,6 @@ export function AdminLinksPage() {
           />
         )}
 
-      {/* Floating Batch Action Bar (参考 Shadcn Admin) */}
       <DataTableFloatingBar
         selectedCount={selectedIds.size}
         onClearSelection={() => setSelectedIds(new Set())}
@@ -609,7 +592,6 @@ export function AdminLinksPage() {
         </Button>
       </DataTableFloatingBar>
 
-      {/* Create / Edit Dialog */}
       <LinkDialog
         open={modalOpen}
         onOpenChange={setModalOpen}
@@ -618,7 +600,6 @@ export function AdminLinksPage() {
         onSuccess={invalidate}
       />
 
-      {/* Delete Confirmation Dialog */}
       <Dialog open={!!deleteItem} onOpenChange={(open) => !open && setDeleteItem(null)}>
         <DialogContent className='sm:max-w-md'>
           <DialogHeader>
@@ -642,7 +623,6 @@ export function AdminLinksPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Batch Move Dialog */}
       <Dialog open={batchMoveOpen} onOpenChange={setBatchMoveOpen}>
         <DialogContent className='sm:max-w-md'>
           <DialogHeader>
@@ -676,7 +656,6 @@ export function AdminLinksPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Batch Delete Dialog */}
       <Dialog open={batchDeleteOpen} onOpenChange={setBatchDeleteOpen}>
         <DialogContent className='sm:max-w-md'>
           <DialogHeader>

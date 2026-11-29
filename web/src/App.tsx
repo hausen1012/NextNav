@@ -2,7 +2,6 @@ import { Link, Outlet, createBrowserRouter, RouterProvider, useRouteError, Navig
 import { HomePage } from './pages/Home'
 import { LoginPage } from './pages/Login'
 
-// Admin Layout & Pages (shadcn-admin architecture)
 import { AdminLayout } from './components/admin/AdminLayout'
 import { SettingsLayout } from './components/admin/SettingsLayout'
 import { AdminOverviewPage } from './pages/admin/Overview'
@@ -58,18 +57,15 @@ function ErrorBoundary() {
 }
 
 const router = createBrowserRouter([
-  // Public front-end layout
   {
     element: <Layout />,
     errorElement: <ErrorBoundary />,
     children: [
       { index: true, element: <HomePage /> },
-      // Redirect legacy /settings to /admin/settings
       { path: 'settings', element: <Navigate to='/admin/settings' replace /> },
       { path: '*', element: <NotFound /> },
     ],
   },
-  // Auth layout (Login / Sign-in)
   {
     element: <AuthLayout />,
     errorElement: <ErrorBoundary />,
@@ -78,7 +74,6 @@ const router = createBrowserRouter([
       { path: 'sign-in', element: <LoginPage /> },
     ],
   },
-  // shadcn-admin Management Portal
   {
     path: 'admin',
     element: <AdminLayout />,

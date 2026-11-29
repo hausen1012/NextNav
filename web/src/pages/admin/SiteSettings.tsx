@@ -123,7 +123,6 @@ export function AdminSiteSettingsPage() {
         {notice && <Notice kind='success'>{notice}</Notice>}
         {error && <Notice kind='error'>{error}</Notice>}
 
-        {/* 1. 站点信息 */}
         <Card className='shadow-xs'>
           <CardHeader>
             <CardTitle>站点信息</CardTitle>
@@ -212,7 +211,6 @@ export function AdminSiteSettingsPage() {
           </CardContent>
         </Card>
 
-        {/* 2. 图标服务 */}
         <Card className='shadow-xs'>
           <CardHeader>
             <CardTitle>图标服务</CardTitle>
@@ -227,7 +225,6 @@ export function AdminSiteSettingsPage() {
           </CardContent>
         </Card>
 
-        {/* 3. 显示设置 */}
         <Card className='shadow-xs'>
           <CardHeader>
             <CardTitle>显示设置</CardTitle>
@@ -280,7 +277,6 @@ export function AdminSiteSettingsPage() {
           </CardContent>
         </Card>
 
-        {/* 4. 访问偏好 */}
         <Card className='shadow-xs'>
           <CardHeader>
             <CardTitle>访问偏好</CardTitle>
