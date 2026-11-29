@@ -1,0 +1,17 @@
+# 构建上下文只保留 Dockerfile 需要的源码与依赖清单
+.git
+.github
+data
+bin
+docs-site
+.env
+.env.*
+*.db
+*.db-*
+.cookie_key
+
+# 前端依赖与产物在镜像内重新安装、构建
+web/node_modules
+web/dist
+web/dev-dist
+server/cmd/nextnav/web
