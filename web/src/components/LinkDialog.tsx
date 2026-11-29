@@ -138,7 +138,7 @@ export function LinkDialog({
     try {
       const u = new URL(trimmed.startsWith('http://') || trimmed.startsWith('https://') ? trimmed : `https://${trimmed}`)
       if (u.hostname) {
-        setIconLink(`/api/favicon/${u.hostname}.png`)
+        setIconLink(`/api/favicon/${u.hostname}`)
       }
     } catch {
       // 忽略无法解析的 URL

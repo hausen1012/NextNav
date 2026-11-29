@@ -6,7 +6,7 @@ export interface FaviconPreset {
 }
 
 export const BUILTIN_FAVICON_PRESETS: readonly FaviconPreset[] = [
-  { name: '内置服务', url: '/api/favicon/{domain}.png' },
+  { name: '内置服务', url: '/api/favicon/{domain}' },
   { name: 'Favicon.im', url: 'https://a.favicon.im/{domain}' },
   { name: 'Google', url: 'https://www.google.com/s2/favicons?domain={domain}&sz=64' },
   { name: 'DuckDuckGo', url: 'https://icons.duckduckgo.com/ip3/{domain}.ico' },
