@@ -47,9 +47,9 @@ export function AdminAccountSettingsPage() {
       const res = await api.updateSecuritySettings({ sessionTtlHours: hours })
       qc.setQueryData(['security-settings'], res)
       setSessionTtlHours(String(res.security.sessionTtlHours))
-      notifySuccess('会话有效期已更新，新登录后生效')
+      notifySuccess('保存成功')
     } catch (err) {
-      notifyError(err, '保存会话设置失败')
+      notifyError(err, '保存失败')
     } finally {
       setSessionSaving(false)
     }
@@ -74,12 +74,12 @@ export function AdminAccountSettingsPage() {
       qc.setQueryData(['me'], (current: typeof me) => current
         ? { ...current, username: res.username, expiresAt: res.expiresAt ?? current.expiresAt }
         : current)
-      notifySuccess('账户与密码已成功更新')
+      notifySuccess('保存成功')
       setCurrentPassword('')
       setNewPassword('')
       setConfirmPassword('')
     } catch (err) {
-      notifyError(err, '更新账户失败，请检查当前密码是否正确')
+      notifyError(err, '保存失败')
     } finally {
       setSaving(false)
     }

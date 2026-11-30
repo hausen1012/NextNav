@@ -61,7 +61,7 @@ export function AdminFetchSettingsPage() {
     try {
       const res = await api.updateFetchSettings(settings)
       qc.setQueryData(['fetch-settings'], res)
-      notifySuccess('网络请求设置已成功保存')
+      notifySuccess('保存成功')
     } catch (err) {
       notifyError(err, '保存失败')
     } finally {

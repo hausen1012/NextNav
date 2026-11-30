@@ -343,8 +343,7 @@ export function AdminIconsPage() {
           <DialogHeader>
             <DialogTitle className='text-destructive'>删除图标文件</DialogTitle>
             <DialogDescription>
-              确认删除 <span className='break-all font-mono text-xs text-foreground'>{deleting?.path}</span>？
-              释放 {formatBytes(deleting?.size ?? 0)}，此操作不可撤销。
+              确认删除该图标文件？释放 {formatBytes(deleting?.size ?? 0)}，此操作不可撤销。
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className='pt-2'>

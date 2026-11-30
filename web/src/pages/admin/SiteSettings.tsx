@@ -101,7 +101,7 @@ export function AdminSiteSettingsPage() {
       })
       qc.setQueryData(['settings'], res)
       void refreshHome()
-      notifySuccess('站点设置已成功保存')
+      notifySuccess('保存成功')
     } catch (err) {
       notifyError(err, '保存失败')
     } finally {
