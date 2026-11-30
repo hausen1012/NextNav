@@ -88,15 +88,15 @@ type FetchPolicy struct {
 
 func defaultFetchPolicy() FetchPolicy {
 	return FetchPolicy{
-		ClientTimeout:           4 * time.Second,
-		DialTimeout:             5 * time.Second,
+		ClientTimeout:           30 * time.Second,
+		DialTimeout:             30 * time.Second,
 		KeepAlive:               30 * time.Second,
-		TLSHandshakeTimeout:     5 * time.Second,
-		ResponseHeaderTimeout:   5 * time.Second,
+		TLSHandshakeTimeout:     30 * time.Second,
+		ResponseHeaderTimeout:   30 * time.Second,
 		MaxRedirects:            5,
-		MetaTimeout:             3 * time.Second,
-		FaviconTimeout:          8 * time.Second,
-		HealthTimeout:           10 * time.Second,
+		MetaTimeout:             30 * time.Second,
+		FaviconTimeout:          30 * time.Second,
+		HealthTimeout:           30 * time.Second,
 		HealthMaxRedirects:      5,
 		HealthConcurrency:       5,
 		HealthDrainBytes:        defaultHealthDrainBytes,

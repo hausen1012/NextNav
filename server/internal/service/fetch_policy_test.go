@@ -11,14 +11,14 @@ import (
 func TestDefaultFetchPolicy(t *testing.T) {
 	p := defaultFetchPolicy()
 
-	if p.ClientTimeout != 4*time.Second || p.MetaTimeout != 3*time.Second || p.FaviconTimeout != 8*time.Second {
+	if p.ClientTimeout != 30*time.Second || p.MetaTimeout != 30*time.Second || p.FaviconTimeout != 30*time.Second {
 		t.Fatalf("unexpected request timeouts: %+v", p)
 	}
-	if p.DialTimeout != 5*time.Second || p.KeepAlive != 30*time.Second || p.TLSHandshakeTimeout != 5*time.Second ||
-		p.ResponseHeaderTimeout != 5*time.Second {
+	if p.DialTimeout != 30*time.Second || p.KeepAlive != 30*time.Second || p.TLSHandshakeTimeout != 30*time.Second ||
+		p.ResponseHeaderTimeout != 30*time.Second {
 		t.Fatalf("unexpected transport timeouts: %+v", p)
 	}
-	if p.HealthTimeout != 10*time.Second || p.HealthMaxRedirects != 5 || p.HealthConcurrency != 5 ||
+	if p.HealthTimeout != 30*time.Second || p.HealthMaxRedirects != 5 || p.HealthConcurrency != 5 ||
 		p.HealthDrainBytes != defaultHealthDrainBytes {
 		t.Fatalf("unexpected health policy: %+v", p)
 	}
