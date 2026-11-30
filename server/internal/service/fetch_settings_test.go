@@ -16,7 +16,7 @@ func TestFetchSettingsOverrideAndPersist(t *testing.T) {
 	defer st.Close()
 
 	svc := New(st)
-	wantEmpty := FetchSettingsDTO{CheckInterval: defaultCheckInterval}
+	wantEmpty := FetchSettingsDTO{CheckInterval: defaultCheckInterval, HealthAllowPrivate: true}
 	if got := svc.GetFetchSettings(); got != wantEmpty {
 		t.Fatalf("expected unconfigured overrides to be empty, got %+v", got)
 	}
@@ -76,12 +76,56 @@ func TestFetchSettingsResetToDefault(t *testing.T) {
 	if err != nil {
 		t.Fatalf("reset overrides: %v", err)
 	}
-	wantEmpty := FetchSettingsDTO{CheckInterval: defaultCheckInterval}
+	wantEmpty := FetchSettingsDTO{CheckInterval: defaultCheckInterval, HealthAllowPrivate: true}
 	if reset != wantEmpty {
 		t.Fatalf("expected empty overrides after reset, got %+v", reset)
 	}
 	if policy, _ := svc.fetchRuntime(); policy.HTMLUserAgent != defaultRequestUserAgent || policy.MetaTimeout != 15*time.Second {
 		t.Fatalf("expected runtime policy restored to defaults, got %+v", policy)
+	}
+}
+
+func TestFetchSettingsHealthAllowPrivate(t *testing.T) {
+	st, err := store.Open(t.TempDir())
+	if err != nil {
+		t.Fatalf("open store: %v", err)
+	}
+	defer st.Close()
+
+	svc := New(st)
+	if !svc.GetFetchSettings().HealthAllowPrivate {
+		t.Fatal("private address checks should be enabled by default")
+	}
+	if policy, _ := svc.fetchRuntime(); !policy.HealthAllowPrivate {
+		t.Fatal("runtime policy should allow private addresses by default")
+	}
+
+	deny := false
+	if _, err := svc.UpdateFetchSettings(UpdateFetchSettingsInput{HealthAllowPrivate: &deny}); err != nil {
+		t.Fatalf("disable private address checks: %v", err)
+	}
+	if svc.GetFetchSettings().HealthAllowPrivate {
+		t.Fatal("expected setting to be disabled")
+	}
+	if policy, _ := svc.fetchRuntime(); policy.HealthAllowPrivate {
+		t.Fatal("runtime policy should block private addresses")
+	}
+	if New(st).GetFetchSettings().HealthAllowPrivate {
+		t.Fatal("disabled setting should survive restart")
+	}
+
+	allow := true
+	if _, err := svc.UpdateFetchSettings(UpdateFetchSettingsInput{HealthAllowPrivate: &allow}); err != nil {
+		t.Fatalf("enable private address checks: %v", err)
+	}
+	if !svc.GetFetchSettings().HealthAllowPrivate {
+		t.Fatal("expected setting to be enabled again")
+	}
+	if policy, _ := svc.fetchRuntime(); !policy.HealthAllowPrivate {
+		t.Fatal("runtime policy should allow private addresses again")
+	}
+	if got := st.GetSetting(settingFetchHealthPrivate, ""); got != "" {
+		t.Fatalf("default value should clear the stored override, got %q", got)
 	}
 }
 

@@ -97,6 +97,7 @@ func defaultFetchPolicy() FetchPolicy {
 		HealthTimeout:           60 * time.Second,
 		HealthMaxRedirects:      5,
 		HealthConcurrency:       5,
+		HealthAllowPrivate:      true,
 		HealthDrainBytes:        defaultHealthDrainBytes,
 		HTMLMaxBytes:            defaultHTMLMaxBytes,
 		IconMaxBytes:            defaultIconMaxBytes,

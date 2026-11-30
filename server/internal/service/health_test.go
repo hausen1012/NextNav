@@ -173,9 +173,6 @@ func TestPerformCheck(t *testing.T) {
 	}
 	defer st.Close()
 	svc := New(st)
-	svc.fetchMu.Lock()
-	svc.fetchPolicy.HealthAllowPrivate = true
-	svc.fetchMu.Unlock()
 
 	// Test HTTP 200 OK and Headers verification
 	var receivedHeaders http.Header
@@ -261,9 +258,6 @@ func TestListChecks(t *testing.T) {
 	defer st.Close()
 
 	svc := New(st)
-	svc.fetchMu.Lock()
-	svc.fetchPolicy.HealthAllowPrivate = true
-	svc.fetchMu.Unlock()
 
 	// Create test category and link
 	catID, err := st.CreateCategory(&store.Category{Name: "Test Category", Sort: 10})
@@ -406,13 +400,17 @@ func TestCheckClientUsesConfiguredProxy(t *testing.T) {
 	}
 }
 
-func TestPerformCheckBlocksPrivateTarget(t *testing.T) {
+func TestPerformCheckBlocksPrivateTargetWhenDisabled(t *testing.T) {
 	st, err := store.Open(t.TempDir())
 	if err != nil {
 		t.Fatalf("open store: %v", err)
 	}
 	defer st.Close()
 	svc := New(st)
+	deny := false
+	if _, err := svc.UpdateFetchSettings(UpdateFetchSettingsInput{HealthAllowPrivate: &deny}); err != nil {
+		t.Fatalf("disable private address checks: %v", err)
+	}
 
 	var hits atomic.Int32
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

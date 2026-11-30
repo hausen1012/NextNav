@@ -20,6 +20,7 @@ const (
 	settingFetchHTMLMaxBytes     = "fetch.html_max_bytes"
 	settingFetchIconMaxBytes     = "fetch.icon_max_bytes"
 	settingFetchHealthWorkers    = "fetch.health_concurrency"
+	settingFetchHealthPrivate    = "fetch.health_allow_private"
 	settingFaviconAllowedDomains = "favicon.allowed_domains"
 	// 代理地址可能含账号密码，使用 secret. 前缀避免随备份导出。
 	settingProxyURL = "secret.proxy_url"
@@ -47,12 +48,13 @@ type FetchSettingsDTO struct {
 	HTMLMaxBytes          int    `json:"htmlMaxBytes"`
 	IconMaxBytes          int    `json:"iconMaxBytes"`
 	HealthConcurrency     int    `json:"healthConcurrency"`
+	HealthAllowPrivate    bool   `json:"healthAllowPrivate"`
 	CheckInterval         string `json:"checkInterval"`
 	FaviconAllowedDomains string `json:"faviconAllowedDomains"`
 	ProxyURL              string `json:"proxyUrl"`
 }
 
-// UpdateFetchSettingsInput 的 nil 字段表示不修改；空字符串或 0 表示恢复代码默认值。
+// UpdateFetchSettingsInput 的 nil 字段表示不修改；空字符串、0 或与默认值相同的布尔值表示恢复代码默认值。
 type UpdateFetchSettingsInput struct {
 	HTMLUserAgent         *string `json:"htmlUserAgent"`
 	IconUserAgent         *string `json:"iconUserAgent"`
@@ -64,12 +66,14 @@ type UpdateFetchSettingsInput struct {
 	HTMLMaxBytes          *int    `json:"htmlMaxBytes"`
 	IconMaxBytes          *int    `json:"iconMaxBytes"`
 	HealthConcurrency     *int    `json:"healthConcurrency"`
+	HealthAllowPrivate    *bool   `json:"healthAllowPrivate"`
 	CheckInterval         *string `json:"checkInterval"`
 	FaviconAllowedDomains *string `json:"faviconAllowedDomains"`
 	ProxyURL              *string `json:"proxyUrl"`
 }
 
-// fetchSettingsFromStore 仅返回已持久化的覆盖配置；未配置字段保持零值，运行时由 fetchPolicyFromSettings 回退代码默认值。
+// fetchSettingsFromStore 返回已持久化的覆盖配置；未配置字段保持零值，运行时由 fetchPolicyFromSettings 回退代码默认值。
+// 布尔开关直接返回生效值，便于管理端展示当前状态。
 func (s *Service) fetchSettingsFromStore() FetchSettingsDTO {
 	return FetchSettingsDTO{
 		HTMLUserAgent:         s.store.GetSetting(settingFetchHTMLUserAgent, ""),
@@ -82,6 +86,7 @@ func (s *Service) fetchSettingsFromStore() FetchSettingsDTO {
 		HTMLMaxBytes:          s.settingInt(settingFetchHTMLMaxBytes, 0),
 		IconMaxBytes:          s.settingInt(settingFetchIconMaxBytes, 0),
 		HealthConcurrency:     s.settingInt(settingFetchHealthWorkers, 0),
+		HealthAllowPrivate:    s.settingBool(settingFetchHealthPrivate, true),
 		FaviconAllowedDomains: s.store.GetSetting(settingFaviconAllowedDomains, ""),
 		ProxyURL:              s.store.GetSetting(settingProxyURL, ""),
 	}
@@ -97,6 +102,14 @@ func (s *Service) settingInt(key string, def int) int {
 		return def
 	}
 	return n
+}
+
+func (s *Service) settingBool(key string, def bool) bool {
+	v := strings.TrimSpace(s.store.GetSetting(key, ""))
+	if v == "" {
+		return def
+	}
+	return v == "1" || strings.EqualFold(v, "true")
 }
 
 func fetchPolicyFromSettings(d FetchSettingsDTO) FetchPolicy {
@@ -117,6 +130,7 @@ func fetchPolicyFromSettings(d FetchSettingsDTO) FetchPolicy {
 	p.HTMLMaxBytes = int64(fetchBounded(d.HTMLMaxBytes, minFetchBytes, maxFetchBytes, int(p.HTMLMaxBytes)))
 	p.IconMaxBytes = int64(fetchBounded(d.IconMaxBytes, minFetchBytes, maxFetchBytes, int(p.IconMaxBytes)))
 	p.HealthConcurrency = fetchBounded(d.HealthConcurrency, 1, maxFetchWorkers, p.HealthConcurrency)
+	p.HealthAllowPrivate = d.HealthAllowPrivate
 	if u, err := parseProxyURL(d.ProxyURL); err == nil {
 		p.ProxyURL = u
 	}
@@ -226,6 +240,9 @@ func (s *Service) UpdateFetchSettings(input UpdateFetchSettingsInput) (FetchSett
 	if err := s.writeFetchInt(settingFetchHealthWorkers, input.HealthConcurrency); err != nil {
 		return FetchSettingsDTO{}, err
 	}
+	if err := s.writeFetchBool(settingFetchHealthPrivate, input.HealthAllowPrivate, true); err != nil {
+		return FetchSettingsDTO{}, err
+	}
 	if err := s.writeFetchString(settingFaviconAllowedDomains, input.FaviconAllowedDomains); err != nil {
 		return FetchSettingsDTO{}, err
 	}
@@ -260,6 +277,20 @@ func (s *Service) writeFetchInt(key string, v *int) error {
 		return s.store.DeleteSetting(key)
 	}
 	return s.store.SetSetting(key, strconv.Itoa(*v))
+}
+
+// writeFetchBool 写入布尔配置；与默认值相同时删除配置项。
+func (s *Service) writeFetchBool(key string, v *bool, def bool) error {
+	if v == nil {
+		return nil
+	}
+	if *v == def {
+		return s.store.DeleteSetting(key)
+	}
+	if *v {
+		return s.store.SetSetting(key, "1")
+	}
+	return s.store.SetSetting(key, "0")
 }
 
 func validateFetchSettings(input UpdateFetchSettingsInput) error {

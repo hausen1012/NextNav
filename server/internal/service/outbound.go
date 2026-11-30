@@ -66,7 +66,7 @@ func newSafeHTTPClientWithPolicy(policy FetchPolicy, resolver outboundResolver, 
 }
 
 // newSafeHTTPClientWithOptions 复用统一的出站安全 transport，允许各链路覆盖超时、跳转上限与传输配置。
-// allowPrivate 仅供健康检测在内网部署时显式开启，不影响 favicon / meta 抓取。
+// allowPrivate 由健康检测按管理端配置传入，默认允许内网地址，不影响 favicon / meta 抓取。
 func newSafeHTTPClientWithOptions(policy FetchPolicy, resolver outboundResolver, dial outboundDialFunc,
 	timeout time.Duration, maxRedirects int, allowPrivate bool, configure func(*http.Transport)) *http.Client {
 	transport := &http.Transport{

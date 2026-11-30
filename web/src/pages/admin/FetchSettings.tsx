@@ -290,6 +290,29 @@ export function AdminFetchSettingsPage() {
                 />
               </Field>
             </div>
+
+            <div className='flex items-start gap-2'>
+              <input
+                type='checkbox'
+                id='fetch-health-allow-private'
+                checked={settings?.healthAllowPrivate ?? true}
+                onChange={(e) =>
+                  setSettings((prev) => prev && { ...prev, healthAllowPrivate: e.target.checked })
+                }
+                className='mt-0.5 size-4 rounded border-input text-primary focus:ring-ring'
+              />
+              <div className='space-y-0.5'>
+                <label
+                  htmlFor='fetch-health-allow-private'
+                  className='block cursor-pointer select-none text-sm text-foreground'
+                >
+                  允许检测内网地址
+                </label>
+                <p className='text-xs text-muted-foreground'>
+                  对私有网段链接执行健康检测；仅作用于健康检测，不影响网页抓取与图标回源。
+                </p>
+              </div>
+            </div>
           </CardContent>
         </Card>
 
