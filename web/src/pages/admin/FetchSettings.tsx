@@ -122,7 +122,8 @@ export function AdminFetchSettingsPage() {
                   type='number'
                   min={100}
                   max={120000}
-                  value={settings?.metaTimeoutMs ?? ''}
+                  placeholder='默认 15000'
+                  value={settings?.metaTimeoutMs || ''}
                   onChange={(e) =>
                     setSettings((prev) =>
                       prev && { ...prev, metaTimeoutMs: e.target.value === '' ? 0 : Number(e.target.value) },
@@ -138,6 +139,7 @@ export function AdminFetchSettingsPage() {
                   min={0.1}
                   max={10}
                   step={0.1}
+                  placeholder='默认 2'
                   value={htmlMaxMB}
                   onChange={(e) => {
                     const val = e.target.value
@@ -185,7 +187,8 @@ export function AdminFetchSettingsPage() {
                   type='number'
                   min={100}
                   max={120000}
-                  value={settings?.faviconTimeoutMs ?? ''}
+                  placeholder='默认 30000'
+                  value={settings?.faviconTimeoutMs || ''}
                   onChange={(e) =>
                     setSettings((prev) =>
                       prev && { ...prev, faviconTimeoutMs: e.target.value === '' ? 0 : Number(e.target.value) },
@@ -201,6 +204,7 @@ export function AdminFetchSettingsPage() {
                   min={0.1}
                   max={10}
                   step={0.1}
+                  placeholder='默认 1'
                   value={iconMaxMB}
                   onChange={(e) => {
                     const val = e.target.value
@@ -254,7 +258,8 @@ export function AdminFetchSettingsPage() {
                   type='number'
                   min={100}
                   max={120000}
-                  value={settings?.healthTimeoutMs ?? ''}
+                  placeholder='默认 60000'
+                  value={settings?.healthTimeoutMs || ''}
                   onChange={(e) =>
                     setSettings((prev) =>
                       prev && { ...prev, healthTimeoutMs: e.target.value === '' ? 0 : Number(e.target.value) },
@@ -269,7 +274,8 @@ export function AdminFetchSettingsPage() {
                   type='number'
                   min={1}
                   max={50}
-                  value={settings?.healthConcurrency ?? ''}
+                  placeholder='默认 5'
+                  value={settings?.healthConcurrency || ''}
                   onChange={(e) =>
                     setSettings((prev) =>
                       prev && { ...prev, healthConcurrency: e.target.value === '' ? 0 : Number(e.target.value) },

@@ -7,7 +7,7 @@ import (
 )
 
 const (
-	defaultHTMLMaxBytes     = 512 * 1024
+	defaultHTMLMaxBytes     = 2 * 1024 * 1024
 	defaultIconMaxBytes     = 1024 * 1024
 	defaultHealthDrainBytes = 512
 )
