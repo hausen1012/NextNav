@@ -2,6 +2,7 @@
 import { act, cleanup, render, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SiteIcon } from './SiteIcon'
+import { CategoryIcon } from './CategoryIcon'
 
 const { cachedImages, failedImages } = vi.hoisted(() => ({
   cachedImages: new Set<string>(),
@@ -111,5 +112,42 @@ describe('SiteIcon 加载失败降级', () => {
 
     expect(container.querySelector('img')).toBeNull()
     expect(container.textContent).toBe('G')
+  })
+})
+
+describe('CategoryIcon 图标解析', () => {
+  afterEach(cleanup)
+
+  it('存储的图标名解析为对应图标', () => {
+    const { container } = render(<CategoryIcon icon='folder-tree' />)
+    expect(container.querySelector('svg.lucide-folder-tree')).not.toBeNull()
+  })
+
+  it('旧图标名与无分隔符写法仍然可用', () => {
+    const { container: legacy } = render(<CategoryIcon icon='mobile' />)
+    expect(legacy.querySelector('svg.lucide-smartphone')).not.toBeNull()
+
+    const { container: bare } = render(<CategoryIcon icon='PawPrint' />)
+    expect(bare.querySelector('svg.lucide-paw-print')).not.toBeNull()
+  })
+
+  it('Emoji 原样渲染', () => {
+    const { container } = render(<CategoryIcon icon='🚀' />)
+    expect(container.textContent).toBe('🚀')
+    expect(container.querySelector('svg')).toBeNull()
+  })
+
+  it('ZWJ 组合 Emoji 与键帽 Emoji 同样按 Emoji 渲染', () => {
+    const { container: zwj } = render(<CategoryIcon icon='🧑‍💻' />)
+    expect(zwj.textContent).toBe('🧑‍💻')
+
+    const { container: keycap } = render(<CategoryIcon icon='1️⃣' />)
+    expect(keycap.textContent).toBe('1️⃣')
+    expect(keycap.querySelector('svg')).toBeNull()
+  })
+
+  it('未知图标名降级为默认文件夹', () => {
+    const { container } = render(<CategoryIcon icon='not-exist-icon' />)
+    expect(container.querySelector('svg.lucide-folder')).not.toBeNull()
   })
 })

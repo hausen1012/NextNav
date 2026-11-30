@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { Shapes } from 'lucide-react'
 import { api } from '@/lib/api'
 import { notifyError, notifySuccess } from '@/lib/toast'
 import {
@@ -13,6 +14,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Field } from '@/components/Field'
 import { CategoryIcon } from '@/components/CategoryIcon'
+import { CategoryIconPicker } from '@/components/CategoryIconPicker'
 
 export interface CategoryDialogData {
   id?: number
@@ -25,8 +27,6 @@ export interface CategoryDialogData {
   isPrivate: boolean
   isRoot?: boolean
 }
-
-export const PRESET_EMOJIS = ['📁', '🛠️', '🌐', '💻', '🎨', '🚀', '📚', '🎮', '📦', '⚙️', '⚡', '⭐', '🔍', '📱', '🔐', '📊']
 
 interface CategoryDialogProps {
   open: boolean
@@ -56,6 +56,7 @@ export function CategoryDialog({
   const [description, setDescription] = useState('')
   const [isPrivate, setIsPrivate] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [pickerOpen, setPickerOpen] = useState(false)
 
   useEffect(() => {
     if (open) {
@@ -154,32 +155,26 @@ export function CategoryDialog({
           </div>
 
           <Field label='分类图标（可选）' htmlFor='category-form-icon'>
-            <div className='space-y-2'>
-              <div className='flex items-center gap-2'>
-                <div className='flex size-9 shrink-0 items-center justify-center rounded-md border bg-muted/40'>
-                  <CategoryIcon icon={icon} isRoot={!parentId} className='size-4 text-primary' />
-                </div>
-                <Input
-                  id='category-form-icon'
-                  value={icon}
-                  onChange={(e) => setIcon(e.target.value)}
-                  placeholder='输入 Emoji (如 🚀)、Lucide 图标名或图片 URL'
-                  className='flex-1'
-                />
+            <div className='flex items-center gap-2'>
+              <div className='flex size-9 shrink-0 items-center justify-center rounded-md border bg-muted/40'>
+                <CategoryIcon icon={icon} isRoot={!parentId} className='size-4 text-primary' />
               </div>
-              <div className='flex flex-wrap items-center gap-1 pt-0.5'>
-                <span className='text-[11px] text-muted-foreground mr-1'>快捷推荐:</span>
-                {PRESET_EMOJIS.map((emoji) => (
-                  <button
-                    key={emoji}
-                    type='button'
-                    onClick={() => setIcon(emoji)}
-                    className='px-1.5 py-0.5 text-xs hover:bg-accent rounded transition'
-                  >
-                    {emoji}
-                  </button>
-                ))}
-              </div>
+              <Input
+                id='category-form-icon'
+                value={icon}
+                onChange={(e) => setIcon(e.target.value)}
+                placeholder='图标名、Emoji 或图片地址'
+                className='flex-1'
+              />
+              <Button
+                type='button'
+                variant='outline'
+                onClick={() => setPickerOpen(true)}
+                className='h-9 shrink-0 gap-1.5'
+              >
+                <Shapes className='size-4' />
+                选择图标
+              </Button>
             </div>
           </Field>
 
@@ -237,6 +232,13 @@ export function CategoryDialog({
             </Button>
           </DialogFooter>
         </form>
+
+        <CategoryIconPicker
+          open={pickerOpen}
+          onOpenChange={setPickerOpen}
+          value={icon}
+          onSelect={setIcon}
+        />
       </DialogContent>
     </Dialog>
   )

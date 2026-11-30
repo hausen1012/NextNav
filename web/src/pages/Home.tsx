@@ -12,6 +12,7 @@ import { api, type CategoryDTO, type GroupDTO, type LinkDTO } from '@/lib/api'
 import { notifyError, notifySuccess } from '@/lib/toast'
 import { LinkCard } from '@/components/LinkCard'
 import { CategoryIcon } from '@/components/CategoryIcon'
+import { CategoryIconPicker } from '@/components/CategoryIconPicker'
 import { CategoryContextMenu } from '@/components/CategoryContextMenu'
 import { Logo } from '@/components/Logo'
 import { LoginDialog } from '@/components/login-dialog'
@@ -48,8 +49,6 @@ const SEARCH_ENGINES = [
   { id: 'github', name: 'GitHub', url: 'https://github.com/search?q=' },
   { id: 'local', name: '站内', url: '' },
 ]
-
-const COMMON_ICONS = ['folder', 'globe', 'compass', 'code', 'terminal', 'cpu', 'sparkles', 'wrench', 'music', 'server', 'star', 'tag']
 
 export function HomePage() {
   const { data, isLoading, error } = useHome()
@@ -113,6 +112,7 @@ export function HomePage() {
     isPrivate: false,
   })
   const [categorySubmitting, setCategorySubmitting] = useState(false)
+  const [iconPickerOpen, setIconPickerOpen] = useState(false)
 
   const [deletingCategory, setDeletingCategory] = useState<{ id: number; name: string } | null>(null)
   const [deleteCategoryMode, setDeleteCategoryMode] = useState<'delete' | 'move'>('delete')
@@ -1145,29 +1145,33 @@ export function HomePage() {
 
               <div>
                 <label className='block font-medium text-zinc-700 dark:text-zinc-300 mb-1'>
-                  分类图标 (Emoji / 图标名 / 图片地址)
+                  分类图标
                 </label>
-                <input
-                  type='text'
-                  value={categoryModal.icon}
-                  onChange={(e) => setCategoryModal({ ...categoryModal, icon: e.target.value })}
-                  placeholder='例如：folder, globe, 🚀 或 https://...'
-                  className='w-full rounded-xl border border-zinc-200 bg-zinc-50/50 px-3 py-2 text-sm text-zinc-800 outline-hidden focus:border-zinc-500 focus:bg-white dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:focus:border-zinc-400'
-                />
-                <div className='flex flex-wrap items-center gap-1.5 mt-2'>
-                  <span className='text-[11px] text-zinc-400'>快捷点选:</span>
-                  {COMMON_ICONS.map((ic) => (
-                    <button
-                      key={ic}
-                      type='button'
-                      onClick={() => setCategoryModal({ ...categoryModal, icon: ic })}
-                      className='inline-flex items-center gap-1 rounded-md border border-zinc-200 bg-white px-1.5 py-0.5 text-[11px] text-zinc-600 hover:border-zinc-400 hover:text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300'
-                    >
-                      <CategoryIcon icon={ic} size={12} />
-                      <span>{ic}</span>
-                    </button>
-                  ))}
+                <div className='flex items-center gap-2'>
+                  <div className='flex size-9 shrink-0 items-center justify-center rounded-xl border border-zinc-200 bg-zinc-50/50 dark:border-zinc-700 dark:bg-zinc-800'>
+                    <CategoryIcon icon={categoryModal.icon} size={16} />
+                  </div>
+                  <input
+                    type='text'
+                    value={categoryModal.icon}
+                    onChange={(e) => setCategoryModal({ ...categoryModal, icon: e.target.value })}
+                    placeholder='图标名、Emoji 或图片地址'
+                    className='w-full flex-1 rounded-xl border border-zinc-200 bg-zinc-50/50 px-3 py-2 text-sm text-zinc-800 outline-hidden focus:border-zinc-500 focus:bg-white dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:focus:border-zinc-400'
+                  />
+                  <button
+                    type='button'
+                    onClick={() => setIconPickerOpen(true)}
+                    className='shrink-0 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs text-zinc-700 hover:border-zinc-400 hover:text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:text-white'
+                  >
+                    选择图标
+                  </button>
                 </div>
+                <CategoryIconPicker
+                  open={iconPickerOpen}
+                  onOpenChange={setIconPickerOpen}
+                  value={categoryModal.icon}
+                  onSelect={(next) => setCategoryModal((prev) => ({ ...prev, icon: next }))}
+                />
               </div>
 
               <div>
