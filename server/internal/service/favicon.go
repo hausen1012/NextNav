@@ -183,6 +183,7 @@ func (s *Service) fetchFaviconForDomain(ctx context.Context, dom string) (string
 func (s *Service) fetchAndCacheFavicon(ctx context.Context, client *http.Client, policy FetchPolicy, dom, favURL string) (string, bool) {
 	data, err := s.fetchIconData(ctx, client, policy, favURL)
 	if err != nil || len(data) == 0 {
+		slogx.Debug("获取网站图标候选失败", "domain", dom, "url", favURL, "bytes", len(data), "err", err)
 		return "", false
 	}
 	path, err := s.saveFaviconCache(dom, data, favURL)
