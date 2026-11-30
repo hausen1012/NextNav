@@ -964,6 +964,35 @@ func TestBackupExportImport(t *testing.T) {
 	}
 }
 
+// 超过常规 JSON 上限的备份仍能导入，避免大体量站点无法恢复。
+func TestBackupImportAcceptsLargePayload(t *testing.T) {
+	api, h := newTestAPI(t)
+	cookie := setupAdmin(t, api, false)
+
+	description := strings.Repeat("大", 700000)
+	data := store.BackupData{
+		Version:    1,
+		Categories: []store.BackupCategory{{ID: 1, Name: "备份分类"}},
+		Links: []store.BackupLink{{
+			ID:          1,
+			CategoryID:  1,
+			Title:       "大备份",
+			URL:         "https://big.example.com",
+			Description: &description,
+			Sort:        10,
+		}},
+	}
+	rec := do(t, h, "POST", "/api/backup/import", reqOpts{
+		cookie: cookie, origin: "http://example.com", fetchSite: "same-origin", body: data,
+	})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("large import: %d %s", rec.Code, rec.Body)
+	}
+	if res := decode[store.ImportResult](t, rec); res.ImportedLinks != 1 {
+		t.Fatalf("imported links = %d, want 1", res.ImportedLinks)
+	}
+}
+
 func TestHealthCheckAPI(t *testing.T) {
 	api, h := newTestAPI(t)
 	cookie := setupAdmin(t, api, true)
@@ -1181,7 +1210,12 @@ func seedFaviconCache(t *testing.T, api *API, domain string, data []byte) {
 // uploadIcon posts a PNG as the icon of the given link.
 func uploadIcon(t *testing.T, h http.Handler, cookie *http.Cookie, linkID int) *httptest.ResponseRecorder {
 	t.Helper()
-	pngBytes := dummyPNG
+	return uploadIconData(t, h, cookie, linkID, dummyPNG)
+}
+
+// uploadIconData posts arbitrary bytes as the icon of the given link.
+func uploadIconData(t *testing.T, h http.Handler, cookie *http.Cookie, linkID int, pngBytes []byte) *httptest.ResponseRecorder {
+	t.Helper()
 	body := &bytes.Buffer{}
 	writer := multipart.NewWriter(body)
 	part, err := writer.CreateFormFile("file", "icon.png")
@@ -1266,6 +1300,24 @@ func TestUploadLinkIconRejectsBadInput(t *testing.T) {
 	h.ServeHTTP(rec, req)
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("expected 400 for svg, got %d %s", rec.Code, rec.Body)
+	}
+}
+
+func TestUploadLinkIconHonorsConfiguredLimit(t *testing.T) {
+	api, h := newTestAPI(t)
+	cookie := setupAdmin(t, api, true)
+
+	oversized := append(append([]byte{}, dummyPNG...), make([]byte, 1200*1024)...)
+	if rec := uploadIconData(t, h, cookie, 1, oversized); rec.Code != http.StatusBadRequest {
+		t.Fatalf("default limit: got %d %s", rec.Code, rec.Body)
+	}
+
+	limit := 2 * 1024 * 1024
+	if _, err := api.Service.UpdateFetchSettings(service.UpdateFetchSettingsInput{IconMaxBytes: &limit}); err != nil {
+		t.Fatalf("raise icon limit: %v", err)
+	}
+	if rec := uploadIconData(t, h, cookie, 1, oversized); rec.Code != http.StatusOK {
+		t.Fatalf("raised limit: got %d %s", rec.Code, rec.Body)
 	}
 }
 

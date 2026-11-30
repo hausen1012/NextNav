@@ -72,10 +72,18 @@ func FailField(w http.ResponseWriter, status int, code, message, field string) {
 	JSON(w, status, ErrorBody{Error: ErrorDetail{Code: code, Message: message, Field: field}})
 }
 
+// defaultJSONBodyBytes 是常规 JSON 请求体的读取上限。
+const defaultJSONBodyBytes = 1 << 20
+
 // DecodeJSON parses the request body with a size limit and rejects unknown
 // trailing content early so handlers can assume a valid object.
 func DecodeJSON(r *http.Request, dst any) error {
-	r.Body = http.MaxBytesReader(nil, r.Body, 1<<20)
+	return DecodeJSONWithLimit(r, dst, defaultJSONBodyBytes)
+}
+
+// DecodeJSONWithLimit 按指定上限解析请求体，供备份导入等大体积请求使用。
+func DecodeJSONWithLimit(r *http.Request, dst any, limit int64) error {
+	r.Body = http.MaxBytesReader(nil, r.Body, limit)
 	dec := json.NewDecoder(r.Body)
 	dec.DisallowUnknownFields()
 	return dec.Decode(dst)

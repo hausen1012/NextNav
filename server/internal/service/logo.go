@@ -7,7 +7,7 @@ import (
 )
 
 func (s *Service) SaveLogo(data []byte, filename string) (string, error) {
-	if len(data) > 1024*1024 {
+	if int64(len(data)) > s.IconMaxBytes() {
 		return "", ErrImageTooLarge
 	}
 	ext, err := DetectImageType(data, filename)

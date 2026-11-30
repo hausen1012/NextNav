@@ -11,9 +11,10 @@ import (
 )
 
 func (a *API) UploadLogo(w http.ResponseWriter, r *http.Request) {
-	r.Body = http.MaxBytesReader(w, r.Body, 1024*1024+1024)
-	if err := r.ParseMultipartForm(1024 * 1024); err != nil {
-		httpx.Fail(w, http.StatusBadRequest, "file_too_large", "文件大小不能超过 1MB")
+	limit := a.Service.IconMaxBytes()
+	r.Body = http.MaxBytesReader(w, r.Body, limit+1024)
+	if err := r.ParseMultipartForm(limit); err != nil {
+		httpx.Fail(w, http.StatusBadRequest, "file_too_large", uploadLimitMessage(limit))
 		return
 	}
 
@@ -24,9 +25,13 @@ func (a *API) UploadLogo(w http.ResponseWriter, r *http.Request) {
 	}
 	defer file.Close()
 
-	data, err := io.ReadAll(io.LimitReader(file, 1024*1024+1))
-	if len(data) > 1024*1024 {
-		httpx.Fail(w, http.StatusBadRequest, "file_too_large", "文件大小不能超过 1MB")
+	data, err := io.ReadAll(io.LimitReader(file, limit+1))
+	if err != nil {
+		httpx.Fail(w, http.StatusBadRequest, "bad_request", "读取上传文件失败")
+		return
+	}
+	if int64(len(data)) > limit {
+		httpx.Fail(w, http.StatusBadRequest, "file_too_large", uploadLimitMessage(limit))
 		return
 	}
 

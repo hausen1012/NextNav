@@ -45,10 +45,6 @@ export function AdminSiteSettingsPage() {
   async function handleLogoFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     if (!file) return
-    if (file.size > 1024 * 1024) {
-      notifyError('文件大小不能超过 1MB')
-      return
-    }
     setUploadingLogo(true)
     try {
       const res = await api.uploadLogo(file)
@@ -166,7 +162,7 @@ export function AdminSiteSettingsPage() {
                     )}
                   </div>
                   <p className='text-xs text-muted-foreground'>
-                    支持 PNG、JPEG、WebP 格式，文件大小不超过 1MB。
+                    支持 PNG、JPEG、WebP 格式。
                   </p>
                 </div>
               </div>

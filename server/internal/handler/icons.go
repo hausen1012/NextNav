@@ -22,9 +22,10 @@ func (a *API) UploadLinkIcon(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	r.Body = http.MaxBytesReader(w, r.Body, 1024*1024+1024)
-	if err := r.ParseMultipartForm(1024 * 1024); err != nil {
-		httpx.Fail(w, http.StatusBadRequest, "file_too_large", "文件大小不能超过 1MB")
+	limit := a.Service.IconMaxBytes()
+	r.Body = http.MaxBytesReader(w, r.Body, limit+1024)
+	if err := r.ParseMultipartForm(limit); err != nil {
+		httpx.Fail(w, http.StatusBadRequest, "file_too_large", uploadLimitMessage(limit))
 		return
 	}
 	file, header, err := r.FormFile("file")
@@ -34,7 +35,7 @@ func (a *API) UploadLinkIcon(w http.ResponseWriter, r *http.Request) {
 	}
 	defer file.Close()
 
-	data, err := io.ReadAll(io.LimitReader(file, 1024*1024+1))
+	data, err := io.ReadAll(io.LimitReader(file, limit+1))
 	if err != nil {
 		httpx.Fail(w, http.StatusBadRequest, "bad_request", "读取上传文件失败")
 		return
@@ -45,7 +46,7 @@ func (a *API) UploadLinkIcon(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, service.ErrNotFound):
 		httpx.Fail(w, http.StatusNotFound, "not_found", "链接不存在")
 	case errors.Is(err, service.ErrImageTooLarge):
-		httpx.Fail(w, http.StatusBadRequest, "file_too_large", "文件大小不能超过 1MB")
+		httpx.Fail(w, http.StatusBadRequest, "file_too_large", uploadLimitMessage(limit))
 	case errors.Is(err, service.ErrInvalidImageType):
 		httpx.Fail(w, http.StatusBadRequest, "invalid_type", "仅支持 PNG、JPEG、WebP 或 ICO 格式的图片")
 	case err != nil:
@@ -159,6 +160,16 @@ func (a *API) PurgeFaviconCache(w http.ResponseWriter, r *http.Request) {
 	}
 	slogx.Debug("清理 favicon 缓存完成", "removed", removed, "bytes", bytes)
 	httpx.JSON(w, http.StatusOK, map[string]any{"removed": removed, "bytes": bytes})
+}
+
+// uploadLimitMessage 返回带当前上限的文件超限提示。
+func uploadLimitMessage(limit int64) string {
+	return "文件大小不能超过 " + formatMegabytes(limit)
+}
+
+// formatMegabytes 以 MB 为单位输出字节数，整数值不带小数。
+func formatMegabytes(bytes int64) string {
+	return strconv.FormatFloat(float64(bytes)/(1024*1024), 'f', -1, 64) + "MB"
 }
 
 // iconContentType 返回受支持图标扩展名对应的 MIME 类型。

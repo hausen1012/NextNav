@@ -91,6 +91,12 @@ func DetectImageType(data []byte, filename string) (string, error) {
 	return "", ErrInvalidImageType
 }
 
+// IconMaxBytes 返回当前生效的图标大小上限，供上传链路校验请求体。
+func (s *Service) IconMaxBytes() int64 {
+	policy, _ := s.fetchRuntime()
+	return policy.IconMaxBytes
+}
+
 // validateIconContent 校验大小限制并返回规范化扩展名。
 func (s *Service) validateIconContent(data []byte, filename string) (string, error) {
 	policy, _ := s.fetchRuntime()

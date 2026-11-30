@@ -75,10 +75,6 @@ export function LinkDialog({
     const file = e.target.files?.[0]
     e.target.value = ''
     if (!file) return
-    if (file.size > 1024 * 1024) {
-      notifyError('图标文件不能超过 1MB')
-      return
-    }
 
     // 无论新建还是编辑，立即生成本地预览，提供 0 延迟视觉反馈
     if (stagedBlobUrl) {
@@ -337,7 +333,7 @@ export function LinkDialog({
             label={
               <>
                 图标
-                <FieldHint>支持 PNG、JPEG、WebP、ICO，不超过 1MB</FieldHint>
+                <FieldHint>支持 PNG、JPEG、WebP、ICO</FieldHint>
               </>
             }
             htmlFor='link-form-icon-file'

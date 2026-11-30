@@ -13,6 +13,9 @@ import (
 	"nextnav/internal/store"
 )
 
+// maxBackupImportBytes 是备份导入请求体上限，容纳含大量链接与描述的完整备份。
+const maxBackupImportBytes = 64 << 20
+
 func validURL(raw string) bool {
 	u, err := url.Parse(raw)
 	if err != nil || u.Host == "" {
@@ -564,8 +567,8 @@ func (a *API) ImportBackup(w http.ResponseWriter, r *http.Request) {
 		mode = "merge"
 	}
 	var data store.BackupData
-	if err := httpx.DecodeJSON(r, &data); err != nil {
-		httpx.Fail(w, http.StatusBadRequest, "bad_request", "导入文件格式不正确")
+	if err := httpx.DecodeJSONWithLimit(r, &data, maxBackupImportBytes); err != nil {
+		httpx.Fail(w, http.StatusBadRequest, "bad_request", "导入文件格式不正确或超过 "+formatMegabytes(maxBackupImportBytes))
 		return
 	}
 	res, err := a.Service.ImportData(&data, mode)
