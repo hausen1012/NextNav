@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"crypto/x509"
 	"errors"
 	"net"
 	"net/http"
@@ -140,8 +141,13 @@ func TestValidateCheckInterval(t *testing.T) {
 
 func TestClassifyError(t *testing.T) {
 	errType, status := classifyError(context.DeadlineExceeded)
-	if errType != "timeout" || status != "warn" {
-		t.Errorf("expected timeout/warn, got %s/%s", errType, status)
+	if errType != "timeout" || status != "dead" {
+		t.Errorf("expected timeout/dead, got %s/%s", errType, status)
+	}
+
+	errType, status = classifyError(x509.UnknownAuthorityError{})
+	if errType != "tls" || status != "dead" {
+		t.Errorf("expected tls/dead, got %s/%s", errType, status)
 	}
 
 	errType, status = classifyError(&net.DNSError{})
@@ -234,15 +240,15 @@ func TestPerformCheck(t *testing.T) {
 		t.Fatalf("expected dead 404, got status=%s, ok=%v, http=%v, errType=%v", status, ok, httpStatus, errType)
 	}
 
-	// Test HTTP 500 Warn
+	// Test HTTP 500 Dead
 	ts500 := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusInternalServerError)
 	}))
 	defer ts500.Close()
 
 	status, ok, httpStatus, _, errType = svc.PerformCheck(ts500.URL)
-	if status != "warn" || ok || httpStatus == nil || *httpStatus != 500 || errType == nil || *errType != "http" {
-		t.Fatalf("expected warn 500, got status=%s, ok=%v, http=%v, errType=%v", status, ok, httpStatus, errType)
+	if status != "dead" || ok || httpStatus == nil || *httpStatus != 500 || errType == nil || *errType != "http" {
+		t.Fatalf("expected dead 500, got status=%s, ok=%v, http=%v, errType=%v", status, ok, httpStatus, errType)
 	}
 }
 

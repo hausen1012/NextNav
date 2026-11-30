@@ -43,7 +43,7 @@ CREATE TABLE IF NOT EXISTS link (
   sort            INTEGER NOT NULL DEFAULT 10,
   is_private      INTEGER NOT NULL DEFAULT 0 CHECK (is_private IN (0, 1)),
   last_status     TEXT    NOT NULL DEFAULT 'unknown'
-                          CHECK (last_status IN ('ok', 'warn', 'dead', 'unknown')),
+                          CHECK (last_status IN ('ok', 'dead', 'unknown')),
   last_checked_at INTEGER,
   http_status     INTEGER,
   latency_ms      INTEGER,

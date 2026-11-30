@@ -8,9 +8,6 @@ function StatusDot({ status }: { status: LinkDTO['status'] }) {
   if (status === 'dead') {
     return <span className='absolute right-2 top-2 size-2 rounded-full bg-red-500' title='链接失效' />
   }
-  if (status === 'warn') {
-    return <span className='absolute right-2 top-2 size-2 rounded-full bg-amber-400' title='响应较慢/异常' />
-  }
   return null
 }
 

@@ -8,7 +8,6 @@ import {
   Check,
   Search,
   CheckCircle2,
-  AlertCircle,
   XCircle,
   Shield,
   RotateCcw,
@@ -129,8 +128,7 @@ export function AdminLinksPage() {
       }
       if (selectedStatus !== 'all') {
         if (selectedStatus === 'private' && !link.isPrivate) return false
-        if (selectedStatus === 'issues' && link.status !== 'dead' && link.status !== 'warn') return false
-        if (selectedStatus !== 'private' && selectedStatus !== 'issues' && link.status !== selectedStatus) return false
+        if (selectedStatus !== 'private' && link.status !== selectedStatus) return false
       }
       return true
     })
@@ -322,9 +320,7 @@ export function AdminLinksPage() {
             className='h-8 rounded-md border border-input bg-background px-2.5 text-xs shadow-2xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring'
           >
             <option value='all'>全部状态</option>
-            <option value='issues'>失效与异常</option>
             <option value='dead'>链接失效</option>
-            <option value='warn'>响应较慢</option>
             <option value='ok'>正常响应</option>
             <option value='private'>仅私有链接</option>
           </select>
@@ -497,12 +493,6 @@ export function AdminLinksPage() {
                         <span className='inline-flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400 font-medium'>
                           <CheckCircle2 className='size-3.5' />
                           正常
-                        </span>
-                      )}
-                      {link.status === 'warn' && (
-                        <span className='inline-flex items-center gap-1 text-xs text-amber-500 font-medium'>
-                          <AlertCircle className='size-3.5' />
-                          较慢/异常
                         </span>
                       )}
                       {link.status === 'dead' && (

@@ -50,6 +50,9 @@ func Open(dataDir string) (*Store, error) {
 	if _, err := db.Exec(initSchema); err != nil {
 		return nil, fmt.Errorf("apply schema: %w", err)
 	}
+	if _, err := db.Exec(`UPDATE link SET last_status = 'dead' WHERE last_status = 'warn'`); err != nil {
+		return nil, fmt.Errorf("migrate warn status: %w", err)
+	}
 
 	return &Store{DB: db, DataDir: dataDir}, nil
 }

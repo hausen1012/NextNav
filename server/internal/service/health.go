@@ -140,10 +140,6 @@ func (s *Service) PerformCheck(targetURL string) (status string, ok bool, httpSt
 
 	errType := "http"
 	st := "dead"
-	// 5xx 服务端错误判定为 warn
-	if code >= 500 {
-		st = "warn"
-	}
 	slogx.Warn("健康检测异常: 返回非正常状态码", "url", targetURL, "status", st, "httpStatus", code, "errorType", errType, "latencyMs", *latencyMs)
 	return st, false, httpStatus, latencyMs, &errType
 }
@@ -151,10 +147,10 @@ func (s *Service) PerformCheck(targetURL string) (status string, ok bool, httpSt
 func classifyError(err error) (string, string) {
 	var netErr net.Error
 	if errors.As(err, &netErr) && netErr.Timeout() {
-		return "timeout", "warn"
+		return "timeout", "dead"
 	}
 	if errors.Is(err, context.DeadlineExceeded) {
-		return "timeout", "warn"
+		return "timeout", "dead"
 	}
 
 	var dnsErr *net.DNSError
@@ -164,15 +160,15 @@ func classifyError(err error) (string, string) {
 
 	var certErr *tls.CertificateVerificationError
 	if errors.As(err, &certErr) {
-		return "tls", "warn"
+		return "tls", "dead"
 	}
 	var x509Unknown x509.UnknownAuthorityError
 	if errors.As(err, &x509Unknown) {
-		return "tls", "warn"
+		return "tls", "dead"
 	}
 	var x509Hostname x509.HostnameError
 	if errors.As(err, &x509Hostname) {
-		return "tls", "warn"
+		return "tls", "dead"
 	}
 
 	if errors.Is(err, syscall.ECONNREFUSED) || strings.Contains(strings.ToLower(err.Error()), "connection refused") {

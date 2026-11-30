@@ -75,9 +75,8 @@ func (s *Store) ListChecks(status string, categoryID *int64, page, pageSize int)
 		ORDER BY
 			CASE l.last_status
 				WHEN 'dead' THEN 1
-				WHEN 'warn' THEN 2
-				WHEN 'unknown' THEN 3
-				ELSE 4
+				WHEN 'unknown' THEN 2
+				ELSE 3
 			END ASC,
 			l.last_checked_at DESC,
 			l.id ASC

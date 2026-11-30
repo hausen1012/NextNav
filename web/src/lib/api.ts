@@ -16,7 +16,7 @@ export interface LinkDTO {
   categoryId: number
   categoryName?: string
   isPrivate: boolean
-  status: 'ok' | 'warn' | 'dead' | 'unknown'
+  status: 'ok' | 'dead' | 'unknown'
   sort: number
   lastCheckedAt: number | null
 }
@@ -148,7 +148,7 @@ export interface CheckItem {
   title: string
   url: string
   categoryName: string
-  status: 'ok' | 'warn' | 'dead' | 'unknown'
+  status: 'ok' | 'dead' | 'unknown'
   httpStatus?: number | null
   latencyMs?: number | null
   errorType?: string | null

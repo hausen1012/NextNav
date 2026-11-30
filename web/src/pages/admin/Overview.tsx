@@ -40,7 +40,7 @@ export function AdminOverviewPage() {
     allLinks.push({ ...link, categoryName: link.categoryName })
   }
 
-  const deadOrWarnLinks = allLinks.filter((l) => l.status === 'dead' || l.status === 'warn')
+  const deadLinks = allLinks.filter((l) => l.status === 'dead')
   const privateCount = allLinks.filter((l) => l.isPrivate).length
   const publicCount = allLinks.length - privateCount
 
@@ -108,8 +108,8 @@ export function AdminOverviewPage() {
           </CardHeader>
           <CardContent>
             <div className='flex items-center justify-between'>
-              <div className='text-2xl font-bold'>{isLoading ? '...' : deadOrWarnLinks.length}</div>
-              {deadOrWarnLinks.length > 0 && (
+              <div className='text-2xl font-bold'>{isLoading ? '...' : deadLinks.length}</div>
+              {deadLinks.length > 0 && (
                 <Button variant='ghost' size='sm' className='h-6 px-1.5 text-xs text-amber-600 dark:text-amber-400 gap-0.5' asChild>
                   <Link to='/admin/links'>
                     <span>排查</span>
@@ -119,7 +119,7 @@ export function AdminOverviewPage() {
               )}
             </div>
             <p className='text-xs text-muted-foreground mt-1'>
-              {deadOrWarnLinks.length === 0 ? '所有链接正常' : '项链接异常或失效'}
+              {deadLinks.length === 0 ? '所有链接正常' : '项链接失效'}
             </p>
           </CardContent>
         </Card>
