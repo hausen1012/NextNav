@@ -22,6 +22,9 @@ function mbToBytes(val: string): number {
   return Math.round(n * 1024 * 1024)
 }
 
+const defaultRequestUserAgent =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0'
+
 const checkIntervalOptions = [
   { value: 'off', label: '关闭' },
   { value: '6h', label: '每 6 小时' },
@@ -110,6 +113,7 @@ export function AdminFetchSettingsPage() {
               <Textarea
                 id='fetch-html-ua'
                 rows={2}
+                placeholder={defaultRequestUserAgent}
                 value={settings?.htmlUserAgent ?? ''}
                 onChange={(e) => setSettings((prev) => prev && { ...prev, htmlUserAgent: e.target.value })}
               />
@@ -162,6 +166,7 @@ export function AdminFetchSettingsPage() {
               <Textarea
                 id='fetch-icon-ua'
                 rows={2}
+                placeholder={defaultRequestUserAgent}
                 value={settings?.iconUserAgent ?? ''}
                 onChange={(e) => setSettings((prev) => prev && { ...prev, iconUserAgent: e.target.value })}
               />
@@ -246,6 +251,7 @@ export function AdminFetchSettingsPage() {
               <Textarea
                 id='fetch-health-ua'
                 rows={2}
+                placeholder={defaultRequestUserAgent}
                 value={settings?.healthUserAgent ?? ''}
                 onChange={(e) => setSettings((prev) => prev && { ...prev, healthUserAgent: e.target.value })}
               />

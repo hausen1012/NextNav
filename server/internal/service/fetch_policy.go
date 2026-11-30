@@ -13,11 +13,9 @@ const (
 )
 
 const (
-	defaultHTMLUserAgent   = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
-	defaultIconUserAgent   = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
-	defaultHealthUserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
-	defaultHTMLAccept      = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
-	defaultIconAccept      = "image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8"
+	defaultRequestUserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0"
+	defaultHTMLAccept       = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
+	defaultIconAccept       = "image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8"
 )
 
 // 站点直连失败时依次尝试的公共图标服务。
@@ -102,9 +100,9 @@ func defaultFetchPolicy() FetchPolicy {
 		HealthDrainBytes:        defaultHealthDrainBytes,
 		HTMLMaxBytes:            defaultHTMLMaxBytes,
 		IconMaxBytes:            defaultIconMaxBytes,
-		HTMLUserAgent:           defaultHTMLUserAgent,
-		IconUserAgent:           defaultIconUserAgent,
-		HealthUserAgent:         defaultHealthUserAgent,
+		HTMLUserAgent:           defaultRequestUserAgent,
+		IconUserAgent:           defaultRequestUserAgent,
+		HealthUserAgent:         defaultRequestUserAgent,
 		HTMLAccept:              defaultHTMLAccept,
 		IconAccept:              defaultIconAccept,
 		FaviconFallbacks:        append([]string(nil), defaultFaviconFallbacks...),

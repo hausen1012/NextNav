@@ -25,8 +25,8 @@ func TestDefaultFetchPolicy(t *testing.T) {
 	if p.HTMLMaxBytes != defaultHTMLMaxBytes || p.IconMaxBytes != defaultIconMaxBytes {
 		t.Fatalf("unexpected size limits: %+v", p)
 	}
-	if p.HTMLUserAgent != defaultHTMLUserAgent || p.IconUserAgent != defaultIconUserAgent ||
-		p.HealthUserAgent != defaultHealthUserAgent || p.HTMLAccept != defaultHTMLAccept || p.IconAccept != defaultIconAccept {
+	if p.HTMLUserAgent != defaultRequestUserAgent || p.IconUserAgent != defaultRequestUserAgent ||
+		p.HealthUserAgent != defaultRequestUserAgent || p.HTMLAccept != defaultHTMLAccept || p.IconAccept != defaultIconAccept {
 		t.Fatalf("unexpected request headers: %+v", p)
 	}
 	if !p.FakeIPPrefix.Contains(netip.MustParseAddr("198.18.1.245")) {
