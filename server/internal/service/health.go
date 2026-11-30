@@ -213,7 +213,15 @@ func (s *Service) StartCheckAll() (int, error) {
 
 		policy, _ := s.fetchRuntime()
 		concurrency := policy.HealthConcurrency
-		slogx.Debug("开始全站健康检测", "total", total, "concurrency", concurrency)
+		slogx.Debug("开始全站健康检测",
+			"total", total,
+			"concurrency", concurrency,
+			"proxy", proxyRedacted(policy.ProxyURL),
+			"userAgent", policy.HealthUserAgent,
+			"allowPrivate", policy.HealthAllowPrivate,
+			"timeoutMs", policy.HealthTimeout.Milliseconds(),
+			"maxRedirects", policy.HealthMaxRedirects,
+		)
 		sem := make(chan struct{}, concurrency)
 		var wg sync.WaitGroup
 		var unhealthyCount atomic.Int64

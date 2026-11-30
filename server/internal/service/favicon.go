@@ -109,6 +109,15 @@ func (s *Service) GetOrFetchFavicon(ctx context.Context, domain string) (string,
 
 func (s *Service) fetchFaviconForDomain(ctx context.Context, dom string) (string, error) {
 	policy, client := s.fetchRuntime()
+	slogx.Debug("获取网站图标请求",
+		"domain", dom,
+		"proxy", proxyRedacted(policy.ProxyURL),
+		"htmlUserAgent", policy.HTMLUserAgent,
+		"iconUserAgent", policy.IconUserAgent,
+		"timeoutMs", policy.FaviconTimeout.Milliseconds(),
+		"iconMaxBytes", policy.IconMaxBytes,
+		"fallbacks", len(policy.FaviconFallbacks),
+	)
 	ctx, cancel := context.WithTimeout(ctx, policy.FaviconTimeout)
 	defer cancel()
 

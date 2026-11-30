@@ -137,6 +137,14 @@ func (s *Service) FetchMeta(rawURL string) (*MetaResult, error) {
 	}
 
 	policy, client := s.fetchRuntime()
+	slogx.Debug("获取网站信息请求",
+		"url", rawURL,
+		"proxy", proxyRedacted(policy.ProxyURL),
+		"userAgent", policy.HTMLUserAgent,
+		"accept", policy.HTMLAccept,
+		"timeoutMs", policy.MetaTimeout.Milliseconds(),
+		"htmlMaxBytes", policy.HTMLMaxBytes,
+	)
 	ctx, cancel := context.WithTimeout(context.Background(), policy.MetaTimeout)
 	defer cancel()
 

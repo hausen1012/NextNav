@@ -30,6 +30,13 @@ func (t safeOutboundTransport) RoundTrip(req *http.Request) (*http.Response, err
 	return t.base.RoundTrip(req)
 }
 
+func proxyRedacted(proxyURL *url.URL) string {
+	if proxyURL == nil {
+		return "direct"
+	}
+	return proxyURL.Redacted()
+}
+
 func newSafeHTTPClient(timeout time.Duration) *http.Client {
 	policy := defaultFetchPolicy()
 	policy.ClientTimeout = timeout

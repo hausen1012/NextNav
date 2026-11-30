@@ -1,8 +1,10 @@
 package service
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -12,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"nextnav/internal/slogx"
 	"nextnav/internal/store"
 )
 
@@ -391,5 +394,75 @@ func TestSafeHTTPClientProxyStillValidatesTarget(t *testing.T) {
 	}
 	if !errors.Is(err, errBlockedOutboundAddress) {
 		t.Fatalf("expected blocked outbound address, got %v", err)
+	}
+}
+
+func TestOutboundDebugLogging(t *testing.T) {
+	var logBuf bytes.Buffer
+	prev := slog.Default()
+	slog.SetDefault(slog.New(slogx.NewConsoleHandler(&logBuf, slog.LevelDebug)))
+	t.Cleanup(func() {
+		slog.SetDefault(prev)
+	})
+
+	proxyURL, err := url.Parse("http://user:secret-pass@127.0.0.1:7890")
+	if err != nil {
+		t.Fatalf("parse proxy url: %v", err)
+	}
+	if got := proxyRedacted(nil); got != "direct" {
+		t.Fatalf("expected direct for nil proxy, got %q", got)
+	}
+	if got := proxyRedacted(proxyURL); got != "http://user:xxxxx@127.0.0.1:7890" {
+		t.Fatalf("expected redacted proxy, got %q", got)
+	}
+
+	st, err := store.Open(t.TempDir())
+	if err != nil {
+		t.Fatalf("open store: %v", err)
+	}
+	t.Cleanup(func() {
+		_ = st.Close()
+	})
+	svc := New(st)
+	svc.fetchMu.Lock()
+	svc.fetchPolicy.ProxyURL = proxyURL
+	svc.fetchPolicy.MetaTimeout = 100 * time.Millisecond
+	svc.fetchPolicy.FaviconTimeout = 100 * time.Millisecond
+	svc.fetchPolicy.HealthTimeout = 100 * time.Millisecond
+	svc.fetchPolicy.FaviconFallbacks = nil
+	svc.fetchMu.Unlock()
+
+	_, _ = svc.FetchMeta("https://127.0.0.1:1")
+	_, _ = svc.GetOrFetchFavicon(context.Background(), "127.0.0.1")
+	if _, err := svc.StartCheckAll(); err != nil {
+		t.Fatalf("start check all: %v", err)
+	}
+	deadline := time.Now().Add(2 * time.Second)
+	for svc.GetCheckStatus().Running && time.Now().Before(deadline) {
+		time.Sleep(10 * time.Millisecond)
+	}
+	_, _, _, _, _ = svc.PerformCheck("http://127.0.0.1:1")
+
+	logs := logBuf.String()
+	for _, want := range []string{
+		"获取网站信息请求",
+		"获取网站图标请求",
+		"开始全站健康检测",
+		"proxy=http://user:xxxxx@127.0.0.1:7890",
+	} {
+		if got := strings.Count(logs, want); got < 1 {
+			t.Fatalf("expected logs to contain %q, got:\n%s", want, logs)
+		}
+	}
+	for _, entry := range []string{"获取网站信息请求", "获取网站图标请求", "开始全站健康检测"} {
+		if got := strings.Count(logs, entry); got != 1 {
+			t.Fatalf("expected %q once, got %d:\n%s", entry, got, logs)
+		}
+	}
+	if strings.Contains(logs, "健康检查请求") {
+		t.Fatalf("expected per-link check not to log request config, got:\n%s", logs)
+	}
+	if strings.Contains(logs, "secret-pass") {
+		t.Fatalf("expected proxy password to be redacted in logs, got:\n%s", logs)
 	}
 }
