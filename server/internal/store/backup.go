@@ -42,6 +42,20 @@ type ImportResult struct {
 	ImportedLinks      int `json:"importedLinks"`
 }
 
+// backupExcludedSettingKeys 列出不进入备份的敏感配置：API Token 属机器凭据，导出即泄露。
+var backupExcludedSettingKeys = map[string]struct{}{
+	"api.token": {},
+}
+
+// isBackupExcludedSetting 判断该项配置是否允许随备份导出或导入。
+func isBackupExcludedSetting(key string) bool {
+	if strings.HasPrefix(key, "secret.") {
+		return true
+	}
+	_, excluded := backupExcludedSettingKeys[key]
+	return excluded
+}
+
 // ExportData exports settings (excluding secrets), categories, and links.
 func (s *Store) ExportData() (*BackupData, error) {
 	data := &BackupData{
@@ -52,8 +66,8 @@ func (s *Store) ExportData() (*BackupData, error) {
 		Links:      make([]BackupLink, 0),
 	}
 
-	// 1. Settings (exclude secret.*)
-	rows, err := s.DB.Query(`SELECT key, value FROM setting WHERE key NOT LIKE 'secret.%'`)
+	// 1. Settings（跳过 secret.* 与机器凭据）
+	rows, err := s.DB.Query(`SELECT key, value FROM setting`)
 	if err != nil {
 		return nil, err
 	}
@@ -62,6 +76,9 @@ func (s *Store) ExportData() (*BackupData, error) {
 		if err := rows.Scan(&k, &v); err != nil {
 			rows.Close()
 			return nil, err
+		}
+		if isBackupExcludedSetting(k) {
+			continue
 		}
 		data.Settings[k] = v
 	}
@@ -150,9 +167,9 @@ func (s *Store) ImportData(data *BackupData, mode string) (*ImportResult, error)
 		}
 	}
 
-	// 1. Update settings (skip secret.*)
+	// 1. Update settings（跳过 secret.* 与机器凭据）
 	for k, v := range data.Settings {
-		if strings.HasPrefix(k, "secret.") {
+		if isBackupExcludedSetting(k) {
 			continue
 		}
 		if _, err := tx.Exec(

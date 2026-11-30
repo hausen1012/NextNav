@@ -139,4 +139,44 @@ func TestBackupImportRejectsUnsafeIconPath(t *testing.T) {
 	}
 }
 
+// API Token 属机器凭据：既不随备份导出，也不能被导入文件覆盖。
+func TestBackupExcludesAPIToken(t *testing.T) {
+	st, err := Open(t.TempDir())
+	if err != nil {
+		t.Fatalf("open store: %v", err)
+	}
+	defer st.Close()
+
+	if err := st.SetSetting("api.token", "secret-token"); err != nil {
+		t.Fatalf("set token: %v", err)
+	}
+	if err := st.SetSetting("site.title", "NextNav"); err != nil {
+		t.Fatalf("set site title: %v", err)
+	}
+
+	data, err := st.ExportData()
+	if err != nil {
+		t.Fatalf("export: %v", err)
+	}
+	if _, ok := data.Settings["api.token"]; ok {
+		t.Fatal("api token must not be exported")
+	}
+	if data.Settings["site.title"] != "NextNav" {
+		t.Fatalf("regular setting missing from export: %+v", data.Settings)
+	}
+
+	if _, err := st.ImportData(&BackupData{Settings: map[string]string{
+		"api.token":  "attacker-token",
+		"site.title": "Imported",
+	}}, "merge"); err != nil {
+		t.Fatalf("import: %v", err)
+	}
+	if got := st.GetSetting("api.token", ""); got != "secret-token" {
+		t.Fatalf("api token overwritten by import: %q", got)
+	}
+	if got := st.GetSetting("site.title", ""); got != "Imported" {
+		t.Fatalf("regular setting not imported: %q", got)
+	}
+}
+
 func strPtr(s string) *string { return &s }
