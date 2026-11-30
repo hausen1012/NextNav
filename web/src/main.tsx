@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { registerSW } from 'virtual:pwa-register'
 import { App } from './App'
 import { Providers } from './lib/query'
+import { ConfirmDialogProvider } from './components/ui/confirm-dialog'
 import { initializePwaCache } from './lib/pwa-cache'
 import './index.css'
 
@@ -15,7 +16,9 @@ async function renderApp() {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <Providers>
-        <App />
+        <ConfirmDialogProvider>
+          <App />
+        </ConfirmDialogProvider>
       </Providers>
     </StrictMode>,
   )

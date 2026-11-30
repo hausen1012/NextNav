@@ -7,12 +7,14 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Field, Notice } from '@/components/Field'
+import { useConfirm } from '@/components/ui/confirm-dialog'
 import { ShieldCheck, Key, Clock, Copy, Check, Trash2, Plus, Eye, EyeOff } from 'lucide-react'
 
 export function AdminAccountSettingsPage() {
   const qc = useQueryClient()
   const { data: me } = useMe()
   const { data: securitySettings } = useSecuritySettings()
+  const confirm = useConfirm()
 
   const [username, setUsername] = useState('')
   const [currentPassword, setCurrentPassword] = useState('')
@@ -89,7 +91,11 @@ export function AdminAccountSettingsPage() {
   }
 
   async function handleCreateToken() {
-    if (token && !window.confirm('重新生成令牌将使现有令牌立即失效，确定要继续吗？')) return
+    if (token && !(await confirm({
+      title: '重新生成 API 令牌',
+      description: '现有令牌将立即失效。',
+      confirmText: '确认生成',
+    }))) return
     setTokenOperating(true)
     setError(null)
     try {
@@ -105,7 +111,11 @@ export function AdminAccountSettingsPage() {
   }
 
   async function handleDeleteToken() {
-    if (!window.confirm('确定要撤回当前 API 访问令牌吗？撤回后外部调用将立即失效。')) return
+    if (!(await confirm({
+      title: '撤回 API 令牌',
+      description: '撤回后外部调用将立即失效。',
+      confirmText: '确认撤回',
+    }))) return
     setTokenOperating(true)
     setError(null)
     try {

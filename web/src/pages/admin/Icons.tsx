@@ -24,6 +24,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Notice } from '@/components/Field'
+import { useConfirm } from '@/components/ui/confirm-dialog'
 import { cn } from '@/lib/utils'
 
 function formatBytes(bytes: number): string {
@@ -39,6 +40,7 @@ function refLabel(ref: IconFileDTO['refs'][number]): string {
 }
 
 export function AdminIconsPage() {
+  const confirm = useConfirm()
   const [keyword, setKeyword] = useState('')
   const [kind, setKind] = useState<'all' | 'icon' | 'favicon'>('all')
   const [usage, setUsage] = useState<'all' | 'orphan' | 'referenced'>('all')
@@ -78,7 +80,11 @@ export function AdminIconsPage() {
   }
 
   async function handlePurgeCache() {
-    if (!window.confirm(`清空 ${cache.files} 个 Favicon 缓存文件？访问网站时会重新抓取。`)) return
+    if (!(await confirm({
+      title: '清空 Favicon 缓存',
+      description: `将清空 ${cache.files} 个缓存文件，访问网站时会重新抓取。`,
+      confirmText: '确认清空',
+    }))) return
     setBusy(true)
     setNotice(null)
     setError(null)

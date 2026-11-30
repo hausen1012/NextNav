@@ -9,11 +9,13 @@ import { Field, Notice } from '@/components/Field'
 import { Check, Trash2, Upload } from 'lucide-react'
 import { Logo } from '@/components/Logo'
 import { FaviconPresetPicker } from '@/components/admin/FaviconPresetPicker'
+import { useConfirm } from '@/components/ui/confirm-dialog'
 
 export function AdminSiteSettingsPage() {
   const { data: settings } = useSettings()
   const qc = useQueryClient()
   const refreshHome = useRefreshHomeData()
+  const confirm = useConfirm()
 
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
@@ -67,7 +69,11 @@ export function AdminSiteSettingsPage() {
   }
 
   async function handleLogoRemove() {
-    if (!confirm('确定恢复为默认罗盘 Logo 吗？')) return
+    if (!(await confirm({
+      title: '恢复默认 Logo',
+      description: '当前上传的 Logo 将被移除。',
+      confirmText: '确认恢复',
+    }))) return
     setUploadingLogo(true)
     setError(null)
     setNotice(null)

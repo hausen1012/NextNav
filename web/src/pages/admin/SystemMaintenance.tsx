@@ -4,10 +4,12 @@ import { useInvalidateAllData } from '@/lib/query'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Notice } from '@/components/Field'
+import { useConfirm } from '@/components/ui/confirm-dialog'
 import { RefreshCw, Download, Upload, Database } from 'lucide-react'
 
 export function AdminSystemMaintenancePage() {
   const invalidate = useInvalidateAllData()
+  const confirm = useConfirm()
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const [notice, setNotice] = useState<string | null>(null)
@@ -47,7 +49,11 @@ export function AdminSystemMaintenancePage() {
       return
     }
     if (importMode === 'overwrite') {
-      if (!window.confirm('警告：覆盖导入将清空当前站点的全部现有分类与链接！此操作不可逆，确定继续吗？')) return
+      if (!(await confirm({
+        title: '覆盖导入备份',
+        description: '将清空当前站点的全部现有分类与链接，此操作不可逆。',
+        confirmText: '确认覆盖',
+      }))) return
     }
     setImporting(true)
     setNotice(null)
