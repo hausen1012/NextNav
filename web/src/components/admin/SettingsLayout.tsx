@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 const settingsNav = [
   { title: '基础设置', url: '/admin/settings', icon: Globe, end: true },
   { title: '网络请求', url: '/admin/settings/fetch', icon: SlidersHorizontal },
-  { title: '账户与令牌', url: '/admin/settings/account', icon: ShieldCheck },
+  { title: '账户令牌', url: '/admin/settings/account', icon: ShieldCheck },
   { title: '运维维护', url: '/admin/settings/maintenance', icon: Wrench },
 ]
 
