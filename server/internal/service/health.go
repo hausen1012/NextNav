@@ -51,6 +51,7 @@ func newCheckClient(policy FetchPolicy) *http.Client {
 		func(transport *http.Transport) {
 			transport.DisableKeepAlives = true
 			transport.TLSClientConfig = &tls.Config{InsecureSkipVerify: false}
+			transport.ResponseHeaderTimeout = policy.HealthTimeout
 		},
 	)
 }

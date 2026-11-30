@@ -357,6 +357,26 @@ func TestListChecks(t *testing.T) {
 	}
 }
 
+func TestCheckClientUsesHealthTimeoutForResponseHeaders(t *testing.T) {
+	policy := defaultFetchPolicy()
+	policy.HealthTimeout = 42 * time.Second
+	client := newCheckClient(policy)
+	if client.Timeout != policy.HealthTimeout {
+		t.Fatalf("client timeout = %v, want %v", client.Timeout, policy.HealthTimeout)
+	}
+	safe, ok := client.Transport.(safeOutboundTransport)
+	if !ok {
+		t.Fatalf("unexpected transport type %T", client.Transport)
+	}
+	transport, ok := safe.base.(*http.Transport)
+	if !ok {
+		t.Fatalf("unexpected base transport type %T", safe.base)
+	}
+	if transport.ResponseHeaderTimeout != policy.HealthTimeout {
+		t.Fatalf("response header timeout = %v, want %v", transport.ResponseHeaderTimeout, policy.HealthTimeout)
+	}
+}
+
 func TestCheckClientUsesConfiguredProxy(t *testing.T) {
 	var hits atomic.Int32
 	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
