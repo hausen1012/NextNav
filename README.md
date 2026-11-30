@@ -57,14 +57,16 @@ docker compose up -d --build
 ### 预构建镜像运行（GHCR / Docker Hub）
 
 ```bash
-# 使用 GitHub Container Registry（测试版镜像）
+# 使用 GitHub Container Registry（稳定版镜像）
 docker run -d \
   --name nextnav \
   --restart unless-stopped \
   -p 3000:3000 \
   -v $(pwd)/data:/app/data \
-  ghcr.io/hausen1012/nextnav:beta
+  ghcr.io/hausen1012/nextnav:latest
 ```
+
+镜像同时提供 `vX.Y.Z` 与 `X.Y` 版本标签，生产环境建议固定版本号。
 
 数据（SQLite 与上传图标）保存在 `./data`，日志只写 stdout，由 Docker 日志驱动收集。
 

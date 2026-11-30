@@ -26,8 +26,10 @@ docker run -d \
   --restart unless-stopped \
   -p 3000:3000 \
   -v $(pwd)/data:/app/data \
-  ghcr.io/hausen1012/nextnav:beta
+  ghcr.io/hausen1012/nextnav:latest
 ```
+
+镜像同时提供 `vX.Y.Z` 与 `X.Y` 版本标签，生产环境建议固定版本号。
 
 ## 数据目录
 
