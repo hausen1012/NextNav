@@ -33,7 +33,7 @@ func (s *Service) resolveDisplayIconURL(iconPath, customIconURL *string, linkURL
 	if faviconService != "" && linkURL != "" {
 		domain := ExtractDomain(linkURL)
 		if domain != "" {
-			res := FormatFaviconURL(faviconService, domain)
+			res := FormatFaviconURL(faviconService, faviconDomainForTemplate(faviconService, domain))
 			if res != "" {
 				return &res
 			}

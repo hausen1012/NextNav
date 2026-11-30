@@ -30,26 +30,33 @@ export function hostOf(url: string): string {
   }
 }
 
-/** 提取 URL 的域名（如 www.amjun.com），忽略协议与路径 */
-export function extractDomain(rawUrl: string): string {
+/** 补齐协议后解析 URL，无法解析时返回 null */
+function parseRawUrl(rawUrl: string): URL | null {
   const trimmed = rawUrl.trim()
-  if (!trimmed) return ''
+  if (!trimmed) return null
   try {
-    const fullUrl = trimmed.startsWith('http://') || trimmed.startsWith('https://')
+    return new URL(trimmed.startsWith('http://') || trimmed.startsWith('https://')
       ? trimmed
-      : `https://${trimmed}`
-    return new URL(fullUrl).hostname
+      : `https://${trimmed}`)
   } catch {
-    return ''
+    return null
   }
+}
+
+/** 提取 URL 的主机名与端口（如 www.amjun.com:8080），忽略协议与路径，默认端口自动省略 */
+export function extractDomain(rawUrl: string): string {
+  return parseRawUrl(rawUrl)?.host ?? ''
 }
 
 /** 根据全局 Favicon 服务模板与目标网页 URL 生成最终图标地址 */
 export function formatFaviconUrl(template?: string | null, rawUrl?: string | null): string | null {
   if (!template || !rawUrl) return null
   const tmpl = template.trim()
-  const domain = extractDomain(rawUrl)
-  if (!tmpl || !domain) return null
+  const parsed = parseRawUrl(rawUrl)
+  if (!tmpl || !parsed) return null
+  // 本站图标代理支持端口，公共图标服务只认主机名
+  const domain = tmpl.includes('/api/favicon/') ? parsed.host : parsed.hostname
+  if (!domain) return null
 
   if (tmpl.includes('{domain}')) {
     return tmpl.replace('{domain}', domain)

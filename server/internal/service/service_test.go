@@ -511,7 +511,10 @@ func TestFormatFaviconURLAndExtractDomain(t *testing.T) {
 		{"https://www.amjun.com", "www.amjun.com"},
 		{"http://github.com/nextnav/web", "github.com"},
 		{"baidu.com", "baidu.com"},
-		{"https://sub.domain.co.uk:8080/path?query=1", "sub.domain.co.uk"},
+		{"https://sub.domain.co.uk:8080/path?query=1", "sub.domain.co.uk:8080"},
+		{"https://example.com:443/path", "example.com"},
+		{"http://example.com:80/path", "example.com"},
+		{"http://nas.local:5000/panel", "nas.local:5000"},
 		{"", ""},
 	}
 	for _, tt := range tests {
@@ -531,6 +534,7 @@ func TestFormatFaviconURLAndExtractDomain(t *testing.T) {
 		{"https://a.favicon.im", "www.amjun.com", "https://a.favicon.im/www.amjun.com"},
 		{"https://nav.amjun.com/api/favicon/{domain}.png", "www.amjun.com", "https://nav.amjun.com/api/favicon/www.amjun.com.png"},
 		{"/api/favicon/{domain}.png", "baidu.com", "/api/favicon/baidu.com.png"},
+		{"/api/favicon/{domain}", "nas.local:5000", "/api/favicon/nas.local:5000"},
 		{"https://favicon.splitbee.io/?url={domain}", "v2ex.com", "https://favicon.splitbee.io/?url=v2ex.com"},
 		{"", "v2ex.com", ""},
 	}
@@ -603,5 +607,47 @@ func TestFaviconServicePriority(t *testing.T) {
 	}
 	if l3.IconURL == nil || *l3.IconURL != "/"+relPath {
 		t.Fatalf("expected local icon path '/%s', got %v", relPath, l3.IconURL)
+	}
+}
+
+func TestFaviconServiceKeepsPortForLocalProxy(t *testing.T) {
+	svc, _ := newTestService(t)
+	catID, err := svc.CreateCategory(service.CreateCategoryInput{Name: "端口分类"})
+	if err != nil {
+		t.Fatalf("create category: %v", err)
+	}
+
+	// 本站图标代理支持端口，端口需原样带入
+	localProxy := "/api/favicon/{domain}"
+	if _, err := svc.UpdateSettings(service.UpdateSettingsInput{FaviconServiceURL: &localProxy}); err != nil {
+		t.Fatalf("配置本站图标代理: %v", err)
+	}
+	l1, err := svc.CreateLink(service.CreateLinkInput{
+		CategoryID: catID,
+		Title:      "端口站点",
+		URL:        "http://nas.local:5000/panel",
+	})
+	if err != nil {
+		t.Fatalf("create link: %v", err)
+	}
+	if l1.IconURL == nil || *l1.IconURL != "/api/favicon/nas.local:5000" {
+		t.Fatalf("expected local proxy URL with port, got %v", l1.IconURL)
+	}
+
+	// 公共图标服务不认端口，只传主机名
+	publicProxy := "https://www.google.com/s2/favicons?domain={domain}"
+	if _, err := svc.UpdateSettings(service.UpdateSettingsInput{FaviconServiceURL: &publicProxy}); err != nil {
+		t.Fatalf("配置公共图标服务: %v", err)
+	}
+	l2, err := svc.CreateLink(service.CreateLinkInput{
+		CategoryID: catID,
+		Title:      "端口站点2",
+		URL:        "http://nas.local:5001/panel",
+	})
+	if err != nil {
+		t.Fatalf("create link 2: %v", err)
+	}
+	if l2.IconURL == nil || *l2.IconURL != "https://www.google.com/s2/favicons?domain=nas.local" {
+		t.Fatalf("expected public service URL without port, got %v", l2.IconURL)
 	}
 }

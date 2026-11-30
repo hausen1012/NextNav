@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -46,7 +47,7 @@ func CleanDomain(raw string) (string, error) {
 	return s, nil
 }
 
-// ExtractDomain extracts and cleans the domain hostname from a raw link URL.
+// ExtractDomain extracts and cleans the host (port preserved) from a raw link URL.
 func ExtractDomain(rawURL string) string {
 	rawURL = strings.TrimSpace(rawURL)
 	if rawURL == "" {
@@ -59,12 +60,42 @@ func ExtractDomain(rawURL string) string {
 	if err != nil {
 		return ""
 	}
-	host := u.Hostname()
-	dom, err := CleanDomain(host)
+	dom, err := CleanDomain(stripDefaultPort(u.Scheme, u.Host))
 	if err != nil {
 		return ""
 	}
 	return dom
+}
+
+// stripDefaultPort 去掉与协议对应的默认端口，避免同一主机分裂成两份缓存键。
+func stripDefaultPort(scheme, host string) string {
+	switch strings.ToLower(scheme) {
+	case "http":
+		return strings.TrimSuffix(host, ":80")
+	case "https":
+		return strings.TrimSuffix(host, ":443")
+	}
+	return host
+}
+
+// hostWithoutPort 去掉 host 的端口，供不接受端口的公共图标服务使用。
+func hostWithoutPort(host string) string {
+	h, _, err := net.SplitHostPort(host)
+	if err != nil {
+		return host
+	}
+	if strings.Contains(h, ":") {
+		return "[" + h + "]"
+	}
+	return h
+}
+
+// faviconDomainForTemplate 按模板类型选择域名：本站图标代理保留端口，公共图标服务只用主机名。
+func faviconDomainForTemplate(template, host string) string {
+	if strings.Contains(template, "/api/favicon/") {
+		return host
+	}
+	return hostWithoutPort(host)
 }
 
 // FormatFaviconURL formats a favicon service URL using the template and domain.
@@ -134,9 +165,10 @@ func (s *Service) fetchFaviconForDomain(ctx context.Context, dom string) (string
 		}
 	}
 
-	// 公共图标服务兜底。
+	// 公共图标服务兜底：只接受主机名，不认端口。
+	fallbackDomain := hostWithoutPort(dom)
 	for _, template := range policy.FaviconFallbacks {
-		favURL := FormatFaviconURL(template, dom)
+		favURL := FormatFaviconURL(template, fallbackDomain)
 		if favURL == "" {
 			continue
 		}

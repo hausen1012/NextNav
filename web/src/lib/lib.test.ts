@@ -337,6 +337,8 @@ describe('extractDomain & formatFaviconUrl', () => {
     expect(extractDomain('https://www.amjun.com/index.html')).toBe('www.amjun.com')
     expect(extractDomain('http://baidu.com')).toBe('baidu.com')
     expect(extractDomain('v2ex.com/t/123')).toBe('v2ex.com')
+    expect(extractDomain('http://nas.local:5000/panel')).toBe('nas.local:5000')
+    expect(extractDomain('https://example.com:443/path')).toBe('example.com')
     expect(extractDomain('')).toBe('')
   })
 
@@ -345,6 +347,8 @@ describe('extractDomain & formatFaviconUrl', () => {
     expect(formatFaviconUrl('https://a.favicon.im', 'https://www.amjun.com')).toBe('https://a.favicon.im/www.amjun.com')
     expect(formatFaviconUrl('https://nav.amjun.com/api/favicon/{domain}.png', 'https://www.amjun.com')).toBe('https://nav.amjun.com/api/favicon/www.amjun.com.png')
     expect(formatFaviconUrl('/api/favicon/{domain}.png', 'baidu.com')).toBe('/api/favicon/baidu.com.png')
+    expect(formatFaviconUrl('/api/favicon/{domain}', 'http://nas.local:5000')).toBe('/api/favicon/nas.local:5000')
+    expect(formatFaviconUrl('https://a.favicon.im/{domain}', 'http://nas.local:5000')).toBe('https://a.favicon.im/nas.local')
     expect(formatFaviconUrl('', 'https://www.amjun.com')).toBeNull()
     expect(formatFaviconUrl('https://a.favicon.im', '')).toBeNull()
   })

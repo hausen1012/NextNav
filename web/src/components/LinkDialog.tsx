@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { api } from '@/lib/api'
 import { notifyError, notifySuccess } from '@/lib/toast'
 import { useSettings } from '@/lib/query'
-import { formatFaviconUrl } from '@/lib/utils'
+import { extractDomain, formatFaviconUrl } from '@/lib/utils'
 import { Sparkles, Upload, Trash2, Globe } from 'lucide-react'
 import {
   Dialog,
@@ -134,13 +134,9 @@ export function LinkDialog({
         return
       }
     }
-    try {
-      const u = new URL(trimmed.startsWith('http://') || trimmed.startsWith('https://') ? trimmed : `https://${trimmed}`)
-      if (u.hostname) {
-        setIconLink(`/api/favicon/${u.hostname}`)
-      }
-    } catch {
-      // 忽略无法解析的 URL
+    const domain = extractDomain(trimmed)
+    if (domain) {
+      setIconLink(`/api/favicon/${domain}`)
     }
   }
 
