@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { api } from '@/lib/api'
+import { notifyError, notifySuccess } from '@/lib/toast'
 import { useSettings } from '@/lib/query'
 import { formatFaviconUrl } from '@/lib/utils'
 import { Sparkles, Upload, Trash2, Globe } from 'lucide-react'
@@ -64,7 +65,6 @@ export function LinkDialog({
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isFetchingMeta, setIsFetchingMeta] = useState(false)
   const [uploadingIcon, setUploadingIcon] = useState(false)
-  const [error, setError] = useState<string | null>(null)
   const iconInputRef = useRef<HTMLInputElement>(null)
 
   // Uploads need an existing link, so new links stage the file until save.
@@ -76,10 +76,9 @@ export function LinkDialog({
     e.target.value = ''
     if (!file) return
     if (file.size > 1024 * 1024) {
-      setError('图标文件不能超过 1MB')
+      notifyError('图标文件不能超过 1MB')
       return
     }
-    setError(null)
 
     // 无论新建还是编辑，立即生成本地预览，提供 0 延迟视觉反馈
     if (stagedBlobUrl) {
@@ -97,7 +96,7 @@ export function LinkDialog({
       const updated = await api.uploadLinkIcon(link.id, file)
       setIconPath(updated.iconPath || '')
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : '图标上传失败')
+      notifyError(err, '图标上传失败')
     } finally {
       setUploadingIcon(false)
     }
@@ -117,7 +116,7 @@ export function LinkDialog({
     try {
       await api.clearLinkIcon(link.id)
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : '删除图标失败')
+      notifyError(err, '删除图标失败')
     } finally {
       setUploadingIcon(false)
     }
@@ -161,7 +160,6 @@ export function LinkDialog({
     const trimmed = url.trim()
     if (!trimmed) return
     setIsFetchingMeta(true)
-    setError(null)
     try {
       const meta = await api.fetchMeta(trimmed)
       if (meta.title && !title) setTitle(meta.title)
@@ -171,7 +169,7 @@ export function LinkDialog({
         setIconPath(meta.iconPath)
       }
     } catch {
-      setError('元数据抓取失败，请手动填写')
+      notifyError('元数据抓取失败，请手动填写')
     } finally {
       setIsFetchingMeta(false)
     }
@@ -179,7 +177,6 @@ export function LinkDialog({
 
   useEffect(() => {
     if (open) {
-      setError(null)
       setPendingIconFile(null)
       setStagedBlobUrl((prev) => {
         if (prev) URL.revokeObjectURL(prev)
@@ -222,12 +219,11 @@ export function LinkDialog({
     e.preventDefault()
     const targetCatId = categoryId || categories[0]?.id
     if (!targetCatId) {
-      setError('请先创建或选择分类')
+      notifyError('请先创建或选择分类')
       return
     }
 
     setIsSubmitting(true)
-    setError(null)
 
     try {
       if (isEdit && link?.id) {
@@ -261,8 +257,9 @@ export function LinkDialog({
       }
       onSuccess()
       onOpenChange(false)
+      notifySuccess(isEdit ? '链接已更新' : '链接已新建')
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : '保存链接失败')
+      notifyError(err, '保存链接失败')
     } finally {
       setIsSubmitting(false)
     }
@@ -278,8 +275,6 @@ export function LinkDialog({
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className='space-y-4 pt-1'>
-          {error && <p className='text-xs text-destructive'>{error}</p>}
-
           <Field label='链接名称' htmlFor='link-form-title'>
             <Input
               id='link-form-title'

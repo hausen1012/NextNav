@@ -18,6 +18,7 @@ import {
 } from 'lucide-react'
 import { useAdminCategories, useAdminLinks, useInvalidateNavigationData, useCheckStatus } from '@/lib/query'
 import { api, type LinkDTO } from '@/lib/api'
+import { notifyError, notifySuccess } from '@/lib/toast'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -70,14 +71,12 @@ export function AdminLinksPage() {
 
   const [deleteItem, setDeleteItem] = useState<LinkWithMeta | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
-  const [deleteError, setDeleteError] = useState<string | null>(null)
 
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set())
   const [batchMoveOpen, setBatchMoveOpen] = useState(false)
   const [batchMoveCatId, setBatchMoveCatId] = useState<number>(0)
   const [batchDeleteOpen, setBatchDeleteOpen] = useState(false)
   const [isBatchOperating, setIsBatchOperating] = useState(false)
-  const [batchError, setBatchError] = useState<string | null>(null)
 
   const { data: checkStatus, refetch: refetchCheckStatus } = useCheckStatus()
   const [isStartingCheck, setIsStartingCheck] = useState(false)
@@ -202,13 +201,13 @@ export function AdminLinksPage() {
     e.preventDefault()
     if (!deleteItem) return
     setIsDeleting(true)
-    setDeleteError(null)
     try {
       await api.deleteLink(deleteItem.id)
       invalidate()
       setDeleteItem(null)
+      notifySuccess('链接已删除')
     } catch (err: unknown) {
-      setDeleteError(err instanceof Error ? err.message : '删除失败')
+      notifyError(err, '删除链接失败')
     } finally {
       setIsDeleting(false)
     }
@@ -218,14 +217,14 @@ export function AdminLinksPage() {
     e.preventDefault()
     if (selectedIds.size === 0) return
     setIsBatchOperating(true)
-    setBatchError(null)
     try {
-      await api.batchDeleteLinks(Array.from(selectedIds))
+      const result = await api.batchDeleteLinks(Array.from(selectedIds))
       invalidate()
       setSelectedIds(new Set())
       setBatchDeleteOpen(false)
+      notifySuccess(`已删除 ${result.deletedCount} 条链接`)
     } catch (err: unknown) {
-      setBatchError(err instanceof Error ? err.message : '批量删除失败')
+      notifyError(err, '批量删除链接失败')
     } finally {
       setIsBatchOperating(false)
     }
@@ -235,14 +234,14 @@ export function AdminLinksPage() {
     e.preventDefault()
     if (selectedIds.size === 0 || !batchMoveCatId) return
     setIsBatchOperating(true)
-    setBatchError(null)
     try {
-      await api.batchMoveLinks(Array.from(selectedIds), batchMoveCatId)
+      const result = await api.batchMoveLinks(Array.from(selectedIds), batchMoveCatId)
       invalidate()
       setSelectedIds(new Set())
       setBatchMoveOpen(false)
+      notifySuccess(`已移动 ${result.movedCount} 条链接`)
     } catch (err: unknown) {
-      setBatchError(err instanceof Error ? err.message : '批量移动失败')
+      notifyError(err, '批量移动链接失败')
     } finally {
       setIsBatchOperating(false)
     }
@@ -571,7 +570,6 @@ export function AdminLinksPage() {
           className='h-7 gap-1.5 text-xs'
           onClick={() => {
             setBatchMoveCatId(flatCategories[0]?.id || 0)
-            setBatchError(null)
             setBatchMoveOpen(true)
           }}
         >
@@ -582,10 +580,7 @@ export function AdminLinksPage() {
           variant='destructive'
           size='sm'
           className='h-7 gap-1.5 text-xs'
-          onClick={() => {
-            setBatchError(null)
-            setBatchDeleteOpen(true)
-          }}
+          onClick={() => setBatchDeleteOpen(true)}
         >
           <Trash2 className='size-3.5' />
           <span>批量删除</span>
@@ -610,7 +605,6 @@ export function AdminLinksPage() {
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleDelete} className='pt-2'>
-            {deleteError && <p className='text-xs text-destructive mb-3'>{deleteError}</p>}
             <DialogFooter>
               <Button type='button' variant='outline' onClick={() => setDeleteItem(null)}>
                 取消
@@ -643,7 +637,6 @@ export function AdminLinksPage() {
                 </option>
               ))}
             </select>
-            {batchError && <p className='text-xs text-destructive'>{batchError}</p>}
             <DialogFooter>
               <Button type='button' variant='outline' onClick={() => setBatchMoveOpen(false)}>
                 取消
@@ -665,7 +658,6 @@ export function AdminLinksPage() {
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleBatchDelete} className='pt-2'>
-            {batchError && <p className='text-xs text-destructive mb-3'>{batchError}</p>}
             <DialogFooter>
               <Button type='button' variant='outline' onClick={() => setBatchDeleteOpen(false)}>
                 取消

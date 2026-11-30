@@ -11,7 +11,8 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { Field, Notice } from '@/components/Field'
+import { Field } from '@/components/Field'
+import { notifyError, notifySuccess } from '@/lib/toast'
 import {
   BUILTIN_FAVICON_PRESETS,
   MAX_FAVICON_PRESETS,
@@ -37,7 +38,6 @@ export function FaviconPresetPicker({ id, value, onChange }: FaviconPresetPicker
   const [dialogOpen, setDialogOpen] = useState(false)
   const [name, setName] = useState('')
   const [url, setUrl] = useState('')
-  const [error, setError] = useState<string | null>(null)
 
   const [domainIndex, setDomainIndex] = useState(0)
   const [previewState, setPreviewState] = useState<'loading' | 'loaded' | 'error'>('loading')
@@ -58,7 +58,6 @@ export function FaviconPresetPicker({ id, value, onChange }: FaviconPresetPicker
   function openManageDialog(prefillUrl = '') {
     setName('')
     setUrl(prefillUrl)
-    setError(null)
     setDialogOpen(true)
   }
 
@@ -66,28 +65,30 @@ export function FaviconPresetPicker({ id, value, onChange }: FaviconPresetPicker
     e.preventDefault()
     const preset = normalizeFaviconPreset({ name, url })
     if (!preset) {
-      setError('请填写名称与有效的服务地址')
+      notifyError('请填写名称与有效的服务地址')
       return
     }
     if (
       hasFaviconPreset(BUILTIN_FAVICON_PRESETS, preset.url) ||
       hasFaviconPreset(customPresets, preset.url)
     ) {
-      setError('该地址已存在于预设中')
+      notifyError('该地址已存在于预设中')
       return
     }
     const next = saveFaviconPresets([...customPresets, preset])
     if (next.length <= customPresets.length) {
-      setError(`最多保存 ${MAX_FAVICON_PRESETS} 条自定义预设`)
+      notifyError(`最多保存 ${MAX_FAVICON_PRESETS} 条自定义预设`)
       return
     }
     setCustomPresets(next)
     onChange(preset.url)
     setDialogOpen(false)
+    notifySuccess('预设已添加')
   }
 
   function removePreset(target: string) {
     setCustomPresets(saveFaviconPresets(customPresets.filter((preset) => preset.url !== target)))
+    notifySuccess('预设已删除')
   }
 
   function cyclePreviewDomain() {
@@ -227,10 +228,7 @@ export function FaviconPresetPicker({ id, value, onChange }: FaviconPresetPicker
               <Input
                 id='favicon-preset-name'
                 value={name}
-                onChange={(e) => {
-                  setName(e.target.value)
-                  setError(null)
-                }}
+                onChange={(e) => setName(e.target.value)}
                 maxLength={24}
                 placeholder='例如：私有图标服务'
               />
@@ -243,14 +241,10 @@ export function FaviconPresetPicker({ id, value, onChange }: FaviconPresetPicker
               <Input
                 id='favicon-preset-url'
                 value={url}
-                onChange={(e) => {
-                  setUrl(e.target.value)
-                  setError(null)
-                }}
+                onChange={(e) => setUrl(e.target.value)}
                 placeholder='https://example.com/icon/{domain}'
               />
             </Field>
-            {error && <Notice kind='error'>{error}</Notice>}
             <DialogFooter>
               <Button type='button' variant='ghost' onClick={() => setDialogOpen(false)}>
                 取消

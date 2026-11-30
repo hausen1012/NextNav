@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { api } from '@/lib/api'
+import { notifyError, notifySuccess } from '@/lib/toast'
 import {
   Dialog,
   DialogContent,
@@ -55,11 +56,9 @@ export function CategoryDialog({
   const [description, setDescription] = useState('')
   const [isPrivate, setIsPrivate] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     if (open) {
-      setError(null)
       if (category) {
         setName(category.name || '')
         const rawIcon = category.icon || (category.iconUrl && !category.iconUrl.startsWith('/icons/') ? category.iconUrl : '') || ''
@@ -82,11 +81,10 @@ export function CategoryDialog({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setIsSubmitting(true)
-    setError(null)
 
     const trimmedName = name.trim()
     if (!trimmedName) {
-      setError('分类名称不能为空')
+      notifyError('分类名称不能为空')
       setIsSubmitting(false)
       return
     }
@@ -113,8 +111,9 @@ export function CategoryDialog({
       }
       onSuccess(parentId)
       onOpenChange(false)
+      notifySuccess(isEdit ? '分类已更新' : '分类已新建')
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : '保存分类失败')
+      notifyError(err, '保存分类失败')
     } finally {
       setIsSubmitting(false)
     }
@@ -132,8 +131,6 @@ export function CategoryDialog({
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className='space-y-4 pt-1'>
-          {error && <p className='text-xs text-destructive'>{error}</p>}
-
           <div className='grid grid-cols-1 sm:grid-cols-2 gap-3'>
             <Field label='分类名称' htmlFor='category-form-name'>
               <Input

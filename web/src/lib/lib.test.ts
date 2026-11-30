@@ -24,6 +24,14 @@ import {
   markImageCached,
   preloadImage,
 } from './image-loader'
+import {
+  clearToasts,
+  dismissToast,
+  getToasts,
+  notifyError,
+  notifySuccess,
+  subscribeToasts,
+} from './toast'
 import { extractDomain, formatFaviconUrl, hashHue, hostOf, initialOf } from './utils'
 
 function htmlResponse(status: number, statusText: string) {
@@ -276,6 +284,51 @@ describe('image-loader', () => {
 
     expect(isImageFailed(url)).toBe(true)
     await expect(preloadImage(url, 1000)).rejects.toThrow('previously failed')
+  })
+})
+
+describe('操作提示', () => {
+  beforeEach(() => {
+    clearToasts()
+  })
+
+  it('发布成功与失败提示并通知订阅者', () => {
+    const listener = vi.fn()
+    const unsubscribe = subscribeToasts(listener)
+
+    notifySuccess('链接已新建')
+    notifyError(new Error('删除失败'), '删除链接失败')
+
+    expect(getToasts()).toMatchObject([
+      { kind: 'success', message: '链接已新建' },
+      { kind: 'error', message: '删除失败' },
+    ])
+    expect(listener).toHaveBeenCalledTimes(2)
+
+    unsubscribe()
+    notifySuccess('不应收到')
+    expect(listener).toHaveBeenCalledTimes(2)
+  })
+
+  it('直接文案原样展示，未知错误展示兜底文案', () => {
+    notifyError('请输入分类名称')
+    notifyError({ code: 'unknown' }, '保存分类失败')
+    expect(getToasts()).toMatchObject([
+      { kind: 'error', message: '请输入分类名称' },
+      { kind: 'error', message: '保存分类失败' },
+    ])
+  })
+
+  it('提示最多保留最近的 4 条且可手动关闭', () => {
+    for (let i = 0; i < 5; i += 1) notifySuccess(`提示 ${i}`)
+
+    const items = getToasts()
+    expect(items).toHaveLength(4)
+    expect(items[0].message).toBe('提示 1')
+    expect(items[3].message).toBe('提示 4')
+
+    dismissToast(items[3].id)
+    expect(getToasts()).toHaveLength(3)
   })
 })
 

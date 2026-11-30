@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import { useAdminCategories, useInvalidateNavigationData } from '@/lib/query'
 import { api, type GroupDTO, type CategoryDTO } from '@/lib/api'
+import { notifyError, notifySuccess } from '@/lib/toast'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -74,7 +75,6 @@ export function AdminCategoriesPage() {
   const [deleteMode, setDeleteMode] = useState<'delete' | 'move'>('delete')
   const [targetCatId, setTargetCatId] = useState<number | undefined>(undefined)
   const [isDeleting, setIsDeleting] = useState(false)
-  const [deleteError, setDeleteError] = useState<string | null>(null)
 
   const groups: GroupDTO[] = data?.groups || []
 
@@ -243,13 +243,13 @@ export function AdminCategoriesPage() {
     e.preventDefault()
     if (!deleteItem) return
     setIsDeleting(true)
-    setDeleteError(null)
     try {
       await api.deleteCategory(deleteItem.id, deleteMode, targetCatId)
       invalidate()
       setDeleteItem(null)
+      notifySuccess('分类已删除')
     } catch (err: unknown) {
-      setDeleteError(err instanceof Error ? err.message : '删除分类失败')
+      notifyError(err, '删除分类失败')
     } finally {
       setIsDeleting(false)
     }
@@ -630,7 +630,6 @@ export function AdminCategoriesPage() {
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleDelete} className='space-y-4 pt-2'>
-            {deleteError && <p className='text-xs text-destructive'>{deleteError}</p>}
             <div className='space-y-2 text-sm'>
               <p className='font-medium text-foreground'>该分类下的链接如何处理？</p>
               <div className='flex items-center gap-2'>

@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { api, ApiError, type SiteDTO } from '@/lib/api'
+import { api, type SiteDTO } from '@/lib/api'
+import { notifyError, notifySuccess } from '@/lib/toast'
 import { useRefreshHomeData, useSettings } from '@/lib/query'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { Field, Notice } from '@/components/Field'
+import { Field } from '@/components/Field'
 import { Check, Trash2, Upload } from 'lucide-react'
 import { Logo } from '@/components/Logo'
 import { FaviconPresetPicker } from '@/components/admin/FaviconPresetPicker'
@@ -25,8 +26,6 @@ export function AdminSiteSettingsPage() {
   const [faviconServiceUrl, setFaviconServiceUrl] = useState('')
   const [openInNewTab, setOpenInNewTab] = useState(true)
 
-  const [notice, setNotice] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [uploadingLogo, setUploadingLogo] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -47,21 +46,19 @@ export function AdminSiteSettingsPage() {
     const file = e.target.files?.[0]
     if (!file) return
     if (file.size > 1024 * 1024) {
-      setError('文件大小不能超过 1MB')
+      notifyError('文件大小不能超过 1MB')
       return
     }
     setUploadingLogo(true)
-    setError(null)
-    setNotice(null)
     try {
       const res = await api.uploadLogo(file)
       qc.setQueryData<{ site: SiteDTO }>(['settings'], (old) =>
         old ? { site: { ...old.site, logoUrl: res.logoUrl } } : old,
       )
       void refreshHome()
-      setNotice('Logo 已成功更新')
+      notifySuccess('Logo 已成功更新')
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Logo 上传失败')
+      notifyError(err, 'Logo 上传失败')
     } finally {
       setUploadingLogo(false)
       if (fileInputRef.current) fileInputRef.current.value = ''
@@ -75,17 +72,15 @@ export function AdminSiteSettingsPage() {
       confirmText: '确认恢复',
     }))) return
     setUploadingLogo(true)
-    setError(null)
-    setNotice(null)
     try {
       await api.removeLogo()
       qc.setQueryData<{ site: SiteDTO }>(['settings'], (old) =>
         old ? { site: { ...old.site, logoUrl: null } } : old,
       )
       void refreshHome()
-      setNotice('已恢复为默认 Logo')
+      notifySuccess('已恢复为默认 Logo')
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : '清除 Logo 失败')
+      notifyError(err, '清除 Logo 失败')
     } finally {
       setUploadingLogo(false)
     }
@@ -94,8 +89,6 @@ export function AdminSiteSettingsPage() {
   async function save(e: React.FormEvent) {
     e.preventDefault()
     setSaving(true)
-    setNotice(null)
-    setError(null)
     try {
       const res = await api.updateSettings({
         name,
@@ -108,9 +101,9 @@ export function AdminSiteSettingsPage() {
       })
       qc.setQueryData(['settings'], res)
       void refreshHome()
-      setNotice('站点设置已成功保存')
+      notifySuccess('站点设置已成功保存')
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : '保存失败')
+      notifyError(err, '保存失败')
     } finally {
       setSaving(false)
     }
@@ -126,9 +119,6 @@ export function AdminSiteSettingsPage() {
       </div>
 
       <form onSubmit={save} className='space-y-6'>
-        {notice && <Notice kind='success'>{notice}</Notice>}
-        {error && <Notice kind='error'>{error}</Notice>}
-
         <Card className='shadow-xs'>
           <CardHeader>
             <CardTitle>站点信息</CardTitle>

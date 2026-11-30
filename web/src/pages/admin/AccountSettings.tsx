@@ -1,12 +1,13 @@
 import { useState, useEffect } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { api, ApiError } from '@/lib/api'
+import { api } from '@/lib/api'
+import { notifyError, notifySuccess } from '@/lib/toast'
 import { useApiToken, useMe, useSecuritySettings } from '@/lib/query'
 import { startPrivateSession } from '@/lib/pwa-cache'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { Field, Notice } from '@/components/Field'
+import { Field } from '@/components/Field'
 import { useConfirm } from '@/components/ui/confirm-dialog'
 import { ShieldCheck, Key, Clock, Copy, Check, Trash2, Plus, Eye, EyeOff } from 'lucide-react'
 
@@ -23,8 +24,6 @@ export function AdminAccountSettingsPage() {
   const [sessionTtlHours, setSessionTtlHours] = useState('720')
   const [sessionSaving, setSessionSaving] = useState(false)
 
-  const [notice, setNotice] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
   const { data: token, isLoading: tokenLoading } = useApiToken()
@@ -38,11 +37,9 @@ export function AdminAccountSettingsPage() {
 
   async function handleSessionUpdate(e: React.FormEvent) {
     e.preventDefault()
-    setNotice(null)
-    setError(null)
     const hours = Number(sessionTtlHours)
     if (!Number.isInteger(hours) || hours < 1 || hours > 8760) {
-      setError('会话有效期需为 1–8760 小时')
+      notifyError('会话有效期需为 1–8760 小时')
       return
     }
     setSessionSaving(true)
@@ -50,9 +47,9 @@ export function AdminAccountSettingsPage() {
       const res = await api.updateSecuritySettings({ sessionTtlHours: hours })
       qc.setQueryData(['security-settings'], res)
       setSessionTtlHours(String(res.security.sessionTtlHours))
-      setNotice('会话有效期已更新，新登录后生效')
+      notifySuccess('会话有效期已更新，新登录后生效')
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : '保存会话设置失败')
+      notifyError(err, '保存会话设置失败')
     } finally {
       setSessionSaving(false)
     }
@@ -60,11 +57,9 @@ export function AdminAccountSettingsPage() {
 
   async function handleUpdate(e: React.FormEvent) {
     e.preventDefault()
-    setNotice(null)
-    setError(null)
 
     if (newPassword && newPassword !== confirmPassword) {
-      setError('两次输入的新密码不一致')
+      notifyError('两次输入的新密码不一致')
       return
     }
 
@@ -79,12 +74,12 @@ export function AdminAccountSettingsPage() {
       qc.setQueryData(['me'], (current: typeof me) => current
         ? { ...current, username: res.username, expiresAt: res.expiresAt ?? current.expiresAt }
         : current)
-      setNotice('账户与密码已成功更新')
+      notifySuccess('账户与密码已成功更新')
       setCurrentPassword('')
       setNewPassword('')
       setConfirmPassword('')
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : '更新账户失败，请检查当前密码是否正确')
+      notifyError(err, '更新账户失败，请检查当前密码是否正确')
     } finally {
       setSaving(false)
     }
@@ -97,14 +92,13 @@ export function AdminAccountSettingsPage() {
       confirmText: '确认生成',
     }))) return
     setTokenOperating(true)
-    setError(null)
     try {
       const res = await api.createToken()
       qc.setQueryData(['api-token'], { token: res.token })
       setTokenVisible(true)
-      setNotice('API 访问令牌已生成')
+      notifySuccess('API 访问令牌已生成')
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : '生成令牌失败')
+      notifyError(err, '生成令牌失败')
     } finally {
       setTokenOperating(false)
     }
@@ -117,13 +111,12 @@ export function AdminAccountSettingsPage() {
       confirmText: '确认撤回',
     }))) return
     setTokenOperating(true)
-    setError(null)
     try {
       await api.deleteToken()
       qc.setQueryData(['api-token'], { token: null })
-      setNotice('API 访问令牌已撤回')
+      notifySuccess('API 访问令牌已撤回')
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : '撤回令牌失败')
+      notifyError(err, '撤回令牌失败')
     } finally {
       setTokenOperating(false)
     }
@@ -135,7 +128,7 @@ export function AdminAccountSettingsPage() {
       setTokenCopied(true)
       setTimeout(() => setTokenCopied(false), 2000)
     } catch {
-      setError('复制令牌失败，请重试')
+      notifyError('复制令牌失败，请重试')
     }
   }
 
@@ -147,9 +140,6 @@ export function AdminAccountSettingsPage() {
           修改管理员账户凭据与外部 API 访问令牌。
         </p>
       </div>
-
-      {notice && <Notice kind='success'>{notice}</Notice>}
-      {error && <Notice kind='error'>{error}</Notice>}
 
       <Card className='shadow-xs'>
         <CardHeader>

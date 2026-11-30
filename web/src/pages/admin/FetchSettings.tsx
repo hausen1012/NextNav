@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { api, ApiError, type FetchSettingsDTO } from '@/lib/api'
+import { api, type FetchSettingsDTO } from '@/lib/api'
+import { notifyError, notifySuccess } from '@/lib/toast'
 import { useFetchSettings } from '@/lib/query'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { Field, Notice } from '@/components/Field'
+import { Field } from '@/components/Field'
 import { Check } from 'lucide-react'
 
 function bytesToMB(bytes?: number): string {
@@ -43,8 +44,6 @@ export function AdminFetchSettingsPage() {
   const [settings, setSettings] = useState<FetchSettingsDTO | null>(null)
   const [htmlMaxMB, setHtmlMaxMB] = useState('')
   const [iconMaxMB, setIconMaxMB] = useState('')
-  const [notice, setNotice] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
@@ -59,14 +58,12 @@ export function AdminFetchSettingsPage() {
     e.preventDefault()
     if (!settings) return
     setSaving(true)
-    setNotice(null)
-    setError(null)
     try {
       const res = await api.updateFetchSettings(settings)
       qc.setQueryData(['fetch-settings'], res)
-      setNotice('网络请求设置已成功保存')
+      notifySuccess('网络请求设置已成功保存')
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : '保存失败')
+      notifyError(err, '保存失败')
     } finally {
       setSaving(false)
     }
@@ -82,9 +79,6 @@ export function AdminFetchSettingsPage() {
       </div>
 
       <form onSubmit={save} className='space-y-6'>
-        {notice && <Notice kind='success'>{notice}</Notice>}
-        {error && <Notice kind='error'>{error}</Notice>}
-
         <Card className='shadow-xs'>
           <CardHeader>
             <CardTitle>出站代理</CardTitle>

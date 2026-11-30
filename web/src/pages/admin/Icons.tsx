@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { HardDrive, ImageOff, RefreshCw, Search, Trash2 } from 'lucide-react'
 import { api, iconPreviewUrl, type IconFileDTO } from '@/lib/api'
+import { notifyError, notifySuccess } from '@/lib/toast'
 import { useIcons } from '@/lib/query'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -23,7 +24,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { Notice } from '@/components/Field'
 import { useConfirm } from '@/components/ui/confirm-dialog'
 import { cn } from '@/lib/utils'
 
@@ -48,8 +48,6 @@ export function AdminIconsPage() {
   const [pageSize, setPageSize] = useState(10)
   const [deleting, setDeleting] = useState<IconFileDTO | null>(null)
   const [busy, setBusy] = useState(false)
-  const [notice, setNotice] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
   const [broken, setBroken] = useState<Set<string>>(new Set())
 
   const { data, isLoading, refetch } = useIcons({ page, pageSize, keyword, kind, usage })
@@ -66,14 +64,12 @@ export function AdminIconsPage() {
 
   async function handlePurge() {
     setBusy(true)
-    setNotice(null)
-    setError(null)
     try {
       const r = await api.purgeIcons()
-      setNotice(`已清理 ${r.removed} 个未引用图标，释放 ${formatBytes(r.bytes)}`)
+      notifySuccess(`已清理 ${r.removed} 个未引用图标，释放 ${formatBytes(r.bytes)}`)
       await refresh()
     } catch (err) {
-      setError(err instanceof Error ? err.message : '清理未引用图标失败')
+      notifyError(err, '清理未引用图标失败')
     } finally {
       setBusy(false)
     }
@@ -86,14 +82,12 @@ export function AdminIconsPage() {
       confirmText: '确认清空',
     }))) return
     setBusy(true)
-    setNotice(null)
-    setError(null)
     try {
       const r = await api.purgeFaviconCache()
-      setNotice(`已清理 ${r.removed} 个缓存文件，释放 ${formatBytes(r.bytes)}`)
+      notifySuccess(`已清理 ${r.removed} 个缓存文件，释放 ${formatBytes(r.bytes)}`)
       await refresh()
     } catch (err) {
-      setError(err instanceof Error ? err.message : '清理 Favicon 缓存失败')
+      notifyError(err, '清理 Favicon 缓存失败')
     } finally {
       setBusy(false)
     }
@@ -102,14 +96,13 @@ export function AdminIconsPage() {
   async function handleDelete() {
     if (!deleting) return
     setBusy(true)
-    setError(null)
     try {
       const r = await api.deleteIcon(deleting.path)
-      setNotice(`已删除图标文件，释放 ${formatBytes(r.bytes)}`)
+      notifySuccess(`已删除图标文件，释放 ${formatBytes(r.bytes)}`)
       setDeleting(null)
       await refresh()
     } catch (err) {
-      setError(err instanceof Error ? err.message : '删除图标文件失败')
+      notifyError(err, '删除图标文件失败')
     } finally {
       setBusy(false)
     }
@@ -133,9 +126,6 @@ export function AdminIconsPage() {
           <span>重新扫描</span>
         </Button>
       </div>
-
-      {notice && <Notice kind='success'>{notice}</Notice>}
-      {error && <Notice kind='error'>{error}</Notice>}
 
       <div className='grid gap-3 sm:grid-cols-3'>
         <Card className='gap-1.5 py-3'>

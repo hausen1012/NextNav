@@ -4,6 +4,7 @@ import { registerSW } from 'virtual:pwa-register'
 import { App } from './App'
 import { Providers } from './lib/query'
 import { ConfirmDialogProvider } from './components/ui/confirm-dialog'
+import { ToastViewport } from './components/ui/toast'
 import { initializePwaCache } from './lib/pwa-cache'
 import './index.css'
 
@@ -18,6 +19,7 @@ async function renderApp() {
       <Providers>
         <ConfirmDialogProvider>
           <App />
+          <ToastViewport />
         </ConfirmDialogProvider>
       </Providers>
     </StrictMode>,

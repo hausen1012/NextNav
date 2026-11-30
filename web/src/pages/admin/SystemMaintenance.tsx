@@ -1,9 +1,9 @@
 import { useState, useRef } from 'react'
-import { api, ApiError } from '@/lib/api'
+import { api } from '@/lib/api'
+import { notifyError, notifySuccess } from '@/lib/toast'
 import { useInvalidateAllData } from '@/lib/query'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Notice } from '@/components/Field'
 import { useConfirm } from '@/components/ui/confirm-dialog'
 import { RefreshCw, Download, Upload, Database } from 'lucide-react'
 
@@ -12,8 +12,6 @@ export function AdminSystemMaintenancePage() {
   const confirm = useConfirm()
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  const [notice, setNotice] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
   const [exporting, setExporting] = useState(false)
   const [importing, setImporting] = useState(false)
   const [importMode, setImportMode] = useState<'merge' | 'overwrite'>('merge')
@@ -21,8 +19,6 @@ export function AdminSystemMaintenancePage() {
 
   async function handleExport() {
     setExporting(true)
-    setNotice(null)
-    setError(null)
     try {
       const data = await api.exportBackup()
       const jsonStr = JSON.stringify(data, null, 2)
@@ -34,9 +30,9 @@ export function AdminSystemMaintenancePage() {
       a.download = `nextnav-backup-${date}.json`
       a.click()
       URL.revokeObjectURL(url)
-      setNotice('备份数据已成功导出')
+      notifySuccess('备份数据已成功导出')
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : '备份导出失败')
+      notifyError(err, '备份导出失败')
     } finally {
       setExporting(false)
     }
@@ -45,7 +41,7 @@ export function AdminSystemMaintenancePage() {
   async function handleImport(e: React.FormEvent) {
     e.preventDefault()
     if (!importFile) {
-      setError('请先选择要导入的 JSON 备份文件')
+      notifyError('请先选择要导入的 JSON 备份文件')
       return
     }
     if (importMode === 'overwrite') {
@@ -56,18 +52,16 @@ export function AdminSystemMaintenancePage() {
       }))) return
     }
     setImporting(true)
-    setNotice(null)
-    setError(null)
     try {
       const text = await importFile.text()
       const json = JSON.parse(text)
       const res = await api.importBackup(json, importMode)
       invalidate()
-      setNotice(`导入完成：已导入 ${res.importedCategories} 个分类、${res.importedLinks} 条链接`)
+      notifySuccess(`导入完成：已导入 ${res.importedCategories} 个分类、${res.importedLinks} 条链接`)
       setImportFile(null)
       if (fileInputRef.current) fileInputRef.current.value = ''
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : '导入失败，请检查文件格式')
+      notifyError(err, '导入失败，请检查文件格式')
     } finally {
       setImporting(false)
     }
@@ -81,9 +75,6 @@ export function AdminSystemMaintenancePage() {
           数据备份恢复与缓存刷新。
         </p>
       </div>
-
-      {notice && <Notice kind='success'>{notice}</Notice>}
-      {error && <Notice kind='error'>{error}</Notice>}
 
       <Card className='shadow-xs'>
         <CardHeader>
@@ -177,7 +168,7 @@ export function AdminSystemMaintenancePage() {
               className='gap-2 text-xs'
               onClick={() => {
                 invalidate()
-                setNotice('已刷新最新数据缓存')
+                notifySuccess('已刷新最新数据缓存')
               }}
             >
               <RefreshCw className='size-3.5' />

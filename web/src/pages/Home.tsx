@@ -9,6 +9,7 @@ import {
   clearSessionCache,
 } from '@/lib/query'
 import { api, type CategoryDTO, type GroupDTO, type LinkDTO } from '@/lib/api'
+import { notifyError, notifySuccess } from '@/lib/toast'
 import { LinkCard } from '@/components/LinkCard'
 import { CategoryIcon } from '@/components/CategoryIcon'
 import { CategoryContextMenu } from '@/components/CategoryContextMenu'
@@ -112,7 +113,6 @@ export function HomePage() {
     isPrivate: false,
   })
   const [categorySubmitting, setCategorySubmitting] = useState(false)
-  const [categoryFormError, setCategoryFormError] = useState<string | null>(null)
 
   const [deletingCategory, setDeletingCategory] = useState<{ id: number; name: string } | null>(null)
   const [deleteCategoryMode, setDeleteCategoryMode] = useState<'delete' | 'move'>('delete')
@@ -363,15 +363,15 @@ export function HomePage() {
       await api.deleteLink(deletingLink.id)
       await invalidate()
       setDeletingLink(null)
+      notifySuccess('链接已删除')
     } catch (err) {
-      console.error('Delete link failed', err)
+      notifyError(err, '删除链接失败')
     } finally {
       setIsDeletingLink(false)
     }
   }
 
   const openCreateCategoryModal = (defaultParentId?: number | null) => {
-    setCategoryFormError(null)
     setCategoryModal({
       open: true,
       mode: 'create',
@@ -393,7 +393,6 @@ export function HomePage() {
     sort?: number
     isPrivate?: boolean
   }) => {
-    setCategoryFormError(null)
     setCategoryModal({
       open: true,
       mode: 'edit',
@@ -410,12 +409,11 @@ export function HomePage() {
   const handleSaveCategory = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!categoryModal.name.trim()) {
-      setCategoryFormError('请输入分类名称')
+      notifyError('请输入分类名称')
       return
     }
 
     setCategorySubmitting(true)
-    setCategoryFormError(null)
     try {
       const payload = {
         name: categoryModal.name.trim(),
@@ -434,8 +432,9 @@ export function HomePage() {
 
       await invalidate()
       setCategoryModal((prev) => ({ ...prev, open: false }))
+      notifySuccess(categoryModal.mode === 'create' ? '分类已新建' : '分类已更新')
     } catch (err) {
-      setCategoryFormError(err instanceof Error ? err.message : '保存分类失败')
+      notifyError(err, '保存分类失败')
     } finally {
       setCategorySubmitting(false)
     }
@@ -453,8 +452,9 @@ export function HomePage() {
       await invalidate()
       setDeletingCategory(null)
       setCategoryModal((prev) => ({ ...prev, open: false }))
+      notifySuccess('分类已删除')
     } catch (err) {
-      console.error('Delete category failed', err)
+      notifyError(err, '删除分类失败')
     } finally {
       setIsDeletingCat(false)
     }
@@ -1099,12 +1099,6 @@ export function HomePage() {
                 <X className='size-4' />
               </button>
             </div>
-
-            {categoryFormError && (
-              <div className='mt-3 rounded-lg bg-red-50 p-2.5 text-xs text-red-600 dark:bg-red-950/40 dark:text-red-400'>
-                {categoryFormError}
-              </div>
-            )}
 
             <form onSubmit={handleSaveCategory} className='mt-4 space-y-4 text-xs'>
               <div>

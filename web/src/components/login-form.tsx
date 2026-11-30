@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { LogIn, Loader2 } from 'lucide-react'
-import { api, ApiError } from '@/lib/api'
+import { api } from '@/lib/api'
+import { notifyError, notifySuccess } from '@/lib/toast'
 import { startPrivateSession } from '@/lib/pwa-cache'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -11,12 +12,10 @@ export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
   const qc = useQueryClient()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
-  const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
-    setError(null)
     setBusy(true)
     try {
       const res = await api.login(username.trim(), password)
@@ -28,8 +27,9 @@ export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
         expiresAt: res.expiresAt,
       })
       onSuccess()
+      notifySuccess('登录成功')
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : '登录失败，请检查账号与密码')
+      notifyError(err, '登录失败，请检查账号与密码')
     } finally {
       setBusy(false)
     }
@@ -67,12 +67,6 @@ export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
           disabled={busy}
         />
       </div>
-
-      {error && (
-        <div className='rounded-md border border-destructive/20 bg-destructive/10 px-3 py-2 text-xs text-destructive'>
-          {error}
-        </div>
-      )}
 
       <Button type='submit' className='mt-2 w-full' disabled={busy}>
         {busy ? (
