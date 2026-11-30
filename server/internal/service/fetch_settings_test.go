@@ -16,8 +16,12 @@ func TestFetchSettingsOverrideAndPersist(t *testing.T) {
 	defer st.Close()
 
 	svc := New(st)
-	if got := svc.GetFetchSettings(); got != defaultFetchSettings() {
-		t.Fatalf("expected defaults, got %+v", got)
+	wantEmpty := FetchSettingsDTO{CheckInterval: defaultCheckInterval}
+	if got := svc.GetFetchSettings(); got != wantEmpty {
+		t.Fatalf("expected unconfigured overrides to be empty, got %+v", got)
+	}
+	if policy, _ := svc.fetchRuntime(); policy.HTMLUserAgent != defaultHTMLUserAgent || policy.MetaTimeout != 15*time.Second || policy.HealthConcurrency != 5 {
+		t.Fatalf("expected runtime policy defaults, got %+v", policy)
 	}
 
 	ua := "test-ua"
@@ -72,8 +76,12 @@ func TestFetchSettingsResetToDefault(t *testing.T) {
 	if err != nil {
 		t.Fatalf("reset overrides: %v", err)
 	}
-	if reset != defaultFetchSettings() {
-		t.Fatalf("expected defaults after reset, got %+v", reset)
+	wantEmpty := FetchSettingsDTO{CheckInterval: defaultCheckInterval}
+	if reset != wantEmpty {
+		t.Fatalf("expected empty overrides after reset, got %+v", reset)
+	}
+	if policy, _ := svc.fetchRuntime(); policy.HTMLUserAgent != defaultHTMLUserAgent || policy.MetaTimeout != 15*time.Second {
+		t.Fatalf("expected runtime policy restored to defaults, got %+v", policy)
 	}
 }
 

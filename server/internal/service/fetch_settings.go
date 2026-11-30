@@ -69,38 +69,22 @@ type UpdateFetchSettingsInput struct {
 	ProxyURL              *string `json:"proxyUrl"`
 }
 
-func defaultFetchSettings() FetchSettingsDTO {
-	p := defaultFetchPolicy()
-	return FetchSettingsDTO{
-		HTMLUserAgent:     p.HTMLUserAgent,
-		IconUserAgent:     p.IconUserAgent,
-		HealthUserAgent:   p.HealthUserAgent,
-		ClientTimeoutMs:   int(p.ClientTimeout / time.Millisecond),
-		MetaTimeoutMs:     int(p.MetaTimeout / time.Millisecond),
-		FaviconTimeoutMs:  int(p.FaviconTimeout / time.Millisecond),
-		HealthTimeoutMs:   int(p.HealthTimeout / time.Millisecond),
-		HTMLMaxBytes:      int(p.HTMLMaxBytes),
-		IconMaxBytes:      int(p.IconMaxBytes),
-		HealthConcurrency: p.HealthConcurrency,
-		CheckInterval:     defaultCheckInterval,
-	}
-}
-
+// fetchSettingsFromStore 仅返回已持久化的覆盖配置；未配置字段保持零值，运行时由 fetchPolicyFromSettings 回退代码默认值。
 func (s *Service) fetchSettingsFromStore() FetchSettingsDTO {
-	d := defaultFetchSettings()
-	d.HTMLUserAgent = s.store.GetSetting(settingFetchHTMLUserAgent, d.HTMLUserAgent)
-	d.IconUserAgent = s.store.GetSetting(settingFetchIconUserAgent, d.IconUserAgent)
-	d.HealthUserAgent = s.store.GetSetting(settingFetchHealthUserAgent, d.HealthUserAgent)
-	d.ClientTimeoutMs = s.settingInt(settingFetchClientTimeout, d.ClientTimeoutMs)
-	d.MetaTimeoutMs = s.settingInt(settingFetchMetaTimeout, d.MetaTimeoutMs)
-	d.FaviconTimeoutMs = s.settingInt(settingFetchFaviconTimeout, d.FaviconTimeoutMs)
-	d.HealthTimeoutMs = s.settingInt(settingFetchHealthTimeout, d.HealthTimeoutMs)
-	d.HTMLMaxBytes = s.settingInt(settingFetchHTMLMaxBytes, d.HTMLMaxBytes)
-	d.IconMaxBytes = s.settingInt(settingFetchIconMaxBytes, d.IconMaxBytes)
-	d.HealthConcurrency = s.settingInt(settingFetchHealthWorkers, d.HealthConcurrency)
-	d.FaviconAllowedDomains = s.store.GetSetting(settingFaviconAllowedDomains, d.FaviconAllowedDomains)
-	d.ProxyURL = s.store.GetSetting(settingProxyURL, d.ProxyURL)
-	return d
+	return FetchSettingsDTO{
+		HTMLUserAgent:         s.store.GetSetting(settingFetchHTMLUserAgent, ""),
+		IconUserAgent:         s.store.GetSetting(settingFetchIconUserAgent, ""),
+		HealthUserAgent:       s.store.GetSetting(settingFetchHealthUserAgent, ""),
+		ClientTimeoutMs:       s.settingInt(settingFetchClientTimeout, 0),
+		MetaTimeoutMs:         s.settingInt(settingFetchMetaTimeout, 0),
+		FaviconTimeoutMs:      s.settingInt(settingFetchFaviconTimeout, 0),
+		HealthTimeoutMs:       s.settingInt(settingFetchHealthTimeout, 0),
+		HTMLMaxBytes:          s.settingInt(settingFetchHTMLMaxBytes, 0),
+		IconMaxBytes:          s.settingInt(settingFetchIconMaxBytes, 0),
+		HealthConcurrency:     s.settingInt(settingFetchHealthWorkers, 0),
+		FaviconAllowedDomains: s.store.GetSetting(settingFaviconAllowedDomains, ""),
+		ProxyURL:              s.store.GetSetting(settingProxyURL, ""),
+	}
 }
 
 func (s *Service) settingInt(key string, def int) int {
@@ -117,9 +101,15 @@ func (s *Service) settingInt(key string, def int) int {
 
 func fetchPolicyFromSettings(d FetchSettingsDTO) FetchPolicy {
 	p := defaultFetchPolicy()
-	p.HTMLUserAgent = d.HTMLUserAgent
-	p.IconUserAgent = d.IconUserAgent
-	p.HealthUserAgent = d.HealthUserAgent
+	if v := strings.TrimSpace(d.HTMLUserAgent); v != "" {
+		p.HTMLUserAgent = v
+	}
+	if v := strings.TrimSpace(d.IconUserAgent); v != "" {
+		p.IconUserAgent = v
+	}
+	if v := strings.TrimSpace(d.HealthUserAgent); v != "" {
+		p.HealthUserAgent = v
+	}
 	p.ClientTimeout = fetchDuration(d.ClientTimeoutMs, p.ClientTimeout)
 	p.MetaTimeout = fetchDuration(d.MetaTimeoutMs, p.MetaTimeout)
 	p.FaviconTimeout = fetchDuration(d.FaviconTimeoutMs, p.FaviconTimeout)
