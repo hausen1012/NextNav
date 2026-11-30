@@ -15,7 +15,7 @@
 | 方法 | 路径 | 说明 |
 |---|---|---|
 | GET | `/api/health` | 健康检查 |
-| POST | `/api/login` | 登录（带限流） |
+| POST | `/api/login` | 登录 |
 | POST | `/api/logout` | 登出 |
 | GET | `/api/me` | 当前身份与会话信息 |
 | GET | `/api/home` | 首页数据，访客自动隐藏私有内容 |

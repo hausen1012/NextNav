@@ -112,12 +112,6 @@ type loginReq struct {
 }
 
 func (a *API) Login(w http.ResponseWriter, r *http.Request) {
-	ip := clientIP(r)
-	if a.limiter.blocked(ip) {
-		httpx.Fail(w, http.StatusTooManyRequests, "rate_limited", "登录尝试过于频繁，请稍后再试")
-		return
-	}
-
 	var req loginReq
 	if err := httpx.DecodeJSON(r, &req); err != nil {
 		httpx.Fail(w, http.StatusBadRequest, "bad_request", "请求格式不正确")
@@ -127,13 +121,11 @@ func (a *API) Login(w http.ResponseWriter, r *http.Request) {
 
 	storedUser, ok := a.Service.Authenticate(req.Username, req.Password)
 	if !ok {
-		a.limiter.fail(ip)
 		httpx.Fail(w, http.StatusUnauthorized, "bad_credentials", "用户名或密码错误")
 		return
 	}
 
-	a.limiter.reset(ip)
-	slogx.Debug("管理员登录成功", "username", storedUser, "ip", ip)
+	slogx.Debug("管理员登录成功", "username", storedUser, "ip", clientIP(r))
 	expiresAt := a.issueSession(w, r)
 	httpx.JSON(w, http.StatusOK, map[string]any{
 		"user":      map[string]string{"username": storedUser},
@@ -228,7 +220,7 @@ func clientIP(r *http.Request) string {
 
 	// 仅当前置连接来自本地回环或私有内网地址（表明请求经由本机/内网反向代理转发）时，
 	// 才信任反向代理透传的 X-Real-IP / X-Forwarded-For；
-	// 否则直接以远程连接 IP 为准，防止公网直连客户端伪造请求头绕过防爆破限流。
+	// 否则直接以远程连接 IP 为准，避免公网直连客户端伪造客户端地址。
 	if isPrivateOrLocalIP(remoteHost) {
 		if xrip := strings.TrimSpace(r.Header.Get("X-Real-IP")); xrip != "" {
 			if net.ParseIP(xrip) != nil {

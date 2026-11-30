@@ -9,6 +9,5 @@ import (
 // API holds every dependency a handler needs.
 type API struct {
 	Service    *service.Service
-	limiter    *ipLimiter
 	spaHandler http.Handler
 }

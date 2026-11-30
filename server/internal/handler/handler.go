@@ -13,7 +13,6 @@ import (
 func NewAPI(svc *service.Service, spaFS fs.FS) *API {
 	return &API{
 		Service:    svc,
-		limiter:    newIPLimiter(),
 		spaHandler: newSPAHandler(spaFS),
 	}
 }
