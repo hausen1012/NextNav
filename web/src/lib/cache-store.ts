@@ -22,8 +22,6 @@ export const CACHE_NAMES = {
   icons: 'nextnav-icons-v1',
 } as const
 
-export const LEGACY_CACHE_NAMES = ['api-home-cache', 'api-me-cache', 'site-icons-cache']
-
 export const CACHE_HEADERS = {
   requestScope: 'X-NextNav-Cache-Scope',
   requestEpoch: 'X-NextNav-Cache-Epoch',
@@ -41,11 +39,6 @@ export const CACHE_MESSAGES = {
 } as const
 
 export const PUBLIC_CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000
-
-export function normalizeExpiry(value: number): number {
-  if (!Number.isFinite(value) || value <= 0) return 0
-  return value < 1_000_000_000_000 ? value * 1000 : value
-}
 
 export function defaultCacheState(): CacheState {
   return { scope: 'public', expiresAt: 0, epoch: 0, updatedAt: 0 }

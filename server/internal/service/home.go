@@ -47,9 +47,6 @@ func (s *Service) GetPublicSite() PublicSiteDTO {
 	desc := s.store.GetSetting("site.description", "")
 	brandText := s.store.GetSetting("site.brand_text", "极简个人导航系统")
 	bgLight := s.store.GetSetting("site.backgroundLight", "")
-	if bgLight == "" {
-		bgLight = s.store.GetSetting("site.background", "")
-	}
 	bgDark := s.store.GetSetting("site.backgroundDark", "")
 	logo := s.store.GetSetting("site.logo_path", "")
 	openNew := s.store.GetSetting("link.open_in_new_tab", "1") == "1"

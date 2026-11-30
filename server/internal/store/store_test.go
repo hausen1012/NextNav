@@ -1,10 +1,6 @@
 package store
 
-import (
-	"os"
-	"path/filepath"
-	"testing"
-)
+import "testing"
 
 func TestOpenAppliesSchemaIdempotently(t *testing.T) {
 	dir := t.TempDir()
@@ -48,42 +44,6 @@ func TestOpenAppliesSchemaIdempotently(t *testing.T) {
 	}
 	if legacy != 0 {
 		t.Fatalf("legacy tables still exist: %d", legacy)
-	}
-}
-
-func TestMigrateIconLayout(t *testing.T) {
-	dir := t.TempDir()
-	legacyFiles := []string{
-		filepath.Join("icons", "ab", "cd", "0000000000000000.png"),
-		filepath.Join("favicon-cache", "aa", "bb", "cache.png"),
-	}
-	for _, rel := range legacyFiles {
-		full := filepath.Join(dir, rel)
-		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
-			t.Fatalf("mkdir %s: %v", rel, err)
-		}
-		if err := os.WriteFile(full, []byte("icon"), 0o644); err != nil {
-			t.Fatalf("write %s: %v", rel, err)
-		}
-	}
-
-	st, err := Open(dir)
-	if err != nil {
-		t.Fatalf("open store: %v", err)
-	}
-	defer st.Close()
-
-	newFiles := []string{
-		filepath.Join("icons", "asset", "ab", "cd", "0000000000000000.png"),
-		filepath.Join("icons", "favicon", "aa", "bb", "cache.png"),
-	}
-	for _, rel := range newFiles {
-		if _, err := os.Stat(filepath.Join(dir, rel)); err != nil {
-			t.Fatalf("migrated file %s missing: %v", rel, err)
-		}
-	}
-	if _, err := os.Stat(filepath.Join(dir, "favicon-cache")); !os.IsNotExist(err) {
-		t.Fatalf("old favicon-cache dir should be gone, stat err = %v", err)
 	}
 }
 

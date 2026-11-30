@@ -9,14 +9,12 @@ import {
   CACHE_HEADERS,
   CACHE_MESSAGES,
   CACHE_NAMES,
-  LEGACY_CACHE_NAMES,
   PUBLIC_CACHE_TTL_MS,
   canServeCachedData,
   collectPublicIconUrls,
   defaultCacheState,
   getCacheState,
   isCacheMetadataUsable,
-  normalizeExpiry,
   setCacheState,
   shouldCacheApiResponse,
   type CacheMetadata,
@@ -193,7 +191,7 @@ async function processNetworkResponse(
   }
 
   const now = Date.now()
-  const sessionExpiry = normalizeExpiry(Number(response.headers.get(sessionExpiryHeader)))
+  const sessionExpiry = Number(response.headers.get(sessionExpiryHeader))
   const expiresAt = scope === 'private' ? sessionExpiry : now + PUBLIC_CACHE_TTL_MS
   if (scope === 'private' && (!Number.isFinite(expiresAt) || expiresAt <= now)) return response
 
@@ -300,9 +298,6 @@ self.addEventListener('install', () => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
-    await Promise.all(LEGACY_CACHE_NAMES.map((name) => caches.delete(name)))
-    const publicCache = await caches.open(CACHE_NAMES.public)
-    await publicCache.delete(cacheKey('/api/me'))
     const state = await getCacheState()
     if (state.scope === 'private' && state.expiresAt <= Date.now()) {
       await invalidatePrivateState()

@@ -62,19 +62,6 @@ func (s *Service) initCookieKey() {
 		}
 	}
 
-	// 历史兼容：如果旧数据库 setting 中留有密钥，迁移至独立受保护文件并从数据库中抹除
-	if old := s.store.GetSetting("secret.cookie_key", ""); old != "" {
-		if raw, err := hex.DecodeString(old); err == nil && len(raw) == 32 {
-			s.setCookieKey(raw)
-			if err := writeCookieKeyFile(keyFile, raw); err != nil {
-				slog.Error("migrate cookie key failed", "err", err)
-				return
-			}
-			_ = s.store.DeleteSetting("secret.cookie_key")
-			return
-		}
-	}
-
 	buf := make([]byte, 32)
 	if _, err := rand.Read(buf); err != nil {
 		panic(fmt.Errorf("generate cookie key: %w", err))

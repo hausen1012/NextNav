@@ -5,7 +5,6 @@ import {
   collectPublicIconUrls,
   defaultCacheState,
   isCacheMetadataUsable,
-  normalizeExpiry,
   shouldCacheApiResponse,
   type CacheMetadata,
   type CacheState,
@@ -142,14 +141,6 @@ describe('PWA 缓存有效性', () => {
     expect(shouldCacheApiResponse('/api/home', 'private')).toBe(true)
     expect(shouldCacheApiResponse('/api/me', 'private')).toBe(true)
     expect(shouldCacheApiResponse('/api/me', 'public')).toBe(false)
-  })
-
-  it('将服务端秒级到期时间转换为毫秒', () => {
-    const seconds = Math.floor(now / 1000)
-    expect(normalizeExpiry(seconds)).toBe(seconds * 1000)
-    expect(normalizeExpiry(now)).toBe(now)
-    expect(normalizeExpiry(0)).toBe(0)
-    expect(normalizeExpiry(Number.NaN)).toBe(0)
   })
 
   it('清理私有缓存时保留公开导航图标', () => {

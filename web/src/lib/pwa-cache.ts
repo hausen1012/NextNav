@@ -5,7 +5,6 @@ import {
   CACHE_NAMES,
   defaultCacheState,
   getCacheState,
-  normalizeExpiry,
   setCacheState,
   type CacheScope,
   type CacheState,
@@ -210,17 +209,16 @@ export async function resetPwaCache(scope: CacheScope = 'public', expiresAt = 0,
 }
 
 export async function startPrivateSession(expiresAt: number) {
-  const expiry = normalizeExpiry(expiresAt)
-  if (expiry <= Date.now()) {
+  if (expiresAt <= Date.now()) {
     await resetPwaCache('public')
     return
   }
-  await resetPwaCache('private', expiry)
+  await resetPwaCache('private', expiresAt)
 }
 
 export async function observeSession(session: { auth: string; authMethod?: string; expiresAt?: number }) {
   if (session.auth === 'admin' && session.authMethod === 'cookie' && session.expiresAt) {
-    const expiry = normalizeExpiry(session.expiresAt)
+    const expiry = session.expiresAt
     if (expiry <= Date.now()) {
       await resetPwaCache('public')
       return
