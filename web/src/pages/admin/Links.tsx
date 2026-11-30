@@ -79,6 +79,7 @@ export function AdminLinksPage() {
 
   const { data: checkStatus, refetch: refetchCheckStatus } = useCheckStatus()
   const [isStartingCheck, setIsStartingCheck] = useState(false)
+  const [checkingId, setCheckingId] = useState<number | null>(null)
   const wasRunningRef = useRef(false)
 
   useEffect(() => {
@@ -96,6 +97,19 @@ export function AdminLinksPage() {
     } catch {
     } finally {
       setIsStartingCheck(false)
+    }
+  }
+
+  async function handleCheckLink(link: LinkWithMeta) {
+    try {
+      setCheckingId(link.id)
+      await api.checkLink(link.id)
+      await invalidate()
+      notifySuccess(`已检测 ${link.title}`)
+    } catch (err: unknown) {
+      notifyError(err, '检测链接失败')
+    } finally {
+      setCheckingId(null)
     }
   }
 
@@ -512,6 +526,16 @@ export function AdminLinksPage() {
 
                     <TableCell className='text-right'>
                       <div className='flex items-center justify-end gap-1'>
+                        <Button
+                          variant='ghost'
+                          size='icon'
+                          className='size-7'
+                          onClick={() => handleCheckLink(link)}
+                          disabled={checkingId === link.id}
+                          title='检测链接'
+                        >
+                          <RefreshCw className={`size-3.5 ${checkingId === link.id ? 'animate-spin' : ''}`} />
+                        </Button>
                         <Button
                           variant='ghost'
                           size='icon'

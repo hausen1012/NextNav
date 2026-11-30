@@ -4,7 +4,6 @@ import {
   Link2,
   FolderTree,
   AlertTriangle,
-  Activity,
   Plus,
   ExternalLink,
   ArrowUpRight,
@@ -74,7 +73,7 @@ export function AdminOverviewPage() {
         </div>
       </div>
 
-      <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>
+      <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-3'>
         <Card className='shadow-xs'>
           <CardHeader className='flex flex-row items-center justify-between pb-2'>
             <CardTitle className='text-sm font-medium text-muted-foreground'>链接总数</CardTitle>
@@ -120,22 +119,6 @@ export function AdminOverviewPage() {
             </div>
             <p className='text-xs text-muted-foreground mt-1'>
               {deadLinks.length === 0 ? '所有链接正常' : '项链接失效'}
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className='shadow-xs'>
-          <CardHeader className='flex flex-row items-center justify-between pb-2'>
-            <CardTitle className='text-sm font-medium text-muted-foreground'>站点状态</CardTitle>
-            <Activity className='size-4 text-emerald-500' />
-          </CardHeader>
-          <CardContent>
-            <div className='flex items-center gap-1.5 text-2xl font-bold text-emerald-600 dark:text-emerald-400'>
-              <span className='size-2.5 rounded-full bg-emerald-500 animate-pulse' />
-              <span>运行中</span>
-            </div>
-            <p className='text-xs text-muted-foreground mt-1'>
-              服务响应正常
             </p>
           </CardContent>
         </Card>

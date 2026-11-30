@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"nextnav/internal/httpx"
+	"nextnav/internal/slogx"
 )
 
 // NewRouter builds the full HTTP surface: API routes, icon files and the
@@ -40,6 +41,7 @@ func NewRouter(a *API) http.Handler {
 
 	// --- health checks ---
 	mux.HandleFunc("POST /api/links/check-all", a.RequireAdmin(a.CheckAll))
+	mux.HandleFunc("POST /api/links/{id}/check", a.RequireAdmin(a.CheckLink))
 	mux.HandleFunc("GET /api/check/status", a.RequireAdmin(a.GetCheckStatus))
 	mux.HandleFunc("GET /api/checks", a.RequireAdmin(a.ListChecks))
 
@@ -76,6 +78,11 @@ func NewRouter(a *API) http.Handler {
 	mux.HandleFunc("POST /api/icons/purge", a.RequireAdmin(a.PurgeOrphanIcons))
 	mux.HandleFunc("POST /api/icons/favicon-cache/purge", a.RequireAdmin(a.PurgeFaviconCache))
 
+	// Unknown API paths must not fall through to the SPA shell.
+	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
+		httpx.Fail(w, http.StatusNotFound, "not_found", "接口不存在")
+	})
+
 	// Everything else is the SPA (client-side routing + static assets).
 	mux.Handle("/", a.spaHandler)
 
@@ -90,5 +97,10 @@ func NewRouter(a *API) http.Handler {
 }
 
 func (a *API) Health(w http.ResponseWriter, r *http.Request) {
+	if err := a.Service.PingDB(r.Context()); err != nil {
+		slogx.Warn("健康检查失败", "err", err)
+		httpx.JSON(w, http.StatusServiceUnavailable, map[string]string{"status": "unavailable"})
+		return
+	}
 	httpx.JSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }

@@ -8,6 +8,7 @@ import (
 	"nextnav/internal/httpx"
 	"nextnav/internal/service"
 	"nextnav/internal/slogx"
+	"nextnav/internal/store"
 )
 
 // CheckAll triggers a background health check across all links.
@@ -27,6 +28,28 @@ func (a *API) CheckAll(w http.ResponseWriter, r *http.Request) {
 		"started": true,
 		"total":   total,
 	})
+}
+
+// CheckLink 对单条链接执行一次健康检测。
+func (a *API) CheckLink(w http.ResponseWriter, r *http.Request) {
+	id, ok := parseID(r)
+	if !ok {
+		httpx.Fail(w, http.StatusBadRequest, "bad_request", "链接 ID 无效")
+		return
+	}
+
+	link, err := a.Service.CheckLink(id)
+	if err != nil {
+		if errors.Is(err, store.ErrNotFound) {
+			httpx.Fail(w, http.StatusNotFound, "not_found", "链接不存在")
+			return
+		}
+		slogx.Error("单条链接检测失败", "linkId", id, "err", err)
+		httpx.Fail(w, http.StatusInternalServerError, "internal", "检测链接失败")
+		return
+	}
+
+	httpx.JSON(w, http.StatusOK, link)
 }
 
 // GetCheckStatus returns current progress of background check.

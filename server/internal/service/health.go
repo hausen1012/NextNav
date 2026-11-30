@@ -257,6 +257,30 @@ func (s *Service) StartCheckAll() (int, error) {
 	return total, nil
 }
 
+// CheckLink 对单条链接执行一次健康检测并写回结果，返回更新后的链接。
+func (s *Service) CheckLink(id int64) (*LinkDTO, error) {
+	link, err := s.store.GetLink(id)
+	if err != nil {
+		return nil, err
+	}
+	status, _, httpStatus, latencyMs, errorType := s.PerformCheck(link.URL)
+	if err := s.store.RecordLinkCheck(id, httpStatus, latencyMs, errorType, status); err != nil {
+		return nil, err
+	}
+	updated, err := s.store.GetLink(id)
+	if err != nil {
+		return nil, err
+	}
+	return s.toLinkDTO(updated)
+}
+
+// PingDB 检查数据库连通性，供健康检查接口与容器探针使用。
+func (s *Service) PingDB(ctx context.Context) error {
+	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+	return s.store.DB.PingContext(ctx)
+}
+
 // GetCheckStatus returns the current background check progress.
 func (s *Service) GetCheckStatus() CheckStatus {
 	globalChecker.mu.RLock()

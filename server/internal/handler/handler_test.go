@@ -992,12 +992,13 @@ func TestHealthCheckAPI(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create category: %v", err)
 	}
+	// 私网地址被出站策略拦截，检测必然失败，避免测试依赖外部网络。
 	linkID, err := api.Service.Store().CreateLink(&store.Link{
 		CategoryID: catID,
 		Title:      "Local Server",
-		URL:        "https://example.com",
+		URL:        "http://127.0.0.1:1/",
 		Sort:       10,
-		Host:       "example.com",
+		Host:       "127.0.0.1",
 	})
 	if err != nil {
 		t.Fatalf("create link: %v", err)
@@ -1006,6 +1007,13 @@ func TestHealthCheckAPI(t *testing.T) {
 	rec = do(t, h, "POST", fmt.Sprintf("/api/links/%d/check", linkID), reqOpts{cookie: cookie, origin: "http://example.com"})
 	if rec.Code != http.StatusOK {
 		t.Fatalf("single link check: %d %s", rec.Code, rec.Body)
+	}
+	checked := decode[struct {
+		ID     int64  `json:"id"`
+		Status string `json:"status"`
+	}](t, rec)
+	if checked.ID != linkID || checked.Status != "dead" {
+		t.Fatalf("single link check result: id=%d status=%q", checked.ID, checked.Status)
 	}
 
 	// 4. Query checks list
@@ -1829,5 +1837,31 @@ func TestFaviconAccessFollowsRuntimeSettings(t *testing.T) {
 	}
 	if got := requestStatus("https://new.example.com/"); got != http.StatusOK {
 		t.Fatalf("new domain status after update = %d, want 200", got)
+	}
+}
+
+func TestHealthEndpointReportsDatabaseState(t *testing.T) {
+	_, h := newTestAPI(t)
+	rec := do(t, h, "GET", "/api/health", reqOpts{})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("health: %d %s", rec.Code, rec.Body)
+	}
+	body := decode[map[string]string](t, rec)
+	if body["status"] != "ok" {
+		t.Fatalf("health status = %q, want ok", body["status"])
+	}
+}
+
+func TestUnknownAPIPathReturnsJSON404(t *testing.T) {
+	_, h := newTestAPI(t)
+	rec := do(t, h, "GET", "/api/does-not-exist", reqOpts{})
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("unknown api path status = %d, want 404", rec.Code)
+	}
+	if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "application/json") {
+		t.Fatalf("unknown api path content-type = %q, want JSON", ct)
+	}
+	if strings.Contains(rec.Body.String(), "<!doctype") {
+		t.Fatalf("unknown api path fell through to SPA shell: %s", rec.Body)
 	}
 }

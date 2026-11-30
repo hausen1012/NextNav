@@ -369,6 +369,8 @@ export const api = {
   checkAll: () =>
     request<{ started: boolean; total: number }>('/api/links/check-all', { method: 'POST' }),
 
+  checkLink: (id: number) => request<LinkDTO>(`/api/links/${id}/check`, { method: 'POST' }),
+
   getCheckStatus: () =>
     request<CheckStatusResponse>('/api/check/status'),
 

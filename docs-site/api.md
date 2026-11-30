@@ -51,6 +51,7 @@
 | 方法 | 路径 | 说明 |
 |---|---|---|
 | POST | `/api/links/check-all` | 检测全部链接 |
+| POST | `/api/links/{id}/check` | 检测单条链接，返回更新后的链接 |
 | GET | `/api/check/status` | 检测任务状态 |
 | GET | `/api/checks` | 检测记录 |
 
@@ -79,4 +80,4 @@
 | POST | `/api/icons/purge` | 清理未使用图标 |
 | POST | `/api/icons/favicon-cache/purge` | 清理 favicon 缓存 |
 
-非 `/api` 请求由后端回退到前端入口文件，以支持前端路由。
+未匹配的 `/api/*` 返回 JSON 404；非 `/api` 请求由后端回退到前端入口文件，以支持前端路由。
