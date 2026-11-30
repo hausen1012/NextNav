@@ -332,6 +332,9 @@ export function HomePage() {
     setRefreshing(true)
     try {
       await refreshData()
+      notifySuccess('导航数据已刷新')
+    } catch (err) {
+      notifyError(err, '刷新失败，请重试')
     } finally {
       setRefreshing(false)
     }
