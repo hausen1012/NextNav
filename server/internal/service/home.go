@@ -58,6 +58,20 @@ func (s *Service) GetPublicSite() PublicSiteDTO {
 		logoURL = &u
 	}
 
+	theme := s.siteSetting(settingSiteDefaultTheme, ThemeSystem)
+	if !validTheme(theme) {
+		theme = ThemeSystem
+	}
+	density := s.siteSetting(settingSiteCardDensity, CardDensityComfortable)
+	if !validCardDensity(density) {
+		density = CardDensityComfortable
+	}
+	engines := s.searchEngines()
+	engineIndex := s.settingInt(settingSiteSearchEngine, 0)
+	if engineIndex < 0 || engineIndex > len(engines) {
+		engineIndex = 0
+	}
+
 	return PublicSiteDTO{
 		Name:              name,
 		Description:       desc,
@@ -67,6 +81,16 @@ func (s *Service) GetPublicSite() PublicSiteDTO {
 		LogoURL:           logoURL,
 		OpenInNewTab:      openNew,
 		FaviconServiceURL: favService,
+		DefaultTheme:      theme,
+		CardDensity:       density,
+		SearchEnabled:     s.siteBool(settingSiteSearchEnabled, true),
+		SearchEngines:     engines,
+		SearchEngine:      engineIndex,
+		Announcement:      s.store.GetSetting(settingSiteAnnouncement, ""),
+		FooterText:        s.store.GetSetting(settingSiteFooterText, ""),
+		CustomCSS:         s.store.GetSetting(settingSiteCustomCSS, ""),
+		CustomJS:          s.store.GetSetting(settingSiteCustomJS, ""),
+		RequireLogin:      s.RequireLogin(),
 	}
 }
 
@@ -89,6 +113,9 @@ func (s *Service) ListAdminCategories() ([]GroupDTO, error) {
 
 // BuildCategoryTree constructs a two-level category tree with optional links.
 func (s *Service) BuildCategoryTree(admin, withLinks bool) ([]GroupDTO, error) {
+	if !admin && s.RequireLogin() {
+		return nil, ErrLoginRequired
+	}
 	cats, err := s.store.ListCategories()
 	if err != nil {
 		return nil, err

@@ -44,6 +44,20 @@
   }
 }
 
+/* 公告滚动：两份文本等宽拼接，位移 -50% 即可无缝循环 */
+.animate-announcement {
+  animation: announcement-scroll 18s linear infinite;
+}
+
+@keyframes announcement-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
 /* Collapsible navigation transitions */
 .CollapsibleContent {
   overflow: hidden;

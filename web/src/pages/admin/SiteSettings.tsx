@@ -21,10 +21,9 @@ export function AdminSiteSettingsPage() {
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [brandText, setBrandText] = useState('')
-  const [backgroundLight, setBackgroundLight] = useState('')
-  const [backgroundDark, setBackgroundDark] = useState('')
   const [faviconServiceUrl, setFaviconServiceUrl] = useState('')
   const [openInNewTab, setOpenInNewTab] = useState(true)
+  const [requireLogin, setRequireLogin] = useState(false)
 
   const [saving, setSaving] = useState(false)
   const [uploadingLogo, setUploadingLogo] = useState(false)
@@ -35,10 +34,9 @@ export function AdminSiteSettingsPage() {
       setName(settings.site.name)
       setDescription(settings.site.description)
       setBrandText(settings.site.brandText)
-      setBackgroundLight(settings.site.backgroundLight)
-      setBackgroundDark(settings.site.backgroundDark)
       setFaviconServiceUrl(settings.site.faviconServiceUrl || '')
       setOpenInNewTab(settings.site.openInNewTab ?? true)
+      setRequireLogin(settings.site.requireLogin ?? false)
     }
   }, [settings])
 
@@ -90,10 +88,9 @@ export function AdminSiteSettingsPage() {
         name,
         description,
         brandText,
-        backgroundLight,
-        backgroundDark,
         faviconServiceUrl,
         openInNewTab,
+        requireLogin,
       })
       qc.setQueryData(['settings'], res)
       void refreshHome()
@@ -110,7 +107,7 @@ export function AdminSiteSettingsPage() {
       <div>
         <h1 className='text-xl font-semibold tracking-tight'>基础设置</h1>
         <p className='text-sm text-muted-foreground'>
-          配置站点基本信息、图标服务、展示风格与访问偏好。
+          配置站点标识、图标服务与访客访问偏好。
         </p>
       </div>
 
@@ -219,62 +216,10 @@ export function AdminSiteSettingsPage() {
 
         <Card className='shadow-xs'>
           <CardHeader>
-            <CardTitle>显示设置</CardTitle>
-            <CardDescription>自定义全局背景色彩，亮色与暗色分别设置。</CardDescription>
-          </CardHeader>
-          <CardContent className='space-y-4'>
-            <Field
-              label='亮色背景'
-              htmlFor='site-bg-light'
-              hint='支持 HEX 或 CSS 颜色值，留空使用默认背景'
-            >
-              <div className='flex items-center gap-3'>
-                <Input
-                  id='site-bg-light'
-                  value={backgroundLight}
-                  onChange={(e) => setBackgroundLight(e.target.value)}
-                  placeholder='#f4f5f7'
-                />
-                {backgroundLight && (
-                  <div
-                    className='size-9 shrink-0 rounded-md border shadow-2xs'
-                    style={{ backgroundColor: backgroundLight }}
-                    title='颜色预览'
-                  />
-                )}
-              </div>
-            </Field>
-
-            <Field
-              label='暗色背景'
-              htmlFor='site-bg-dark'
-              hint='支持 HEX 或 CSS 颜色值，留空使用默认背景'
-            >
-              <div className='flex items-center gap-3'>
-                <Input
-                  id='site-bg-dark'
-                  value={backgroundDark}
-                  onChange={(e) => setBackgroundDark(e.target.value)}
-                  placeholder='#0f1114'
-                />
-                {backgroundDark && (
-                  <div
-                    className='size-9 shrink-0 rounded-md border shadow-2xs'
-                    style={{ backgroundColor: backgroundDark }}
-                    title='颜色预览'
-                  />
-                )}
-              </div>
-            </Field>
-          </CardContent>
-        </Card>
-
-        <Card className='shadow-xs'>
-          <CardHeader>
             <CardTitle>访问偏好</CardTitle>
-            <CardDescription>配置链接的默认打开方式。</CardDescription>
+            <CardDescription>链接的默认打开方式与访客访问范围。</CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className='space-y-3'>
             <div className='flex items-center gap-2'>
               <input
                 type='checkbox'
@@ -285,6 +230,19 @@ export function AdminSiteSettingsPage() {
               />
               <label htmlFor='site-open-tab' className='text-sm text-foreground select-none cursor-pointer'>
                 点击链接默认在新标签页打开
+              </label>
+            </div>
+
+            <div className='flex items-center gap-2'>
+              <input
+                type='checkbox'
+                id='site-require-login'
+                checked={requireLogin}
+                onChange={(e) => setRequireLogin(e.target.checked)}
+                className='size-4 rounded border-input text-primary focus:ring-ring'
+              />
+              <label htmlFor='site-require-login' className='text-sm text-foreground select-none cursor-pointer'>
+                整站内容仅登录后可见
               </label>
             </div>
           </CardContent>

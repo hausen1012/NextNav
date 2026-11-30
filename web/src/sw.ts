@@ -137,6 +137,23 @@ interface CachedLookup {
   state: CacheState
 }
 
+// 服务端拒绝访问时，公私有导航缓存都已失效，一并清空避免继续展示旧数据。
+async function invalidateUnauthorized() {
+  return updateState(async () => {
+    const current = await getCacheState()
+    const state: CacheState = {
+      scope: 'public',
+      expiresAt: 0,
+      epoch: current.epoch + 1,
+      updatedAt: Date.now(),
+    }
+    await Promise.all([caches.delete(CACHE_NAMES.public), caches.delete(CACHE_NAMES.private)])
+    await setCacheState(state)
+    await notifyInvalidated(state)
+    return state
+  })
+}
+
 async function findCachedResponse(path: string, state: CacheState): Promise<CachedLookup> {
   const scopes: CacheScope[] = state.scope === 'private'
     ? path === '/api/home'
@@ -177,7 +194,7 @@ async function processNetworkResponse(
   requestState: CacheState,
 ): Promise<Response> {
   if (response.status === 401) {
-    await invalidatePrivateState()
+    await invalidateUnauthorized()
     return response
   }
 

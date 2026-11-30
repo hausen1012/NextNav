@@ -1,9 +1,63 @@
 package service
 
 import (
+	"encoding/json"
+	"errors"
 	"fmt"
+	"net/url"
+	"strconv"
 	"strings"
 )
+
+// ErrInvalidSetting 表示管理端提交的站点设置不合法。
+var ErrInvalidSetting = errors.New("invalid site setting")
+
+const (
+	// ThemeSystem 跟随访客系统偏好。
+	ThemeSystem = "system"
+	ThemeLight  = "light"
+	ThemeDark   = "dark"
+
+	CardDensityComfortable = "comfortable"
+	CardDensityCompact     = "compact"
+	CardDensityDense       = "dense"
+)
+
+const (
+	maxSiteSearchEngines   = 8
+	maxSiteSearchNameLen   = 16
+	maxSiteSearchURLLen    = 512
+	maxSiteTextLen         = 200
+	maxSiteAnnouncementLen = 500
+	maxSiteCodeLen         = 32 * 1024
+)
+
+const (
+	settingSiteDefaultTheme  = "site.default_theme"
+	settingSiteCardDensity   = "site.card_density"
+	settingSiteSearchEnabled = "site.search_enabled"
+	settingSiteSearchEngines = "site.search_engines"
+	settingSiteSearchEngine  = "site.search_engine"
+	settingSiteAnnouncement  = "site.announcement"
+	settingSiteFooterText    = "site.footer_text"
+	settingSiteCustomCSS     = "site.custom_css"
+	settingSiteCustomJS      = "site.custom_js"
+	settingSiteRequireLogin  = "site.require_login"
+)
+
+// SearchEngineDTO 描述前台搜索框可选的搜索引擎，URL 末尾直接拼接关键词。
+type SearchEngineDTO struct {
+	Name string `json:"name"`
+	URL  string `json:"url"`
+}
+
+// defaultSearchEngines 是未配置时下发给前台的搜索引擎列表。
+var defaultSearchEngines = []SearchEngineDTO{
+	{Name: "谷歌", URL: "https://www.google.com/search?q="},
+	{Name: "百度", URL: "https://www.baidu.com/s?wd="},
+	{Name: "必应", URL: "https://www.bing.com/search?q="},
+	{Name: "GitHub", URL: "https://github.com/search?q="},
+}
 
 type UpdateSettingsInput struct {
 	Name              *string
@@ -13,6 +67,16 @@ type UpdateSettingsInput struct {
 	BackgroundDark    *string
 	FaviconServiceURL *string
 	OpenInNewTab      *bool
+	DefaultTheme      *string
+	CardDensity       *string
+	SearchEnabled     *bool
+	SearchEngines     *[]SearchEngineDTO
+	SearchEngine      *int
+	Announcement      *string
+	FooterText        *string
+	CustomCSS         *string
+	CustomJS          *string
+	RequireLogin      *bool
 }
 
 func (s *Service) UpdateSettings(input UpdateSettingsInput) (PublicSiteDTO, error) {
@@ -36,14 +100,171 @@ func (s *Service) UpdateSettings(input UpdateSettingsInput) (PublicSiteDTO, erro
 		values["site.favicon_service_url"] = strings.TrimSpace(*input.FaviconServiceURL)
 	}
 	if input.OpenInNewTab != nil {
-		v := "0"
-		if *input.OpenInNewTab {
-			v = "1"
+		values["link.open_in_new_tab"] = boolSetting(*input.OpenInNewTab)
+	}
+	if input.DefaultTheme != nil {
+		theme := strings.ToLower(strings.TrimSpace(*input.DefaultTheme))
+		if !validTheme(theme) {
+			return PublicSiteDTO{}, fmt.Errorf("%w: 默认主题需为 system、light 或 dark", ErrInvalidSetting)
 		}
-		values["link.open_in_new_tab"] = v
+		values[settingSiteDefaultTheme] = theme
+	}
+	if input.CardDensity != nil {
+		density := strings.ToLower(strings.TrimSpace(*input.CardDensity))
+		if !validCardDensity(density) {
+			return PublicSiteDTO{}, fmt.Errorf("%w: 卡片密度需为 comfortable、compact 或 dense", ErrInvalidSetting)
+		}
+		values[settingSiteCardDensity] = density
+	}
+	if input.SearchEnabled != nil {
+		values[settingSiteSearchEnabled] = boolSetting(*input.SearchEnabled)
+	}
+	if input.SearchEngines != nil {
+		engines, err := normalizeSearchEngines(*input.SearchEngines)
+		if err != nil {
+			return PublicSiteDTO{}, err
+		}
+		raw, err := json.Marshal(engines)
+		if err != nil {
+			return PublicSiteDTO{}, fmt.Errorf("保存搜索引擎: %w", err)
+		}
+		values[settingSiteSearchEngines] = string(raw)
+	}
+	if input.SearchEngine != nil {
+		engines := s.searchEngines()
+		if input.SearchEngines != nil {
+			engines = *input.SearchEngines
+		}
+		if *input.SearchEngine < 0 || *input.SearchEngine > len(engines) {
+			return PublicSiteDTO{}, fmt.Errorf("%w: 默认搜索引擎超出列表范围", ErrInvalidSetting)
+		}
+		values[settingSiteSearchEngine] = strconv.Itoa(*input.SearchEngine)
+	}
+	if input.Announcement != nil {
+		// 公告单行滚动展示，换行与连续空白统一折叠为空格。
+		text := strings.Join(strings.Fields(*input.Announcement), " ")
+		if len([]rune(text)) > maxSiteAnnouncementLen {
+			return PublicSiteDTO{}, fmt.Errorf("%w: 公告需不超过 %d 个字符", ErrInvalidSetting, maxSiteAnnouncementLen)
+		}
+		values[settingSiteAnnouncement] = text
+	}
+	if input.FooterText != nil {
+		text := strings.TrimSpace(*input.FooterText)
+		if len([]rune(text)) > maxSiteTextLen {
+			return PublicSiteDTO{}, fmt.Errorf("%w: 页脚文案需不超过 %d 个字符", ErrInvalidSetting, maxSiteTextLen)
+		}
+		values[settingSiteFooterText] = text
+	}
+	if input.CustomCSS != nil {
+		code := strings.TrimSpace(*input.CustomCSS)
+		if len(code) > maxSiteCodeLen {
+			return PublicSiteDTO{}, fmt.Errorf("%w: 自定义 CSS 需不超过 %d KB", ErrInvalidSetting, maxSiteCodeLen/1024)
+		}
+		values[settingSiteCustomCSS] = code
+	}
+	if input.CustomJS != nil {
+		code := strings.TrimSpace(*input.CustomJS)
+		if len(code) > maxSiteCodeLen {
+			return PublicSiteDTO{}, fmt.Errorf("%w: 自定义脚本需不超过 %d KB", ErrInvalidSetting, maxSiteCodeLen/1024)
+		}
+		values[settingSiteCustomJS] = code
+	}
+	if input.RequireLogin != nil {
+		values[settingSiteRequireLogin] = boolSetting(*input.RequireLogin)
 	}
 	if err := s.store.SetSettings(values); err != nil {
 		return PublicSiteDTO{}, fmt.Errorf("保存站点设置: %w", err)
 	}
 	return s.GetPublicSite(), nil
+}
+
+// RequireLogin 表示访客必须登录后才能读取导航内容。
+func (s *Service) RequireLogin() bool {
+	return s.siteBool(settingSiteRequireLogin, false)
+}
+
+func (s *Service) siteSetting(key, def string) string {
+	if v := strings.TrimSpace(s.store.GetSetting(key, "")); v != "" {
+		return v
+	}
+	return def
+}
+
+func (s *Service) siteBool(key string, def bool) bool {
+	switch strings.ToLower(strings.TrimSpace(s.store.GetSetting(key, ""))) {
+	case "1", "true":
+		return true
+	case "0", "false":
+		return false
+	default:
+		return def
+	}
+}
+
+// searchEngines 返回已配置的搜索引擎，未配置或内容损坏时回退内置列表。
+func (s *Service) searchEngines() []SearchEngineDTO {
+	raw := strings.TrimSpace(s.store.GetSetting(settingSiteSearchEngines, ""))
+	if raw == "" {
+		return append([]SearchEngineDTO(nil), defaultSearchEngines...)
+	}
+	var list []SearchEngineDTO
+	if err := json.Unmarshal([]byte(raw), &list); err != nil {
+		return append([]SearchEngineDTO(nil), defaultSearchEngines...)
+	}
+	return list
+}
+
+func boolSetting(v bool) string {
+	if v {
+		return "1"
+	}
+	return "0"
+}
+
+func validTheme(v string) bool {
+	return v == ThemeSystem || v == ThemeLight || v == ThemeDark
+}
+
+func validCardDensity(v string) bool {
+	return v == CardDensityComfortable || v == CardDensityCompact || v == CardDensityDense
+}
+
+// normalizeSearchEngines 校验并归一化搜索引擎列表，返回去除首尾空格后的副本。
+func normalizeSearchEngines(list []SearchEngineDTO) ([]SearchEngineDTO, error) {
+	if len(list) > maxSiteSearchEngines {
+		return nil, fmt.Errorf("%w: 搜索引擎最多 %d 个", ErrInvalidSetting, maxSiteSearchEngines)
+	}
+	seen := make(map[string]struct{}, len(list))
+	out := make([]SearchEngineDTO, 0, len(list))
+	for i, e := range list {
+		name := strings.TrimSpace(e.Name)
+		rawURL := strings.TrimSpace(e.URL)
+		if name == "" || len([]rune(name)) > maxSiteSearchNameLen {
+			return nil, fmt.Errorf("%w: 第 %d 个搜索引擎名称需为 1–%d 个字符", ErrInvalidSetting, i+1, maxSiteSearchNameLen)
+		}
+		if err := validateSearchURL(rawURL); err != nil {
+			return nil, fmt.Errorf("%w: 第 %d 个搜索引擎%v", ErrInvalidSetting, i+1, err)
+		}
+		key := strings.ToLower(rawURL)
+		if _, ok := seen[key]; ok {
+			return nil, fmt.Errorf("%w: 搜索引擎地址不能重复", ErrInvalidSetting)
+		}
+		seen[key] = struct{}{}
+		out = append(out, SearchEngineDTO{Name: name, URL: rawURL})
+	}
+	return out, nil
+}
+
+func validateSearchURL(raw string) error {
+	if raw == "" || len(raw) > maxSiteSearchURLLen || strings.ContainsAny(raw, " \t\r\n") {
+		return fmt.Errorf("地址需为单行且不超过 %d 个字符", maxSiteSearchURLLen)
+	}
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" {
+		return errors.New("地址格式不正确")
+	}
+	if u.Scheme != "http" && u.Scheme != "https" {
+		return errors.New("地址需以 http:// 或 https:// 开头")
+	}
+	return nil
 }

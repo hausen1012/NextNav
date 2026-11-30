@@ -1,10 +1,11 @@
 import { NavLink, Outlet } from 'react-router-dom'
-import { Globe, ShieldCheck, SlidersHorizontal, Wrench } from 'lucide-react'
+import { Globe, Palette, ShieldCheck, SlidersHorizontal, Wrench } from 'lucide-react'
 import { Separator } from '@/components/ui/separator'
 import { cn } from '@/lib/utils'
 
 const settingsNav = [
   { title: '基础设置', url: '/admin/settings', icon: Globe, end: true },
+  { title: '外观设置', url: '/admin/settings/appearance', icon: Palette },
   { title: '网络请求', url: '/admin/settings/fetch', icon: SlidersHorizontal },
   { title: '账户安全', url: '/admin/settings/account', icon: ShieldCheck },
   { title: '运维维护', url: '/admin/settings/maintenance', icon: Wrench },

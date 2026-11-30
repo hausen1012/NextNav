@@ -43,14 +43,24 @@ type GroupDTO struct {
 }
 
 type PublicSiteDTO struct {
-	Name              string  `json:"name"`
-	Description       string  `json:"description"`
-	BrandText         string  `json:"brandText"`
-	BackgroundLight   string  `json:"backgroundLight"`
-	BackgroundDark    string  `json:"backgroundDark"`
-	LogoURL           *string `json:"logoUrl"`
-	OpenInNewTab      bool    `json:"openInNewTab"`
-	FaviconServiceURL string  `json:"faviconServiceUrl"`
+	Name              string            `json:"name"`
+	Description       string            `json:"description"`
+	BrandText         string            `json:"brandText"`
+	BackgroundLight   string            `json:"backgroundLight"`
+	BackgroundDark    string            `json:"backgroundDark"`
+	LogoURL           *string           `json:"logoUrl"`
+	OpenInNewTab      bool              `json:"openInNewTab"`
+	FaviconServiceURL string            `json:"faviconServiceUrl"`
+	DefaultTheme      string            `json:"defaultTheme"`
+	CardDensity       string            `json:"cardDensity"`
+	SearchEnabled     bool              `json:"searchEnabled"`
+	SearchEngines     []SearchEngineDTO `json:"searchEngines"`
+	SearchEngine      int               `json:"searchEngine"`
+	Announcement      string            `json:"announcement"`
+	FooterText        string            `json:"footerText"`
+	CustomCSS         string            `json:"customCss"`
+	CustomJS          string            `json:"customJs"`
+	RequireLogin      bool              `json:"requireLogin"`
 }
 
 type HomeDTO struct {

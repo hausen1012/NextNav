@@ -1,10 +1,12 @@
 package handler
 
 import (
+	"errors"
 	"net/http"
 	"strconv"
 
 	"nextnav/internal/httpx"
+	"nextnav/internal/service"
 	"nextnav/internal/slogx"
 )
 
@@ -13,6 +15,11 @@ import (
 func (a *API) Home(w http.ResponseWriter, r *http.Request) {
 	admin := httpx.IdentityFrom(r.Context()).IsAdmin()
 	data, err := a.Service.GetHome(admin)
+	if errors.Is(err, service.ErrLoginRequired) {
+		w.Header().Set("Cache-Control", "no-store")
+		httpx.Fail(w, http.StatusUnauthorized, "login_required", "该站点仅登录后访问")
+		return
+	}
 	if err != nil {
 		slogx.Error("加载首页数据失败", "err", err)
 		httpx.Fail(w, http.StatusInternalServerError, "internal", "加载首页失败")
@@ -35,6 +42,11 @@ func (a *API) Home(w http.ResponseWriter, r *http.Request) {
 func (a *API) ListCategories(w http.ResponseWriter, r *http.Request) {
 	admin := httpx.IdentityFrom(r.Context()).IsAdmin()
 	groups, err := a.Service.BuildCategoryTree(admin, false)
+	if errors.Is(err, service.ErrLoginRequired) {
+		w.Header().Set("Cache-Control", "no-store")
+		httpx.Fail(w, http.StatusUnauthorized, "login_required", "该站点仅登录后访问")
+		return
+	}
 	if err != nil {
 		slogx.Error("加载分类列表失败", "err", err)
 		httpx.Fail(w, http.StatusInternalServerError, "internal", "加载分类失败")

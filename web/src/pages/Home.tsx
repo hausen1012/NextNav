@@ -1,15 +1,17 @@
 import { useState, useMemo, useRef, useEffect } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import QRCode from 'qrcode'
 import {
   useHome,
   useMe,
+  useSettings,
   useInvalidateNavigationData,
   useRefreshNavigationData,
   clearSessionCache,
 } from '@/lib/query'
-import { api, type CategoryDTO, type GroupDTO, type LinkDTO } from '@/lib/api'
+import { ApiError, api, type CategoryDTO, type GroupDTO, type LinkDTO, type SiteDTO } from '@/lib/api'
 import { notifyError, notifySuccess } from '@/lib/toast'
+import { AnnouncementBar } from '@/components/AnnouncementBar'
 import { LinkCard } from '@/components/LinkCard'
 import { CategoryIcon } from '@/components/CategoryIcon'
 import { CategoryIconPicker } from '@/components/CategoryIconPicker'
@@ -42,20 +44,33 @@ import {
   ExternalLink,
 } from 'lucide-react'
 
-const SEARCH_ENGINES = [
-  { id: 'google', name: '谷歌', url: 'https://www.google.com/search?q=' },
-  { id: 'baidu', name: '百度', url: 'https://www.baidu.com/s?wd=' },
-  { id: 'bing', name: '必应', url: 'https://www.bing.com/search?q=' },
-  { id: 'github', name: 'GitHub', url: 'https://github.com/search?q=' },
-  { id: 'local', name: '站内', url: '' },
-]
+// 卡片密度映射到响应式列数与间距。
+const CARD_GRID: Record<SiteDTO['cardDensity'], string> = {
+  comfortable: 'grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3.5',
+  compact: 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3',
+  dense: 'grid-cols-2 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-2.5',
+}
 
 export function HomePage() {
   const { data, isLoading, error } = useHome()
   const { data: me } = useMe()
+  const { data: siteSettings } = useSettings()
   const invalidate = useInvalidateNavigationData()
   const refreshData = useRefreshNavigationData()
   const isAdmin = me?.auth === 'admin'
+
+  // 站内搜索固定在首位，其后为管理端配置的外部搜索引擎。
+  const searchEngines = useMemo(
+    () => [
+      { id: 'local', name: '站内', url: '' },
+      ...(data?.site.searchEngines ?? []).map((engine, index) => ({
+        id: `engine-${index}`,
+        name: engine.name,
+        url: engine.url,
+      })),
+    ],
+    [data?.site.searchEngines],
+  )
 
   const [keyword, setKeyword] = useState('')
   const [engineIndex, setEngineIndex] = useState(0)
@@ -144,6 +159,15 @@ export function HomePage() {
       }
     }
   }
+
+  // 首次拿到站点配置后应用默认搜索引擎，后续刷新不覆盖用户选择。
+  const engineInitRef = useRef(false)
+  useEffect(() => {
+    if (!data || engineInitRef.current) return
+    engineInitRef.current = true
+    const preferred = data.site.searchEngine
+    setEngineIndex(preferred >= 0 && preferred < searchEngines.length ? preferred : 0)
+  }, [data, searchEngines.length])
 
   // 默认展开所有带子分类的分组
   useEffect(() => {
@@ -317,7 +341,7 @@ export function HomePage() {
   const handleSearchSubmit = (e?: React.FormEvent) => {
     if (e) e.preventDefault()
     const trimmed = keyword.trim()
-    const currentEngine = SEARCH_ENGINES[engineIndex]
+    const currentEngine = searchEngines[engineIndex] ?? searchEngines[0]
 
     if (currentEngine.id !== 'local' && trimmed) {
       window.open(currentEngine.url + encodeURIComponent(trimmed), '_blank')
@@ -484,6 +508,11 @@ export function HomePage() {
     }
   }
 
+  if (siteSettings?.site.requireLogin && me && me.auth !== 'admin') {
+    const redirect = encodeURIComponent(window.location.pathname + window.location.search)
+    return <Navigate to={`/login?redirect=${redirect}`} replace />
+  }
+
   if (isLoading) {
     return (
       <div className='flex min-h-screen items-center justify-center bg-[#f4f5f7] dark:bg-[#0f1114]'>
@@ -496,6 +525,10 @@ export function HomePage() {
   }
 
   if (error) {
+    if (error instanceof ApiError && error.status === 401) {
+      const redirect = encodeURIComponent(window.location.pathname + window.location.search)
+      return <Navigate to={`/login?redirect=${redirect}`} replace />
+    }
     return (
       <div className='flex min-h-screen items-center justify-center bg-[#f4f5f7] dark:bg-[#0f1114] p-4'>
         <div className='max-w-md rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900'>
@@ -521,6 +554,7 @@ export function HomePage() {
   const isInitialEmpty = data.groups.every(
     (g) => g.links.length === 0 && g.categories.every((c) => c.links.length === 0),
   )
+  const cardGrid = CARD_GRID[data.site.cardDensity] ?? CARD_GRID.comfortable
 
   return (
     <div
@@ -703,7 +737,9 @@ export function HomePage() {
         </div>
 
         <div className='w-full max-w-6xl mx-auto px-6 sm:px-10 lg:px-12 py-8 space-y-10'>
-          <div className='max-w-3xl mx-auto w-full'>
+          <div className='max-w-3xl mx-auto w-full space-y-4'>
+            {data.site.announcement && <AnnouncementBar text={data.site.announcement} />}
+            {data.site.searchEnabled && (
             <form onSubmit={handleSearchSubmit} className='relative w-full'>
               <div className='relative flex items-center rounded-full border border-black/[0.06] bg-white shadow-xs transition-all focus-within:border-black/20 focus-within:shadow-md dark:border-white/[0.08] dark:bg-[#181a1f] dark:focus-within:border-white/20'>
                 <div ref={engineDropdownRef} className='relative shrink-0'>
@@ -712,13 +748,13 @@ export function HomePage() {
                     onClick={() => setShowEngineDropdown(!showEngineDropdown)}
                     className='flex items-center gap-1 pl-4 pr-3 py-3 text-xs font-medium text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-white transition'
                   >
-                    <span>{SEARCH_ENGINES[engineIndex].name}</span>
+                    <span>{(searchEngines[engineIndex] ?? searchEngines[0]).name}</span>
                     <ChevronDown className='size-3 text-zinc-400' />
                   </button>
 
                   {showEngineDropdown && (
                     <div className='absolute left-2 top-full mt-1.5 z-40 w-28 rounded-xl border border-black/[0.06] bg-white p-1 shadow-lg dark:border-white/[0.08] dark:bg-[#1c1f26] text-xs'>
-                      {SEARCH_ENGINES.map((eng, idx) => (
+                      {searchEngines.map((eng, idx) => (
                         <button
                           key={eng.id}
                           type='button'
@@ -775,8 +811,9 @@ export function HomePage() {
                 </button>
               </div>
             </form>
+            )}
 
-            {keyword.trim() && (
+            {data.site.searchEnabled && keyword.trim() && (
               <div className='mt-2.5 flex items-center justify-between px-2 text-xs text-zinc-500 dark:text-zinc-400'>
                 <span>站内匹配到 {totalMatched} 个链接</span>
                 <button
@@ -894,7 +931,7 @@ export function HomePage() {
                   </div>
 
                   {group.links.length > 0 && (
-                    <div className='grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3.5'>
+                    <div className={`grid ${cardGrid}`}>
                       {group.links.map((link) => (
                         <LinkCard
                           key={link.id}
@@ -961,7 +998,7 @@ export function HomePage() {
                         </div>
 
                         {sub.links.length > 0 ? (
-                          <div className='grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3.5'>
+                          <div className={`grid ${cardGrid}`}>
                             {sub.links.map((link) => (
                               <LinkCard
                                 key={link.id}
@@ -987,6 +1024,12 @@ export function HomePage() {
             })
           )}
           </div>
+
+          {data.site.footerText && (
+            <footer className='border-t border-zinc-200/70 pt-6 text-center text-xs text-zinc-400 dark:border-zinc-800/70 dark:text-zinc-500'>
+              {data.site.footerText}
+            </footer>
+          )}
         </div>
       </main>
 

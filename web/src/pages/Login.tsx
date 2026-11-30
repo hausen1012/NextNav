@@ -1,9 +1,8 @@
 import { useState } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Sun, Moon, ArrowLeft } from 'lucide-react'
-import { type HomeResponse } from '@/lib/api'
 import { getTheme, toggleTheme, type Theme } from '@/lib/theme'
+import { useSettings } from '@/lib/query'
 import { LoginForm } from '@/components/login-form'
 import { Logo } from '@/components/Logo'
 import { Button } from '@/components/ui/button'
@@ -19,13 +18,12 @@ import {
 export function LoginPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  const qc = useQueryClient()
-  const homeData = qc.getQueryData<HomeResponse>(['home'])
+  const { data } = useSettings()
 
   const [theme, setThemeState] = useState<Theme>(getTheme())
 
-  const siteName = homeData?.site.name || 'NextNav'
-  const brandText = homeData?.site.brandText?.trim() ?? '极简个人导航系统'
+  const siteName = data?.site.name || 'NextNav'
+  const brandText = data?.site.brandText?.trim() ?? '极简个人导航系统'
   const redirectTo = searchParams.get('redirect') || '/'
 
   const handleToggleTheme = () => {
@@ -62,7 +60,7 @@ export function LoginPage() {
 
       <div className='mx-auto flex w-full flex-col justify-center space-y-4 py-8 sm:w-[380px]'>
         <div className='mb-2 flex items-center justify-center gap-2.5'>
-          <Logo src={homeData?.site.logoUrl} className='size-8' />
+          <Logo src={data?.site.logoUrl} className='size-8' />
           <h1 className='text-xl font-medium tracking-tight text-foreground'>
             {siteName}
           </h1>

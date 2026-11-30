@@ -1585,6 +1585,132 @@ func TestHomeCacheScopeHeaders(t *testing.T) {
 	}
 }
 
+func TestRequireLoginHidesHomeFromGuests(t *testing.T) {
+	api, h := newTestAPI(t)
+	cookie := setupAdmin(t, api, true)
+
+	requireLogin := true
+	if _, err := api.Service.UpdateSettings(service.UpdateSettingsInput{RequireLogin: &requireLogin}); err != nil {
+		t.Fatalf("enable require login: %v", err)
+	}
+
+	rec := do(t, h, "GET", "/api/home", reqOpts{})
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("guest home: got %d %s", rec.Code, rec.Body)
+	}
+	if got := decode[httpx.ErrorBody](t, rec).Error.Code; got != "login_required" {
+		t.Fatalf("error code = %q，期望 login_required", got)
+	}
+	if cc := rec.Header().Get("Cache-Control"); cc != "no-store" {
+		t.Fatalf("guest home Cache-Control = %q，期望 no-store", cc)
+	}
+
+	rec = do(t, h, "GET", "/api/categories", reqOpts{})
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("guest categories: got %d", rec.Code)
+	}
+
+	rec = do(t, h, "GET", "/api/home", reqOpts{cookie: cookie})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("admin home: got %d %s", rec.Code, rec.Body)
+	}
+}
+
+func TestUpdateSettingsAppearanceAPI(t *testing.T) {
+	api, h := newTestAPI(t)
+	cookie := setupAdmin(t, api, false)
+
+	rec := do(t, h, "PATCH", "/api/settings", reqOpts{
+		cookie: cookie, origin: "http://example.com", fetchSite: "same-origin",
+		body: map[string]any{"defaultTheme": "neon"},
+	})
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("invalid theme: got %d %s", rec.Code, rec.Body)
+	}
+
+	rec = do(t, h, "PATCH", "/api/settings", reqOpts{
+		cookie: cookie, origin: "http://example.com", fetchSite: "same-origin",
+		body: map[string]any{
+			"defaultTheme":  "dark",
+			"cardDensity":   "compact",
+			"searchEnabled": false,
+			"searchEngines": []map[string]string{
+				{"name": "示例", "url": "https://example.com/?q="},
+			},
+			"searchEngine": 1,
+			"announcement": " 内部导航  仅限办公网访问 ",
+			"footerText":   "版权所有",
+			"customCss":    ".nav-card { opacity: 0.9; }",
+			"customJs":     "console.log('custom')",
+		},
+	})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("update settings: got %d %s", rec.Code, rec.Body)
+	}
+	site := decode[struct {
+		Site service.PublicSiteDTO `json:"site"`
+	}](t, rec).Site
+	if site.DefaultTheme != service.ThemeDark || site.CardDensity != service.CardDensityCompact {
+		t.Errorf("外观设置未写入: %+v", site)
+	}
+	if site.SearchEnabled || site.SearchEngine != 1 || len(site.SearchEngines) != 1 {
+		t.Errorf("搜索设置未写入: %+v", site)
+	}
+	if site.Announcement != "内部导航 仅限办公网访问" || site.FooterText != "版权所有" {
+		t.Errorf("公告与页脚未写入: %q / %q", site.Announcement, site.FooterText)
+	}
+	if site.CustomCSS == "" || site.CustomJS == "" {
+		t.Errorf("自定义代码未写入: %q / %q", site.CustomCSS, site.CustomJS)
+	}
+
+	public := decode[struct {
+		Site service.PublicSiteDTO `json:"site"`
+	}](t, do(t, h, "GET", "/api/settings", reqOpts{})).Site
+	if public.DefaultTheme != service.ThemeDark || public.CardDensity != service.CardDensityCompact {
+		t.Errorf("公开设置未反映外观: %+v", public)
+	}
+}
+
+func TestIndexInjectsSiteMeta(t *testing.T) {
+	dir := t.TempDir()
+	st, err := store.Open(dir)
+	if err != nil {
+		t.Fatalf("open store: %v", err)
+	}
+	t.Cleanup(func() { _ = st.Close() })
+	svc := service.New(st)
+	for key, value := range map[string]string{
+		"site.default_theme": "dark",
+		"site.logo_path":     "icons/asset/ab/cd/logo.png",
+	} {
+		if err := svc.Store().SetSetting(key, value); err != nil {
+			t.Fatalf("set %s: %v", key, err)
+		}
+	}
+
+	mockFS := fstest.MapFS{"index.html": &fstest.MapFile{Data: []byte(
+		`<!doctype html><html lang="zh-CN" data-theme="light"><head>` +
+			`<link rel="icon" type="image/svg+xml" href="/favicon.svg" />` +
+			`<link rel="apple-touch-icon" href="/apple-touch-icon.png" /></head><body></body></html>`)},
+	}
+	h := NewRouter(NewAPI(svc, mockFS))
+
+	rec := do(t, h, "GET", "/", reqOpts{})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("index: %d", rec.Code)
+	}
+	body := rec.Body.String()
+	if !strings.Contains(body, `data-default-theme="dark"`) {
+		t.Fatalf("入口未注入默认主题: %s", body)
+	}
+	if !strings.Contains(body, `<link rel="icon" href="/icons/asset/ab/cd/logo.png" />`) {
+		t.Fatalf("入口未注入站点图标: %s", body)
+	}
+	if strings.Contains(body, "apple-touch-icon.png") {
+		t.Fatalf("默认触摸图标未被替换: %s", body)
+	}
+}
+
 func TestMeReturnsCookieSessionExpiry(t *testing.T) {
 	api, h := newTestAPI(t)
 	cookie := setupAdmin(t, api, false)

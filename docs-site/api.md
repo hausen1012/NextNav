@@ -18,7 +18,7 @@
 | POST | `/api/login` | 登录 |
 | POST | `/api/logout` | 登出 |
 | GET | `/api/me` | 当前身份与会话信息 |
-| GET | `/api/home` | 首页数据，访客自动隐藏私有内容 |
+| GET | `/api/home` | 首页数据，访客自动隐藏私有内容；整站私有开启时未登录返回 401 |
 | GET | `/api/settings` | 站点设置 |
 | GET | `/api/categories` | 分类树，访客自动隐藏私有分类 |
 | GET | `/api/favicon/` | 按域名获取 favicon，受白名单策略约束 |

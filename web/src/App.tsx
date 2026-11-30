@@ -10,9 +10,11 @@ import { AdminLinksPage } from './pages/admin/Links'
 import { AdminIconsPage } from './pages/admin/Icons'
 import { AdminAboutPage } from './pages/admin/About'
 import { AdminSiteSettingsPage } from './pages/admin/SiteSettings'
+import { AdminAppearanceSettingsPage } from './pages/admin/AppearanceSettings'
 import { AdminFetchSettingsPage } from './pages/admin/FetchSettings'
 import { AdminAccountSettingsPage } from './pages/admin/AccountSettings'
 import { AdminSystemMaintenancePage } from './pages/admin/SystemMaintenance'
+import { CustomCode } from './components/CustomCode'
 
 function Layout() {
   return <Outlet />
@@ -90,6 +92,7 @@ const router = createBrowserRouter([
         element: <SettingsLayout />,
         children: [
           { index: true, element: <AdminSiteSettingsPage /> },
+          { path: 'appearance', element: <AdminAppearanceSettingsPage /> },
           { path: 'fetch', element: <AdminFetchSettingsPage /> },
           { path: 'account', element: <AdminAccountSettingsPage /> },
           { path: 'maintenance', element: <AdminSystemMaintenancePage /> },
@@ -103,5 +106,10 @@ const router = createBrowserRouter([
 ])
 
 export function App() {
-  return <RouterProvider router={router} />
+  return (
+    <>
+      <CustomCode />
+      <RouterProvider router={router} />
+    </>
+  )
 }

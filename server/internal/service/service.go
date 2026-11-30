@@ -19,6 +19,7 @@ var (
 	ErrSelfParent           = errors.New("cannot set self as parent")
 	ErrAlreadyRunning       = errors.New("already running")
 	ErrInvalidIconPath      = errors.New("invalid icon path")
+	ErrLoginRequired        = errors.New("login required")
 )
 
 type Service struct {

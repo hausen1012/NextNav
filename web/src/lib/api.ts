@@ -45,6 +45,14 @@ export interface GroupDTO {
   categories: CategoryDTO[]
 }
 
+export type CardDensity = 'comfortable' | 'compact' | 'dense'
+export type DefaultTheme = 'system' | 'light' | 'dark'
+
+export interface SearchEngineDTO {
+  name: string
+  url: string
+}
+
 export interface SiteDTO {
   name: string
   description: string
@@ -54,6 +62,16 @@ export interface SiteDTO {
   logoUrl: string | null
   openInNewTab: boolean
   faviconServiceUrl?: string
+  defaultTheme: DefaultTheme
+  cardDensity: CardDensity
+  searchEnabled: boolean
+  searchEngines: SearchEngineDTO[]
+  searchEngine: number
+  announcement: string
+  footerText: string
+  customCss: string
+  customJs: string
+  requireLogin: boolean
 }
 
 export interface SecuritySettingsDTO {
@@ -281,6 +299,16 @@ export const api = {
     backgroundDark: string
     openInNewTab: boolean
     faviconServiceUrl: string
+    defaultTheme: DefaultTheme
+    cardDensity: CardDensity
+    searchEnabled: boolean
+    searchEngines: SearchEngineDTO[]
+    searchEngine: number
+    announcement: string
+    footerText: string
+    customCss: string
+    customJs: string
+    requireLogin: boolean
   }>) => request<{ site: SiteDTO }>('/api/settings', { method: 'PATCH', ...json(patch) }),
 
   createLink: (body: {
