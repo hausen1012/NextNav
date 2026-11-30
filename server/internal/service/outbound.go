@@ -62,11 +62,11 @@ func proxyFromPolicy(policy FetchPolicy) func(*http.Request) (*url.URL, error) {
 }
 
 func newSafeHTTPClientWithPolicy(policy FetchPolicy, resolver outboundResolver, dial outboundDialFunc) *http.Client {
-	return newSafeHTTPClientWithOptions(policy, resolver, dial, policy.ClientTimeout, policy.MaxRedirects, false, nil)
+	return newSafeHTTPClientWithOptions(policy, resolver, dial, policy.ClientTimeout, policy.MaxRedirects, policy.AllowPrivateFetch, nil)
 }
 
 // newSafeHTTPClientWithOptions 复用统一的出站安全 transport，允许各链路覆盖超时、跳转上限与传输配置。
-// allowPrivate 由健康检测按管理端配置传入，默认允许内网地址，不影响 favicon / meta 抓取。
+// allowPrivate 按链路各自的管理端配置传入：健康检测默认允许内网，网页与图标抓取默认禁止。
 func newSafeHTTPClientWithOptions(policy FetchPolicy, resolver outboundResolver, dial outboundDialFunc,
 	timeout time.Duration, maxRedirects int, allowPrivate bool, configure func(*http.Transport)) *http.Client {
 	transport := &http.Transport{

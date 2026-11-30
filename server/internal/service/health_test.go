@@ -407,8 +407,8 @@ func TestPerformCheckBlocksPrivateTargetWhenDisabled(t *testing.T) {
 	}
 	defer st.Close()
 	svc := New(st)
-	deny := false
-	if _, err := svc.UpdateFetchSettings(UpdateFetchSettingsInput{HealthAllowPrivate: &deny}); err != nil {
+	deny := PrivateAccessNone
+	if _, err := svc.UpdateFetchSettings(UpdateFetchSettingsInput{PrivateAccess: &deny}); err != nil {
 		t.Fatalf("disable private address checks: %v", err)
 	}
 

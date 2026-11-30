@@ -21,6 +21,7 @@ const (
 	settingFetchIconMaxBytes     = "fetch.icon_max_bytes"
 	settingFetchHealthWorkers    = "fetch.health_concurrency"
 	settingFetchHealthPrivate    = "fetch.health_allow_private"
+	settingFetchAllowPrivate     = "fetch.allow_private"
 	settingFaviconAllowedDomains = "favicon.allowed_domains"
 	// 代理地址可能含账号密码，使用 secret. 前缀避免随备份导出。
 	settingProxyURL = "secret.proxy_url"
@@ -36,6 +37,26 @@ const (
 	maxProxyURLLength = 512
 )
 
+// 内网访问范围：单开关三态，避免"允许抓取但不允许检测"这类互相矛盾的组合。
+const (
+	PrivateAccessNone   = "none"
+	PrivateAccessHealth = "health"
+	PrivateAccessAll    = "all"
+)
+
+// parsePrivateAccess 归一化内网访问范围，空值表示恢复默认值。
+func parsePrivateAccess(raw string) (string, bool) {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "", PrivateAccessHealth:
+		return PrivateAccessHealth, true
+	case PrivateAccessNone:
+		return PrivateAccessNone, true
+	case PrivateAccessAll:
+		return PrivateAccessAll, true
+	}
+	return "", false
+}
+
 // FetchSettingsDTO 是可运行时修改的网络请求、图标、健康检测与防盗链参数；安全基线保持只读。
 type FetchSettingsDTO struct {
 	HTMLUserAgent         string `json:"htmlUserAgent"`
@@ -48,13 +69,13 @@ type FetchSettingsDTO struct {
 	HTMLMaxBytes          int    `json:"htmlMaxBytes"`
 	IconMaxBytes          int    `json:"iconMaxBytes"`
 	HealthConcurrency     int    `json:"healthConcurrency"`
-	HealthAllowPrivate    bool   `json:"healthAllowPrivate"`
+	PrivateAccess         string `json:"privateAccess"`
 	CheckInterval         string `json:"checkInterval"`
 	FaviconAllowedDomains string `json:"faviconAllowedDomains"`
 	ProxyURL              string `json:"proxyUrl"`
 }
 
-// UpdateFetchSettingsInput 的 nil 字段表示不修改；空字符串、0 或与默认值相同的布尔值表示恢复代码默认值。
+// UpdateFetchSettingsInput 的 nil 字段表示不修改；空字符串或 0 表示恢复代码默认值。
 type UpdateFetchSettingsInput struct {
 	HTMLUserAgent         *string `json:"htmlUserAgent"`
 	IconUserAgent         *string `json:"iconUserAgent"`
@@ -66,14 +87,14 @@ type UpdateFetchSettingsInput struct {
 	HTMLMaxBytes          *int    `json:"htmlMaxBytes"`
 	IconMaxBytes          *int    `json:"iconMaxBytes"`
 	HealthConcurrency     *int    `json:"healthConcurrency"`
-	HealthAllowPrivate    *bool   `json:"healthAllowPrivate"`
+	PrivateAccess         *string `json:"privateAccess"`
 	CheckInterval         *string `json:"checkInterval"`
 	FaviconAllowedDomains *string `json:"faviconAllowedDomains"`
 	ProxyURL              *string `json:"proxyUrl"`
 }
 
 // fetchSettingsFromStore 返回已持久化的覆盖配置；未配置字段保持零值，运行时由 fetchPolicyFromSettings 回退代码默认值。
-// 布尔开关直接返回生效值，便于管理端展示当前状态。
+// 内网访问范围由健康检测与抓取两个存储项推导成单一状态，便于管理端展示。
 func (s *Service) fetchSettingsFromStore() FetchSettingsDTO {
 	return FetchSettingsDTO{
 		HTMLUserAgent:         s.store.GetSetting(settingFetchHTMLUserAgent, ""),
@@ -86,7 +107,7 @@ func (s *Service) fetchSettingsFromStore() FetchSettingsDTO {
 		HTMLMaxBytes:          s.settingInt(settingFetchHTMLMaxBytes, 0),
 		IconMaxBytes:          s.settingInt(settingFetchIconMaxBytes, 0),
 		HealthConcurrency:     s.settingInt(settingFetchHealthWorkers, 0),
-		HealthAllowPrivate:    s.settingBool(settingFetchHealthPrivate, true),
+		PrivateAccess:         s.privateAccessFromStore(),
 		FaviconAllowedDomains: s.store.GetSetting(settingFaviconAllowedDomains, ""),
 		ProxyURL:              s.store.GetSetting(settingProxyURL, ""),
 	}
@@ -112,6 +133,17 @@ func (s *Service) settingBool(key string, def bool) bool {
 	return v == "1" || strings.EqualFold(v, "true")
 }
 
+// privateAccessFromStore 由两个存储开关推导当前内网访问范围；抓取放行隐含检测放行。
+func (s *Service) privateAccessFromStore() string {
+	if s.settingBool(settingFetchAllowPrivate, false) {
+		return PrivateAccessAll
+	}
+	if s.settingBool(settingFetchHealthPrivate, true) {
+		return PrivateAccessHealth
+	}
+	return PrivateAccessNone
+}
+
 func fetchPolicyFromSettings(d FetchSettingsDTO) FetchPolicy {
 	p := defaultFetchPolicy()
 	if v := strings.TrimSpace(d.HTMLUserAgent); v != "" {
@@ -130,7 +162,8 @@ func fetchPolicyFromSettings(d FetchSettingsDTO) FetchPolicy {
 	p.HTMLMaxBytes = int64(fetchBounded(d.HTMLMaxBytes, minFetchBytes, maxFetchBytes, int(p.HTMLMaxBytes)))
 	p.IconMaxBytes = int64(fetchBounded(d.IconMaxBytes, minFetchBytes, maxFetchBytes, int(p.IconMaxBytes)))
 	p.HealthConcurrency = fetchBounded(d.HealthConcurrency, 1, maxFetchWorkers, p.HealthConcurrency)
-	p.HealthAllowPrivate = d.HealthAllowPrivate
+	p.HealthAllowPrivate = d.PrivateAccess != PrivateAccessNone
+	p.AllowPrivateFetch = d.PrivateAccess == PrivateAccessAll
 	if u, err := parseProxyURL(d.ProxyURL); err == nil {
 		p.ProxyURL = u
 	}
@@ -240,7 +273,7 @@ func (s *Service) UpdateFetchSettings(input UpdateFetchSettingsInput) (FetchSett
 	if err := s.writeFetchInt(settingFetchHealthWorkers, input.HealthConcurrency); err != nil {
 		return FetchSettingsDTO{}, err
 	}
-	if err := s.writeFetchBool(settingFetchHealthPrivate, input.HealthAllowPrivate, true); err != nil {
+	if err := s.writePrivateAccess(input.PrivateAccess); err != nil {
 		return FetchSettingsDTO{}, err
 	}
 	if err := s.writeFetchString(settingFaviconAllowedDomains, input.FaviconAllowedDomains); err != nil {
@@ -267,6 +300,23 @@ func (s *Service) writeFetchString(key string, v *string) error {
 		return s.store.DeleteSetting(key)
 	}
 	return s.store.SetSetting(key, value)
+}
+
+// writePrivateAccess 把三态范围拆回健康检测与抓取两个存储项，与默认值相同的项直接删除。
+func (s *Service) writePrivateAccess(v *string) error {
+	if v == nil {
+		return nil
+	}
+	mode, ok := parsePrivateAccess(*v)
+	if !ok {
+		return fmt.Errorf("privateAccess 仅支持 none、health 或 all")
+	}
+	health := mode != PrivateAccessNone
+	allowFetch := mode == PrivateAccessAll
+	if err := s.writeFetchBool(settingFetchHealthPrivate, &health, true); err != nil {
+		return err
+	}
+	return s.writeFetchBool(settingFetchAllowPrivate, &allowFetch, false)
 }
 
 func (s *Service) writeFetchInt(key string, v *int) error {
@@ -302,6 +352,11 @@ func validateFetchSettings(input UpdateFetchSettingsInput) error {
 	if input.ProxyURL != nil {
 		if _, err := parseProxyURL(*input.ProxyURL); err != nil {
 			return err
+		}
+	}
+	if input.PrivateAccess != nil {
+		if _, ok := parsePrivateAccess(*input.PrivateAccess); !ok {
+			return fmt.Errorf("privateAccess 仅支持 none、health 或 all")
 		}
 	}
 	for name, v := range map[string]*string{

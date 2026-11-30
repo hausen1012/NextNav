@@ -340,6 +340,44 @@ func TestGetOrFetchFaviconBlocksPrivateAddress(t *testing.T) {
 	}
 }
 
+func TestGetOrFetchFaviconAllowsPrivateWhenEnabled(t *testing.T) {
+	var hits atomic.Int32
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		w.Header().Set("Content-Type", "image/png")
+		_, _ = w.Write(samplePNG)
+	}))
+	defer ts.Close()
+
+	st, err := store.Open(t.TempDir())
+	if err != nil {
+		t.Fatalf("open store: %v", err)
+	}
+	defer st.Close()
+
+	svc := New(st)
+	allow := PrivateAccessAll
+	if _, err := svc.UpdateFetchSettings(UpdateFetchSettingsInput{PrivateAccess: &allow}); err != nil {
+		t.Fatalf("enable private fetch: %v", err)
+	}
+	// 隔离公网兜底，仅验证开关开启后可回源私有地址。
+	policy, _ := svc.fetchRuntime()
+	policy.FaviconFallbacks = nil
+	svc.fetchPolicy = policy
+
+	domain := strings.TrimPrefix(ts.URL, "http://")
+	iconPath, err := svc.GetOrFetchFavicon(context.Background(), domain)
+	if err != nil {
+		t.Fatalf("expected favicon fetched from private target, got %v", err)
+	}
+	if iconPath == "" {
+		t.Fatal("expected cached icon path")
+	}
+	if got := hits.Load(); got == 0 {
+		t.Fatal("expected requests to private favicon target")
+	}
+}
+
 func TestSafeHTTPClientUsesConfiguredProxy(t *testing.T) {
 	var hits atomic.Int32
 	var gotURL string

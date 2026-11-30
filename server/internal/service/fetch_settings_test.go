@@ -16,7 +16,7 @@ func TestFetchSettingsOverrideAndPersist(t *testing.T) {
 	defer st.Close()
 
 	svc := New(st)
-	wantEmpty := FetchSettingsDTO{CheckInterval: defaultCheckInterval, HealthAllowPrivate: true}
+	wantEmpty := FetchSettingsDTO{CheckInterval: defaultCheckInterval, PrivateAccess: PrivateAccessHealth}
 	if got := svc.GetFetchSettings(); got != wantEmpty {
 		t.Fatalf("expected unconfigured overrides to be empty, got %+v", got)
 	}
@@ -76,7 +76,7 @@ func TestFetchSettingsResetToDefault(t *testing.T) {
 	if err != nil {
 		t.Fatalf("reset overrides: %v", err)
 	}
-	wantEmpty := FetchSettingsDTO{CheckInterval: defaultCheckInterval, HealthAllowPrivate: true}
+	wantEmpty := FetchSettingsDTO{CheckInterval: defaultCheckInterval, PrivateAccess: PrivateAccessHealth}
 	if reset != wantEmpty {
 		t.Fatalf("expected empty overrides after reset, got %+v", reset)
 	}
@@ -85,7 +85,7 @@ func TestFetchSettingsResetToDefault(t *testing.T) {
 	}
 }
 
-func TestFetchSettingsHealthAllowPrivate(t *testing.T) {
+func TestFetchSettingsPrivateAccess(t *testing.T) {
 	st, err := store.Open(t.TempDir())
 	if err != nil {
 		t.Fatalf("open store: %v", err)
@@ -93,39 +93,47 @@ func TestFetchSettingsHealthAllowPrivate(t *testing.T) {
 	defer st.Close()
 
 	svc := New(st)
-	if !svc.GetFetchSettings().HealthAllowPrivate {
-		t.Fatal("private address checks should be enabled by default")
+	if got := svc.GetFetchSettings().PrivateAccess; got != PrivateAccessHealth {
+		t.Fatalf("expected default private access %q, got %q", PrivateAccessHealth, got)
 	}
-	if policy, _ := svc.fetchRuntime(); !policy.HealthAllowPrivate {
-		t.Fatal("runtime policy should allow private addresses by default")
-	}
-
-	deny := false
-	if _, err := svc.UpdateFetchSettings(UpdateFetchSettingsInput{HealthAllowPrivate: &deny}); err != nil {
-		t.Fatalf("disable private address checks: %v", err)
-	}
-	if svc.GetFetchSettings().HealthAllowPrivate {
-		t.Fatal("expected setting to be disabled")
-	}
-	if policy, _ := svc.fetchRuntime(); policy.HealthAllowPrivate {
-		t.Fatal("runtime policy should block private addresses")
-	}
-	if New(st).GetFetchSettings().HealthAllowPrivate {
-		t.Fatal("disabled setting should survive restart")
+	policy, _ := svc.fetchRuntime()
+	if !policy.HealthAllowPrivate || policy.AllowPrivateFetch {
+		t.Fatalf("default policy should allow health checks only: health=%v fetch=%v",
+			policy.HealthAllowPrivate, policy.AllowPrivateFetch)
 	}
 
-	allow := true
-	if _, err := svc.UpdateFetchSettings(UpdateFetchSettingsInput{HealthAllowPrivate: &allow}); err != nil {
-		t.Fatalf("enable private address checks: %v", err)
+	cases := []struct {
+		mode      string
+		health    bool
+		fetch     bool
+		healthKey string
+		fetchKey  string
+	}{
+		{PrivateAccessAll, true, true, "", "1"},
+		{PrivateAccessNone, false, false, "0", ""},
+		{PrivateAccessHealth, true, false, "", ""},
 	}
-	if !svc.GetFetchSettings().HealthAllowPrivate {
-		t.Fatal("expected setting to be enabled again")
-	}
-	if policy, _ := svc.fetchRuntime(); !policy.HealthAllowPrivate {
-		t.Fatal("runtime policy should allow private addresses again")
-	}
-	if got := st.GetSetting(settingFetchHealthPrivate, ""); got != "" {
-		t.Fatalf("default value should clear the stored override, got %q", got)
+	for _, tc := range cases {
+		mode := tc.mode
+		if _, err := svc.UpdateFetchSettings(UpdateFetchSettingsInput{PrivateAccess: &mode}); err != nil {
+			t.Fatalf("set private access %q: %v", tc.mode, err)
+		}
+		if got := svc.GetFetchSettings().PrivateAccess; got != tc.mode {
+			t.Fatalf("private access = %q, want %q", got, tc.mode)
+		}
+		policy, _ := svc.fetchRuntime()
+		if policy.HealthAllowPrivate != tc.health || policy.AllowPrivateFetch != tc.fetch {
+			t.Fatalf("policy for %q: health=%v fetch=%v", tc.mode, policy.HealthAllowPrivate, policy.AllowPrivateFetch)
+		}
+		if got := New(st).GetFetchSettings().PrivateAccess; got != tc.mode {
+			t.Fatalf("private access %q not persisted, got %q", tc.mode, got)
+		}
+		if got := st.GetSetting(settingFetchHealthPrivate, ""); got != tc.healthKey {
+			t.Fatalf("health key for %q = %q, want %q", tc.mode, got, tc.healthKey)
+		}
+		if got := st.GetSetting(settingFetchAllowPrivate, ""); got != tc.fetchKey {
+			t.Fatalf("fetch key for %q = %q, want %q", tc.mode, got, tc.fetchKey)
+		}
 	}
 }
 
@@ -149,6 +157,7 @@ func TestFetchSettingsValidation(t *testing.T) {
 	badProxyHost := "http://"
 	badProxyNewline := "http://127.0.0.1:7890\ninjected"
 	tooLongProxy := "http://" + strings.Repeat("a", maxProxyURLLength) + ":80"
+	badPrivateAccess := "lan"
 
 	tests := []struct {
 		name  string
@@ -166,6 +175,7 @@ func TestFetchSettingsValidation(t *testing.T) {
 		{"bad proxy host", UpdateFetchSettingsInput{ProxyURL: &badProxyHost}},
 		{"bad proxy newline", UpdateFetchSettingsInput{ProxyURL: &badProxyNewline}},
 		{"too long proxy", UpdateFetchSettingsInput{ProxyURL: &tooLongProxy}},
+		{"bad private access", UpdateFetchSettingsInput{PrivateAccess: &badPrivateAccess}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

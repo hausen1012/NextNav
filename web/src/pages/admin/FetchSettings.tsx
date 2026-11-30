@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { Field } from '@/components/Field'
+import { Field, FieldHint } from '@/components/Field'
 import { Check } from 'lucide-react'
 
 function bytesToMB(bytes?: number): string {
@@ -39,6 +39,12 @@ function intervalOptions(current: string) {
   if (checkIntervalOptions.some((o) => o.value === current)) return checkIntervalOptions
   return [...checkIntervalOptions, { value: current, label: current }]
 }
+
+const privateAccessOptions = [
+  { value: 'none', label: '仅公网' },
+  { value: 'health', label: '仅健康检测' },
+  { value: 'all', label: '全部允许' },
+] as const
 
 export function AdminFetchSettingsPage() {
   const { data } = useFetchSettings()
@@ -84,10 +90,10 @@ export function AdminFetchSettingsPage() {
       <form onSubmit={save} className='space-y-6'>
         <Card className='shadow-xs'>
           <CardHeader>
-            <CardTitle>出站代理</CardTitle>
-            <CardDescription>服务端抓取、图标回源、健康检测与检查更新共用。</CardDescription>
+            <CardTitle>出站网络</CardTitle>
+            <CardDescription>代理与内网访问范围，服务端抓取、图标回源、健康检测与检查更新共用。</CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className='space-y-4'>
             <Field
               label='代理地址'
               htmlFor='fetch-proxy-url'
@@ -99,6 +105,33 @@ export function AdminFetchSettingsPage() {
                 placeholder='http://127.0.0.1:7890'
                 onChange={(e) => setSettings((prev) => prev && { ...prev, proxyUrl: e.target.value })}
               />
+            </Field>
+
+            <Field
+              label={
+                <>
+                  内网访问
+                  <FieldHint>
+                    仅健康检测：内网链接照常巡检，不抓取标题与图标；全部允许：一并抓取，站点图标接口随之外露内网访问能力。
+                  </FieldHint>
+                </>
+              }
+            >
+              <div className='flex flex-wrap items-center gap-x-4 gap-y-2'>
+                {privateAccessOptions.map((option) => (
+                  <label key={option.value} className='flex cursor-pointer items-center gap-1.5 text-sm'>
+                    <input
+                      type='radio'
+                      name='private-access'
+                      value={option.value}
+                      checked={(settings?.privateAccess ?? 'health') === option.value}
+                      onChange={() => setSettings((prev) => prev && { ...prev, privateAccess: option.value })}
+                      className='size-4 border-input text-primary focus:ring-ring'
+                    />
+                    <span>{option.label}</span>
+                  </label>
+                ))}
+              </div>
             </Field>
           </CardContent>
         </Card>
@@ -289,29 +322,6 @@ export function AdminFetchSettingsPage() {
                   }
                 />
               </Field>
-            </div>
-
-            <div className='flex items-start gap-2'>
-              <input
-                type='checkbox'
-                id='fetch-health-allow-private'
-                checked={settings?.healthAllowPrivate ?? true}
-                onChange={(e) =>
-                  setSettings((prev) => prev && { ...prev, healthAllowPrivate: e.target.checked })
-                }
-                className='mt-0.5 size-4 rounded border-input text-primary focus:ring-ring'
-              />
-              <div className='space-y-0.5'>
-                <label
-                  htmlFor='fetch-health-allow-private'
-                  className='block cursor-pointer select-none text-sm text-foreground'
-                >
-                  允许检测内网地址
-                </label>
-                <p className='text-xs text-muted-foreground'>
-                  对私有网段链接执行健康检测；仅作用于健康检测，不影响网页抓取与图标回源。
-                </p>
-              </div>
             </div>
           </CardContent>
         </Card>

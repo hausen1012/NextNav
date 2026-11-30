@@ -69,6 +69,7 @@ type FetchPolicy struct {
 	HealthTimeout           time.Duration
 	HealthMaxRedirects      int
 	HealthAllowPrivate      bool
+	AllowPrivateFetch       bool
 	HealthConcurrency       int
 	HealthDrainBytes        int64
 	HTMLMaxBytes            int64
@@ -98,6 +99,7 @@ func defaultFetchPolicy() FetchPolicy {
 		HealthMaxRedirects:      5,
 		HealthConcurrency:       5,
 		HealthAllowPrivate:      true,
+		AllowPrivateFetch:       false,
 		HealthDrainBytes:        defaultHealthDrainBytes,
 		HTMLMaxBytes:            defaultHTMLMaxBytes,
 		IconMaxBytes:            defaultIconMaxBytes,
