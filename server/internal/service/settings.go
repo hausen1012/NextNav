@@ -79,7 +79,6 @@ var defaultSearchEngines = []SearchEngineDTO{
 type UpdateSettingsInput struct {
 	Name                 *string
 	Description          *string
-	BrandText            *string
 	BackgroundLight      *string
 	BackgroundDark       *string
 	FaviconServiceURL    *string
@@ -109,9 +108,6 @@ func (s *Service) UpdateSettings(input UpdateSettingsInput) (PublicSiteDTO, erro
 	}
 	if input.Description != nil {
 		values["site.description"] = strings.TrimSpace(*input.Description)
-	}
-	if input.BrandText != nil {
-		values["site.brand_text"] = strings.TrimSpace(*input.BrandText)
 	}
 	if input.BackgroundLight != nil {
 		values["site.backgroundLight"] = strings.TrimSpace(*input.BackgroundLight)

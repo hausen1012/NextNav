@@ -59,7 +59,6 @@ export interface SearchEngineDTO {
 export interface SiteDTO {
   name: string
   description: string
-  brandText: string
   backgroundLight: string
   backgroundDark: string
   logoUrl: string | null
@@ -303,7 +302,6 @@ export const api = {
   updateSettings: (patch: Partial<{
     name: string
     description: string
-    brandText: string
     backgroundLight: string
     backgroundDark: string
     openInNewTab: boolean

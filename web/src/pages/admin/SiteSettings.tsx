@@ -20,7 +20,6 @@ export function AdminSiteSettingsPage() {
 
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
-  const [brandText, setBrandText] = useState('')
   const [faviconServiceUrl, setFaviconServiceUrl] = useState('')
   const [openInNewTab, setOpenInNewTab] = useState(true)
   const [requireLogin, setRequireLogin] = useState(false)
@@ -33,7 +32,6 @@ export function AdminSiteSettingsPage() {
     if (settings) {
       setName(settings.site.name)
       setDescription(settings.site.description)
-      setBrandText(settings.site.brandText)
       setFaviconServiceUrl(settings.site.faviconServiceUrl || '')
       setOpenInNewTab(settings.site.openInNewTab ?? true)
       setRequireLogin(settings.site.requireLogin ?? false)
@@ -87,7 +85,6 @@ export function AdminSiteSettingsPage() {
       const res = await api.updateSettings({
         name,
         description,
-        brandText,
         faviconServiceUrl,
         openInNewTab,
         requireLogin,
@@ -178,19 +175,6 @@ export function AdminSiteSettingsPage() {
               />
             </Field>
 
-            <Field
-              label='登录页品牌文案'
-              htmlFor='site-brand-text'
-              hint='与站点标题组合显示在登录页底部，留空则只显示站点标题'
-            >
-              <Input
-                id='site-brand-text'
-                value={brandText}
-                onChange={(e) => setBrandText(e.target.value)}
-                maxLength={64}
-                placeholder='例如：极简个人导航系统'
-              />
-            </Field>
           </CardContent>
         </Card>
 

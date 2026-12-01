@@ -9,7 +9,6 @@ import { Button } from '@/components/ui/button'
 import {
   Card,
   CardContent,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
@@ -22,7 +21,6 @@ export function LoginPage() {
   const [theme, setThemeState] = useState<Theme>(getTheme())
 
   const siteName = data?.site.name || 'NextNav'
-  const brandText = data?.site.brandText?.trim() ?? '极简个人导航系统'
   const redirectTo = searchParams.get('redirect') || '/'
 
   const handleToggleTheme = () => {
@@ -72,9 +70,6 @@ export function LoginPage() {
           <CardContent>
             <LoginForm onSuccess={() => navigate(redirectTo, { replace: true })} />
           </CardContent>
-          <CardFooter className='justify-center border-t py-4 text-xs text-muted-foreground'>
-            <span>{brandText ? `${siteName} ${brandText}` : siteName}</span>
-          </CardFooter>
         </Card>
       </div>
     </div>

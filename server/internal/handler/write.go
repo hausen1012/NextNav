@@ -361,7 +361,6 @@ func (a *API) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Name                 *string                    `json:"name"`
 		Description          *string                    `json:"description"`
-		BrandText            *string                    `json:"brandText"`
 		BackgroundLight      *string                    `json:"backgroundLight"`
 		BackgroundDark       *string                    `json:"backgroundDark"`
 		FaviconServiceURL    *string                    `json:"faviconServiceUrl"`
@@ -395,15 +394,9 @@ func (a *API) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if req.BrandText != nil && len([]rune(strings.TrimSpace(*req.BrandText))) > 64 {
-		httpx.FailField(w, http.StatusBadRequest, "invalid_brand_text", "品牌文案需不超过 64 个字符", "brandText")
-		return
-	}
-
 	site, err := a.Service.UpdateSettings(service.UpdateSettingsInput{
 		Name:                 req.Name,
 		Description:          req.Description,
-		BrandText:            req.BrandText,
 		BackgroundLight:      req.BackgroundLight,
 		BackgroundDark:       req.BackgroundDark,
 		FaviconServiceURL:    req.FaviconServiceURL,
