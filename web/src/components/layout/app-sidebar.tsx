@@ -18,6 +18,7 @@ import type { MeResponse } from '@/lib/api'
 
 interface AppSidebarProps {
   siteName: string
+  logoUrl?: string | null
   me?: MeResponse
 }
 
@@ -40,7 +41,7 @@ const navGroups: NavGroupType[] = [
   },
 ]
 
-export function AppSidebar({ siteName, me }: AppSidebarProps) {
+export function AppSidebar({ siteName, logoUrl, me }: AppSidebarProps) {
   return (
     <Sidebar collapsible='icon'>
       <SidebarHeader>
@@ -48,7 +49,7 @@ export function AppSidebar({ siteName, me }: AppSidebarProps) {
           <SidebarMenuItem>
             <SidebarMenuButton size='lg' asChild tooltip={siteName || 'NextNav'} className='group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-0! group-data-[collapsible=icon]:justify-center'>
               <Link to='/admin' className='flex items-center gap-2 group-data-[collapsible=icon]:justify-center'>
-                <Logo className='size-8' />
+                <Logo src={logoUrl} className='size-8' />
                 <div className='grid flex-1 text-start text-sm leading-tight group-data-[collapsible=icon]:hidden'>
                   <span className='truncate font-semibold'>{siteName || 'NextNav'}</span>
                   <span className='truncate text-xs text-muted-foreground'>管理控制台</span>

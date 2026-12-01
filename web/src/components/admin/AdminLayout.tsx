@@ -43,7 +43,11 @@ function AdminShell({ me }: { me: MeResponse }) {
 
   return (
     <SidebarProvider defaultOpen={defaultOpen}>
-      <AppSidebar siteName={settings?.site.name ?? 'NextNav'} me={me} />
+      <AppSidebar
+        siteName={settings?.site.name ?? 'NextNav'}
+        logoUrl={settings?.site.logoUrl}
+        me={me}
+      />
       <SidebarInset
         className={cn(
           '@container/content',
