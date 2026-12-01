@@ -51,6 +51,11 @@ const segmentClass =
 const rowLabelClass = 'w-14 shrink-0 text-xs text-zinc-500 dark:text-zinc-400'
 const trackClass = 'flex flex-1 gap-0.5 rounded-lg bg-zinc-100 p-0.5 dark:bg-zinc-800'
 
+// 菜单项选中后保持面板打开，便于连续调整多项外观。
+function keepMenuOpen(event: Event) {
+  event.preventDefault()
+}
+
 function ToggleItem({
   label,
   checked,
@@ -64,6 +69,7 @@ function ToggleItem({
     <DropdownMenuCheckboxItem
       checked={checked}
       onCheckedChange={(next) => onChange(next === true)}
+      onSelect={keepMenuOpen}
       className='justify-between rounded-lg ps-2 pe-2 py-2 text-xs text-zinc-600 focus:bg-zinc-100 focus:text-zinc-900 [&>span:first-child]:hidden dark:text-zinc-300 dark:focus:bg-zinc-800 dark:focus:text-white'
     >
       <span>{label}</span>
@@ -121,10 +127,10 @@ export function AppearanceMenu({
               onValueChange={(value) => onThemeChange(value as Theme)}
               className={trackClass}
             >
-              <DropdownMenuRadioItem value='light' className={segmentClass}>
+              <DropdownMenuRadioItem value='light' onSelect={keepMenuOpen} className={segmentClass}>
                 浅色
               </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value='dark' className={segmentClass}>
+              <DropdownMenuRadioItem value='dark' onSelect={keepMenuOpen} className={segmentClass}>
                 深色
               </DropdownMenuRadioItem>
             </DropdownMenuRadioGroup>
@@ -138,7 +144,12 @@ export function AppearanceMenu({
               className={trackClass}
             >
               {DENSITY_OPTIONS.map((option) => (
-                <DropdownMenuRadioItem key={option.value} value={option.value} className={segmentClass}>
+                <DropdownMenuRadioItem
+                  key={option.value}
+                  value={option.value}
+                  onSelect={keepMenuOpen}
+                  className={segmentClass}
+                >
                   {option.label}
                 </DropdownMenuRadioItem>
               ))}
@@ -153,7 +164,12 @@ export function AppearanceMenu({
               className={trackClass}
             >
               {LAYOUT_OPTIONS.map((option) => (
-                <DropdownMenuRadioItem key={option.value} value={option.value} className={segmentClass}>
+                <DropdownMenuRadioItem
+                  key={option.value}
+                  value={option.value}
+                  onSelect={keepMenuOpen}
+                  className={segmentClass}
+                >
                   {option.label}
                 </DropdownMenuRadioItem>
               ))}
@@ -168,7 +184,12 @@ export function AppearanceMenu({
               className={trackClass}
             >
               {CATEGORY_STATE_OPTIONS.map((option) => (
-                <DropdownMenuRadioItem key={option.value} value={option.value} className={segmentClass}>
+                <DropdownMenuRadioItem
+                  key={option.value}
+                  value={option.value}
+                  onSelect={keepMenuOpen}
+                  className={segmentClass}
+                >
                   {option.label}
                 </DropdownMenuRadioItem>
               ))}
@@ -191,7 +212,10 @@ export function AppearanceMenu({
         <DropdownMenuSeparator className='my-1.5' />
 
         <DropdownMenuItem
-          onSelect={onReset}
+          onSelect={(event) => {
+            event.preventDefault()
+            onReset()
+          }}
           className='justify-center gap-1.5 rounded-lg px-2 py-2 text-xs text-zinc-500 focus:bg-zinc-100 focus:text-zinc-900 dark:text-zinc-400 dark:focus:bg-zinc-800 dark:focus:text-white'
         >
           <RotateCcw className='size-3.5' />
