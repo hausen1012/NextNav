@@ -1,5 +1,6 @@
 import { Outlet, Navigate, useLocation } from 'react-router-dom'
 import { useMe } from '@/lib/query'
+import { isSigningOut } from '@/lib/session'
 import { type MeResponse } from '@/lib/api'
 import { getCookie } from '@/lib/cookies'
 import { cn } from '@/lib/utils'
@@ -13,7 +14,8 @@ export function AdminLayout() {
   const location = useLocation()
   const { data: me, isLoading: meLoading } = useMe()
 
-  if (meLoading) {
+  // 退出登录会先清空会话缓存，此时保持占位等待整页跳转，不重定向到登录页。
+  if (isSigningOut() || meLoading) {
     return (
       <div className='flex h-screen w-full items-center justify-center p-6'>
         <div className='w-full max-w-sm space-y-3'>

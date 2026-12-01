@@ -7,8 +7,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { api, type MeResponse } from '@/lib/api'
-import { clearSessionCache, useMe } from '@/lib/query'
+import { type MeResponse } from '@/lib/api'
+import { useMe } from '@/lib/query'
+import { signOut } from '@/lib/session'
 
 interface UserNavProps {
   me?: MeResponse
@@ -19,12 +20,6 @@ export function UserNav({ me: propMe }: UserNavProps) {
   const me = propMe ?? queryMe
   const username = me?.username || '管理员'
   const initial = username.slice(0, 1).toUpperCase()
-
-  const handleLogout = async () => {
-    await api.logout()
-    await clearSessionCache()
-    window.location.href = '/'
-  }
 
   return (
     <DropdownMenu>
@@ -47,7 +42,7 @@ export function UserNav({ me: propMe }: UserNavProps) {
         <DropdownMenuSeparator />
         <DropdownMenuItem
           className='cursor-pointer text-destructive focus:text-destructive'
-          onClick={handleLogout}
+          onClick={() => void signOut()}
         >
           <LogOut className='mr-2 size-4' />
           <span>退出登录</span>

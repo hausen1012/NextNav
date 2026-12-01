@@ -13,8 +13,8 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from '@/components/ui/sidebar'
-import { api, type MeResponse } from '@/lib/api'
-import { clearSessionCache } from '@/lib/query'
+import { type MeResponse } from '@/lib/api'
+import { signOut } from '@/lib/session'
 
 interface NavUserProps {
   me?: MeResponse
@@ -24,12 +24,6 @@ export function NavUser({ me }: NavUserProps) {
   const { isMobile } = useSidebar()
   const username = me?.username || '管理员'
   const initial = username.slice(0, 1).toUpperCase()
-
-  const handleLogout = async () => {
-    await api.logout()
-    await clearSessionCache()
-    window.location.href = '/'
-  }
 
   return (
     <SidebarMenu>
@@ -70,7 +64,7 @@ export function NavUser({ me }: NavUserProps) {
             <DropdownMenuSeparator />
             <DropdownMenuItem
               className='cursor-pointer text-destructive focus:text-destructive'
-              onClick={handleLogout}
+              onClick={() => void signOut()}
             >
               <LogOut className='mr-2 size-4' />
               <span>退出登录</span>

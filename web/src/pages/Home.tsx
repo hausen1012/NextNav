@@ -7,7 +7,6 @@ import {
   useSettings,
   useInvalidateNavigationData,
   useRefreshNavigationData,
-  clearSessionCache,
 } from '@/lib/query'
 import {
   ApiError,
@@ -22,6 +21,7 @@ import {
   type SubCategoryLayout,
 } from '@/lib/api'
 import { notifyError, notifySuccess } from '@/lib/toast'
+import { signOut } from '@/lib/session'
 import { buildCategoryTree } from '@/lib/category-tree'
 import { initialGroupOpenState, mergeGroupOpenState, toggleGroupOpenState } from '@/lib/category-expand'
 import { AnnouncementBar } from '@/components/AnnouncementBar'
@@ -1170,20 +1170,7 @@ export function HomePage() {
           {isAdmin && (
             <button
               type='button'
-              onClick={async () => {
-                try {
-                  await api.logout()
-                } catch (err) {
-                  // 会话可能已在服务端失效，清理本地状态后再加载不受影响。
-                  notifyError(err, '退出登录失败')
-                }
-                try {
-                  await clearSessionCache()
-                } catch {
-                  // 缓存清理依赖 Service Worker，不可用时仍应完成页面跳转。
-                }
-                window.location.assign('/')
-              }}
+              onClick={() => void signOut()}
               className='flex size-9 items-center justify-center rounded-xl text-zinc-600 hover:bg-red-50 hover:text-red-600 dark:text-zinc-300 dark:hover:bg-red-950/30 dark:hover:text-red-400 transition'
               title='退出登录'
             >
