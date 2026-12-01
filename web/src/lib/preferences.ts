@@ -4,11 +4,13 @@ import type { CardDensity, SubCategoryLayout } from './api'
 export interface VisitorPreferences {
   cardDensity?: CardDensity
   subCategoryLayout?: SubCategoryLayout
+  searchEnabled?: boolean
 }
 
 export interface ResolvedAppearance {
   cardDensity: CardDensity
   subCategoryLayout: SubCategoryLayout
+  searchEnabled: boolean
 }
 
 const KEY = 'nn-preferences'
@@ -36,6 +38,9 @@ export function parsePreferences(raw: string | null): VisitorPreferences {
   }
   if (SUB_CATEGORY_LAYOUTS.includes(value.subCategoryLayout as SubCategoryLayout)) {
     result.subCategoryLayout = value.subCategoryLayout as SubCategoryLayout
+  }
+  if (typeof value.searchEnabled === 'boolean') {
+    result.searchEnabled = value.searchEnabled
   }
   return result
 }
@@ -80,5 +85,6 @@ export function resolveAppearance(
   return {
     cardDensity: preferences.cardDensity ?? site.cardDensity,
     subCategoryLayout: preferences.subCategoryLayout ?? site.subCategoryLayout,
+    searchEnabled: preferences.searchEnabled ?? site.searchEnabled,
   }
 }

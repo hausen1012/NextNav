@@ -406,6 +406,11 @@ export function HomePage() {
     setPreferences(savePreference('subCategoryLayout', value))
   }
 
+  const handleSearchEnabledChange = (value: boolean) => {
+    if (!value) setKeyword('')
+    setPreferences(savePreference('searchEnabled', value))
+  }
+
   const handleResetAppearance = () => {
     resetTheme()
     clearPreferences()
@@ -624,6 +629,7 @@ export function HomePage() {
     (g) => g.links.length === 0 && g.categories.every((c) => c.links.length === 0),
   )
   const cardGrid = CARD_GRID[appearance?.cardDensity ?? 'comfortable'] ?? CARD_GRID.comfortable
+  const searchEnabled = appearance?.searchEnabled ?? data.site.searchEnabled
 
   return (
     <div
@@ -812,7 +818,7 @@ export function HomePage() {
         <div className='w-full max-w-6xl mx-auto px-6 sm:px-10 lg:px-12 py-8 space-y-10'>
           <div className='max-w-3xl mx-auto w-full space-y-4'>
             {data.site.announcement && <AnnouncementBar text={data.site.announcement} />}
-            {data.site.searchEnabled && (
+            {searchEnabled && (
             <form onSubmit={handleSearchSubmit} className='relative w-full'>
               <div className='relative flex items-center rounded-full border border-black/[0.06] bg-white shadow-xs transition-all focus-within:border-black/20 focus-within:shadow-md dark:border-white/[0.08] dark:bg-[#181a1f] dark:focus-within:border-white/20'>
                 <div ref={engineDropdownRef} className='relative shrink-0'>
@@ -886,7 +892,7 @@ export function HomePage() {
             </form>
             )}
 
-            {data.site.searchEnabled && keyword.trim() && (
+            {searchEnabled && keyword.trim() && (
               <div className='mt-2.5 flex items-center justify-between px-2 text-xs text-zinc-500 dark:text-zinc-400'>
                 <span>站内匹配到 {totalMatched} 个链接</span>
                 <button
@@ -1166,9 +1172,11 @@ export function HomePage() {
             theme={theme}
             cardDensity={appearance?.cardDensity ?? 'comfortable'}
             subCategoryLayout={appearance?.subCategoryLayout ?? 'stack'}
+            searchEnabled={searchEnabled}
             onThemeChange={handleThemeChange}
             onCardDensityChange={handleCardDensityChange}
             onSubCategoryLayoutChange={handleSubCategoryLayoutChange}
+            onSearchEnabledChange={handleSearchEnabledChange}
             onReset={handleResetAppearance}
           />
 

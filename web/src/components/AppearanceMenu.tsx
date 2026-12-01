@@ -3,6 +3,7 @@ import type { CardDensity, SubCategoryLayout } from '@/lib/api'
 import type { Theme } from '@/lib/theme'
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
@@ -16,9 +17,11 @@ interface AppearanceMenuProps {
   theme: Theme
   cardDensity: CardDensity
   subCategoryLayout: SubCategoryLayout
+  searchEnabled: boolean
   onThemeChange: (theme: Theme) => void
   onCardDensityChange: (density: CardDensity) => void
   onSubCategoryLayoutChange: (layout: SubCategoryLayout) => void
+  onSearchEnabledChange: (enabled: boolean) => void
   onReset: () => void
 }
 
@@ -37,9 +40,11 @@ export function AppearanceMenu({
   theme,
   cardDensity,
   subCategoryLayout,
+  searchEnabled,
   onThemeChange,
   onCardDensityChange,
   onSubCategoryLayoutChange,
+  onSearchEnabledChange,
   onReset,
 }: AppearanceMenuProps) {
   return (
@@ -86,6 +91,14 @@ export function AppearanceMenu({
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>
+
+        <DropdownMenuSeparator />
+        <DropdownMenuCheckboxItem
+          checked={searchEnabled}
+          onCheckedChange={(checked) => onSearchEnabledChange(checked === true)}
+        >
+          显示搜索栏
+        </DropdownMenuCheckboxItem>
 
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={onReset}>

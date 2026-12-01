@@ -450,7 +450,11 @@ function memoryStorage(): Storage {
 }
 
 describe('访客外观偏好', () => {
-  const site = { cardDensity: 'comfortable' as const, subCategoryLayout: 'stack' as const }
+  const site = {
+    cardDensity: 'comfortable' as const,
+    subCategoryLayout: 'stack' as const,
+    searchEnabled: true,
+  }
 
   beforeEach(() => {
     vi.stubGlobal('localStorage', memoryStorage())
@@ -467,16 +471,28 @@ describe('访客外观偏好', () => {
     expect(parsePreferences(JSON.stringify({
       cardDensity: 'huge',
       subCategoryLayout: 'tabs',
+      searchEnabled: 'yes',
     }))).toEqual({ subCategoryLayout: 'tabs' })
+    expect(parsePreferences(JSON.stringify({ searchEnabled: false }))).toEqual({ searchEnabled: false })
   })
 
   it('覆盖项优先于站点默认，清除后回落默认', () => {
     expect(resolveAppearance(site)).toEqual(site)
     expect(savePreference('cardDensity', 'compact')).toEqual({ cardDensity: 'compact' })
-    expect(resolveAppearance(site)).toEqual({ cardDensity: 'compact', subCategoryLayout: 'stack' })
+    expect(resolveAppearance(site)).toEqual({ ...site, cardDensity: 'compact' })
     expect(savePreference('subCategoryLayout', 'tabs')).toEqual({
       cardDensity: 'compact',
       subCategoryLayout: 'tabs',
+    })
+    expect(savePreference('searchEnabled', false)).toEqual({
+      cardDensity: 'compact',
+      subCategoryLayout: 'tabs',
+      searchEnabled: false,
+    })
+    expect(resolveAppearance(site)).toEqual({
+      cardDensity: 'compact',
+      subCategoryLayout: 'tabs',
+      searchEnabled: false,
     })
     clearPreferences()
     expect(loadPreferences()).toEqual({})
