@@ -1409,6 +1409,52 @@ func TestPurgeOrphanIconsAPI(t *testing.T) {
 	}
 }
 
+func TestManageSVGFaviconCache(t *testing.T) {
+	api, h := newTestAPI(t)
+	cookie := setupAdmin(t, api, true)
+
+	const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="8"/></svg>`
+	seedFaviconCache(t, api, "svg.example.com", []byte(svg))
+
+	recList := do(t, h, "GET", "/api/admin/icons?page=1&pageSize=100", reqOpts{cookie: cookie})
+	if recList.Code != http.StatusOK {
+		t.Fatalf("list icons: got %d %s", recList.Code, recList.Body)
+	}
+	svgPath := ""
+	for _, item := range decode[service.IconOverviewDTO](t, recList).Items {
+		if strings.HasSuffix(item.Path, ".svg") {
+			svgPath = item.Path
+		}
+	}
+	if svgPath == "" {
+		t.Fatalf("svg cache file missing from list: %s", recList.Body)
+	}
+
+	recPreview := do(t, h, "GET", "/api/admin/icons/preview?path="+svgPath, reqOpts{cookie: cookie})
+	if recPreview.Code != http.StatusOK {
+		t.Fatalf("preview svg: got %d %s", recPreview.Code, recPreview.Body)
+	}
+	if ct := recPreview.Header().Get("Content-Type"); ct != "image/svg+xml" {
+		t.Fatalf("content-type = %q", ct)
+	}
+	if csp := recPreview.Header().Get("Content-Security-Policy"); !strings.Contains(csp, "sandbox") {
+		t.Fatalf("svg preview should carry sandbox CSP, got %q", csp)
+	}
+	if recPreview.Body.String() != svg {
+		t.Fatalf("preview body = %q", recPreview.Body.String())
+	}
+
+	recDel := do(t, h, "DELETE", "/api/icons?path="+svgPath, reqOpts{
+		cookie: cookie, origin: "http://example.com", fetchSite: "same-origin",
+	})
+	if recDel.Code != http.StatusOK {
+		t.Fatalf("delete svg cache: got %d %s", recDel.Code, recDel.Body)
+	}
+	if _, err := os.Stat(filepath.Join(api.Service.DataDir(), filepath.FromSlash(svgPath))); !os.IsNotExist(err) {
+		t.Fatalf("deleted svg cache should be gone, stat err = %v", err)
+	}
+}
+
 func TestServeFaviconAPI(t *testing.T) {
 	api, h := newTestAPI(t)
 

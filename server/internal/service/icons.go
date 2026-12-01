@@ -465,7 +465,7 @@ func (s *Service) ManagedIconPath(rel string) (string, string, bool) {
 		return "", "", false
 	}
 	switch strings.ToLower(filepath.Ext(rel)) {
-	case ".png", ".jpg", ".jpeg", ".webp", ".ico":
+	case ".png", ".jpg", ".jpeg", ".webp", ".ico", ".svg":
 	default:
 		return "", "", false
 	}

@@ -114,9 +114,8 @@ func (a *API) PreviewIcon(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, http.StatusBadRequest, "invalid_path", "无效的图标路径")
 		return
 	}
-	w.Header().Set("Content-Type", iconContentType(full))
 	w.Header().Set("Cache-Control", "private, no-store")
-	w.Header().Set("X-Content-Type-Options", "nosniff")
+	setIconResponseHeaders(w, full)
 	http.ServeFile(w, r, full)
 }
 
