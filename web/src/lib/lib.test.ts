@@ -40,6 +40,13 @@ import {
   initialOf,
   resolveActiveSubCategory,
 } from './utils'
+import {
+  clearPreferences,
+  loadPreferences,
+  parsePreferences,
+  resolveAppearance,
+  savePreference,
+} from './preferences'
 
 function htmlResponse(status: number, statusText: string) {
   return new Response('<!doctype html> <html> <h1>502 Bad Gateway</h1> </html>', {
@@ -426,5 +433,64 @@ describe('hashHue', () => {
 
   it('differs for different inputs', () => {
     expect(hashHue('github.com')).not.toBe(hashHue('gitlab.com'))
+  })
+})
+
+function memoryStorage(): Storage {
+  const values = new Map<string, string>()
+  return {
+    get length() { return values.size },
+    clear: () => values.clear(),
+    getItem: (key) => values.get(key) ?? null,
+    key: (index) => [...values.keys()][index] ?? null,
+    removeItem: (key) => { values.delete(key) },
+    setItem: (key, value) => { values.set(key, String(value)) },
+  }
+}
+
+describe('访客外观偏好', () => {
+  const site = { cardDensity: 'comfortable' as const, subCategoryLayout: 'stack' as const }
+
+  beforeEach(() => {
+    vi.stubGlobal('localStorage', memoryStorage())
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('解析本地内容时丢弃非对象与非法枚举值', () => {
+    expect(parsePreferences(null)).toEqual({})
+    expect(parsePreferences('{broken')).toEqual({})
+    expect(parsePreferences('[]')).toEqual({})
+    expect(parsePreferences(JSON.stringify({
+      cardDensity: 'huge',
+      subCategoryLayout: 'tabs',
+    }))).toEqual({ subCategoryLayout: 'tabs' })
+  })
+
+  it('覆盖项优先于站点默认，清除后回落默认', () => {
+    expect(resolveAppearance(site)).toEqual(site)
+    expect(savePreference('cardDensity', 'compact')).toEqual({ cardDensity: 'compact' })
+    expect(resolveAppearance(site)).toEqual({ cardDensity: 'compact', subCategoryLayout: 'stack' })
+    expect(savePreference('subCategoryLayout', 'tabs')).toEqual({
+      cardDensity: 'compact',
+      subCategoryLayout: 'tabs',
+    })
+    clearPreferences()
+    expect(loadPreferences()).toEqual({})
+    expect(resolveAppearance(site)).toEqual(site)
+  })
+
+  it('存储不可用时回退空偏好且不抛错', () => {
+    const denied = {
+      getItem: () => { throw new Error('denied') },
+      setItem: () => { throw new Error('denied') },
+      removeItem: () => { throw new Error('denied') },
+    }
+    vi.stubGlobal('localStorage', denied)
+    expect(loadPreferences()).toEqual({})
+    expect(() => savePreference('cardDensity', 'dense')).not.toThrow()
+    expect(() => clearPreferences()).not.toThrow()
   })
 })

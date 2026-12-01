@@ -111,13 +111,13 @@ export function AdminAppearanceSettingsPage() {
         <Card className='shadow-xs'>
           <CardHeader>
             <CardTitle>主题与密度</CardTitle>
-            <CardDescription>访客首次访问时的展示效果。</CardDescription>
+            <CardDescription>全站默认值，访客可在本机覆盖。</CardDescription>
           </CardHeader>
           <CardContent className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
             <Field
               label='默认主题'
               htmlFor='appearance-default-theme'
-              hint='访客手动切换后，以其本地选择为准。'
+              hint='访客手动切换后以本地选择为准。'
             >
               <select
                 id='appearance-default-theme'

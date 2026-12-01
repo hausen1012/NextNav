@@ -28,3 +28,12 @@ export function applyTheme(theme: Theme) {
 export function toggleTheme() {
   applyTheme(getTheme() === 'dark' ? 'light' : 'dark')
 }
+
+// 清除本机主题选择，恢复由站点默认与系统偏好决定。
+export function resetTheme() {
+  try {
+    localStorage.removeItem(KEY)
+  } catch {
+    /* 隐私模式 */
+  }
+}

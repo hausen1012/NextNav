@@ -9,7 +9,16 @@ import {
   useRefreshNavigationData,
   clearSessionCache,
 } from '@/lib/query'
-import { ApiError, api, type CategoryDTO, type GroupDTO, type LinkDTO, type SiteDTO } from '@/lib/api'
+import {
+  ApiError,
+  api,
+  type CardDensity,
+  type CategoryDTO,
+  type GroupDTO,
+  type LinkDTO,
+  type SiteDTO,
+  type SubCategoryLayout,
+} from '@/lib/api'
 import { notifyError, notifySuccess } from '@/lib/toast'
 import { AnnouncementBar } from '@/components/AnnouncementBar'
 import { LinkCard } from '@/components/LinkCard'
@@ -19,15 +28,15 @@ import { CategoryContextMenu } from '@/components/CategoryContextMenu'
 import { Logo } from '@/components/Logo'
 import { LoginDialog } from '@/components/login-dialog'
 import { LinkDialog } from '@/components/LinkDialog'
-import { getTheme, toggleTheme, type Theme } from '@/lib/theme'
+import { loadPreferences, resolveAppearance, savePreference, type VisitorPreferences } from '@/lib/preferences'
+import { applyTheme, getTheme, type Theme } from '@/lib/theme'
 import { hostOf, resolveActiveSubCategory } from '@/lib/utils'
+import { AppearanceMenu } from '@/components/AppearanceMenu'
 import {
   Search,
   X,
   ChevronDown,
   ChevronRight,
-  Sun,
-  Moon,
   RefreshCw,
   Settings,
   Plus,
@@ -84,6 +93,7 @@ export function HomePage() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
 
   const [theme, setThemeState] = useState<Theme>(getTheme())
+  const [preferences, setPreferences] = useState<VisitorPreferences>(() => loadPreferences())
   const [refreshing, setRefreshing] = useState(false)
   const [showScrollTop, setShowScrollTop] = useState(false)
 
@@ -337,8 +347,10 @@ export function HomePage() {
     return { filteredGroups: groups, totalMatched: matchCount }
   }, [data?.groups, keyword])
 
+  const appearance = data ? resolveAppearance(data.site, preferences) : null
+
   // 标签页模式下二级分类折叠为标签；检索时恢复堆叠以展示全部命中项。
-  const tabsLayout = data?.site.subCategoryLayout === 'tabs' && !keyword.trim()
+  const tabsLayout = appearance?.subCategoryLayout === 'tabs' && !keyword.trim()
 
   // 当前选中的二级分类，缺省取第一个。
   const activeSubOf = (group: GroupDTO) => resolveActiveSubCategory(group.categories, activeSubIds[group.id])
@@ -367,6 +379,19 @@ export function HomePage() {
     } else {
       searchInputRef.current?.focus()
     }
+  }
+
+  const handleThemeChange = (value: Theme) => {
+    applyTheme(value)
+    setThemeState(value)
+  }
+
+  const handleCardDensityChange = (value: CardDensity) => {
+    setPreferences(savePreference('cardDensity', value))
+  }
+
+  const handleSubCategoryLayoutChange = (value: SubCategoryLayout) => {
+    setPreferences(savePreference('subCategoryLayout', value))
   }
 
   // 刷新导航数据：保留离线缓存，由 Service Worker 后台校验更新
@@ -573,7 +598,7 @@ export function HomePage() {
   const isInitialEmpty = data.groups.every(
     (g) => g.links.length === 0 && g.categories.every((c) => c.links.length === 0),
   )
-  const cardGrid = CARD_GRID[data.site.cardDensity] ?? CARD_GRID.comfortable
+  const cardGrid = CARD_GRID[appearance?.cardDensity ?? 'comfortable'] ?? CARD_GRID.comfortable
 
   return (
     <div
@@ -1112,18 +1137,14 @@ export function HomePage() {
             </button>
           )}
 
-          <button
-            type='button'
-            onClick={() => {
-              toggleTheme()
-              setThemeState(getTheme())
-            }}
-            className='flex size-9 items-center justify-center rounded-xl text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white transition'
-            title={theme === 'dark' ? '切换为浅色模式' : '切换为深色模式'}
-            aria-label='切换深浅主题'
-          >
-            {theme === 'dark' ? <Sun className='size-4' /> : <Moon className='size-4' />}
-          </button>
+          <AppearanceMenu
+            theme={theme}
+            cardDensity={appearance?.cardDensity ?? 'comfortable'}
+            subCategoryLayout={appearance?.subCategoryLayout ?? 'stack'}
+            onThemeChange={handleThemeChange}
+            onCardDensityChange={handleCardDensityChange}
+            onSubCategoryLayoutChange={handleSubCategoryLayoutChange}
+          />
 
           <button
             type='button'
