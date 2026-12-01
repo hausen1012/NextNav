@@ -29,7 +29,7 @@ import { Logo } from '@/components/Logo'
 import { LoginDialog } from '@/components/login-dialog'
 import { LinkDialog } from '@/components/LinkDialog'
 import { loadPreferences, resolveAppearance, savePreference, type VisitorPreferences } from '@/lib/preferences'
-import { applyTheme, getTheme, type Theme } from '@/lib/theme'
+import { applyTheme, getTheme, readSavedTheme, resolveTheme, type Theme } from '@/lib/theme'
 import { hostOf, resolveActiveSubCategory } from '@/lib/utils'
 import { AppearanceMenu } from '@/components/AppearanceMenu'
 import {
@@ -96,6 +96,18 @@ export function HomePage() {
   const [preferences, setPreferences] = useState<VisitorPreferences>(() => loadPreferences())
   const [refreshing, setRefreshing] = useState(false)
   const [showScrollTop, setShowScrollTop] = useState(false)
+
+  useEffect(() => {
+    const siteDefault = data?.site.defaultTheme
+    if (!siteDefault) return
+    const next = resolveTheme({
+      siteDefault,
+      saved: readSavedTheme(),
+      prefersDark: window.matchMedia('(prefers-color-scheme: dark)').matches,
+    })
+    applyTheme(next, false)
+    setThemeState(next)
+  }, [data?.site.defaultTheme])
 
   const [loginOpen, setLoginOpen] = useState(false)
 

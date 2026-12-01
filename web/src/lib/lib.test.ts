@@ -47,6 +47,7 @@ import {
   resolveAppearance,
   savePreference,
 } from './preferences'
+import { resolveTheme } from './theme'
 
 function htmlResponse(status: number, statusText: string) {
   return new Response('<!doctype html> <html> <h1>502 Bad Gateway</h1> </html>', {
@@ -492,5 +493,27 @@ describe('访客外观偏好', () => {
     expect(loadPreferences()).toEqual({})
     expect(() => savePreference('cardDensity', 'dense')).not.toThrow()
     expect(() => clearPreferences()).not.toThrow()
+  })
+})
+
+describe('主题默认值解析', () => {
+  it('无本地覆盖时采用站点默认主题', () => {
+    expect(resolveTheme({ siteDefault: 'dark', saved: null, prefersDark: false })).toBe('dark')
+    expect(resolveTheme({ siteDefault: 'light', saved: null, prefersDark: true })).toBe('light')
+  })
+
+  it('站点默认跟随系统时按系统偏好解析', () => {
+    expect(resolveTheme({ siteDefault: 'system', saved: null, prefersDark: true })).toBe('dark')
+    expect(resolveTheme({ siteDefault: 'system', saved: null, prefersDark: false })).toBe('light')
+  })
+
+  it('站点默认缺失时回退系统偏好', () => {
+    expect(resolveTheme({ siteDefault: null, saved: null, prefersDark: false })).toBe('light')
+    expect(resolveTheme({ siteDefault: null, saved: null, prefersDark: true })).toBe('dark')
+  })
+
+  it('本地选择优先于站点默认', () => {
+    expect(resolveTheme({ siteDefault: 'dark', saved: 'light', prefersDark: true })).toBe('light')
+    expect(resolveTheme({ siteDefault: 'system', saved: 'dark', prefersDark: false })).toBe('dark')
   })
 })

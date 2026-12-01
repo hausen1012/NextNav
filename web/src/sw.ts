@@ -4,7 +4,7 @@ import { CacheableResponsePlugin } from 'workbox-cacheable-response'
 import { ExpirationPlugin } from 'workbox-expiration'
 import { createHandlerBoundToURL, precacheAndRoute } from 'workbox-precaching'
 import { NavigationRoute, registerRoute } from 'workbox-routing'
-import { CacheFirst } from 'workbox-strategies'
+import { CacheFirst, NetworkFirst } from 'workbox-strategies'
 import {
   CACHE_HEADERS,
   CACHE_MESSAGES,
@@ -364,7 +364,20 @@ self.addEventListener('message', (event) => {
 
 precacheAndRoute(self.__WB_MANIFEST)
 
-registerRoute(new NavigationRoute(createHandlerBoundToURL('/index.html'), {
+const htmlNetworkFirst = new NetworkFirst({
+  cacheName: 'nextnav-html',
+  networkTimeoutSeconds: 3,
+})
+const precacheIndex = createHandlerBoundToURL('/index.html')
+
+// 在线时取服务端注入过站点设置的入口 HTML，离线时回退预缓存副本。
+registerRoute(new NavigationRoute(async (options) => {
+  try {
+    return await htmlNetworkFirst.handle(options)
+  } catch {
+    return await precacheIndex(options)
+  }
+}, {
   denylist: [/^\/api\//, /^\/icons\//, /^\/api\/favicon\//],
 }))
 
