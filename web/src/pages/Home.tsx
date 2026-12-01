@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef, useEffect } from 'react'
+import { useState, useMemo, useRef, useEffect, useCallback } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import QRCode from 'qrcode'
 import {
@@ -145,7 +145,28 @@ export function HomePage() {
   })
   const qrCopy = useCopyFeedback()
   const confirm = useConfirm()
-  const qrCanvasRef = useRef<HTMLCanvasElement>(null)
+  const qrCanvasRef = useRef<HTMLCanvasElement | null>(null)
+
+  // 弹窗内容由 Portal 延迟挂载，用回调 ref 在 canvas 真正挂载后再绘制。
+  const attachQrCanvas = useCallback(
+    (node: HTMLCanvasElement | null) => {
+      qrCanvasRef.current = node
+      if (!node || !qrModal.url) return
+      QRCode.toCanvas(
+        node,
+        qrModal.url,
+        {
+          width: 200,
+          margin: 2,
+          color: { dark: '#000000', light: '#ffffff' },
+        },
+        (err) => {
+          if (err) console.error('二维码生成失败', err)
+        },
+      )
+    },
+    [qrModal.url],
+  )
 
   const [linkDialog, setLinkDialog] = useState<{
     open: boolean
@@ -239,22 +260,6 @@ export function HomePage() {
     window.addEventListener('mousedown', handleClickOutside)
     return () => window.removeEventListener('mousedown', handleClickOutside)
   }, [])
-
-  useEffect(() => {
-    if (!qrModal.open || !qrCanvasRef.current || !qrModal.url) return
-    QRCode.toCanvas(
-      qrCanvasRef.current,
-      qrModal.url,
-      {
-        width: 200,
-        margin: 2,
-        color: { dark: '#000000', light: '#ffffff' },
-      },
-      (err) => {
-        if (err) console.error('QR code generation error:', err)
-      },
-    )
-  }, [qrModal.open, qrModal.url])
 
   // 二级分类到一级分类的映射，供标签页模式下侧边栏跳转定位。
   const subGroupMap = useMemo(() => {
@@ -1298,7 +1303,7 @@ export function HomePage() {
 
           <div className='flex flex-col items-center justify-center'>
             <div className='rounded-xl border border-zinc-100 bg-white p-2.5 shadow-inner'>
-              <canvas ref={qrCanvasRef} className='block' />
+              <canvas ref={attachQrCanvas} width={200} height={200} className='block' />
             </div>
             <p className='mt-3 max-w-full truncate px-2 text-xs text-muted-foreground' title={qrModal.url}>
               {qrModal.url}
