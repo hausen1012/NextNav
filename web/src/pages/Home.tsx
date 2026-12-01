@@ -14,6 +14,7 @@ import {
   api,
   type CardDensity,
   type CategoryDTO,
+  type CategoryInitialState,
   type GroupDTO,
   type LinkDTO,
   type SiteDTO,
@@ -21,6 +22,7 @@ import {
 } from '@/lib/api'
 import { notifyError, notifySuccess } from '@/lib/toast'
 import { buildCategoryTree } from '@/lib/category-tree'
+import { initialGroupOpenState, mergeGroupOpenState, toggleGroupOpenState } from '@/lib/category-expand'
 import { AnnouncementBar } from '@/components/AnnouncementBar'
 import { LinkCard } from '@/components/LinkCard'
 import { CategoryIcon } from '@/components/CategoryIcon'
@@ -109,6 +111,10 @@ export function HomePage() {
   const [refreshing, setRefreshing] = useState(false)
   const [showScrollTop, setShowScrollTop] = useState(false)
 
+  const appearance = data ? resolveAppearance(data.site, preferences) : null
+  const categoryInitialState: CategoryInitialState = appearance?.categoryInitialState ?? 'expanded'
+  const categoryAccordion = appearance?.categoryAccordion ?? false
+
   useEffect(() => {
     const siteDefault = data?.site.defaultTheme
     if (!siteDefault) return
@@ -174,18 +180,18 @@ export function HomePage() {
     setEngineIndex(preferred >= 0 && preferred < searchEngines.length ? preferred : 0)
   }, [data, searchEngines.length])
 
-  // 默认展开所有带子分类的分组
+  // 按站点配置初始化侧边栏展开状态；配置变更时重新应用，数据刷新时保留访客手动调整。
+  const expandModeRef = useRef<CategoryInitialState | null>(null)
   useEffect(() => {
-    if (data?.groups) {
-      const initialMap: Record<number, boolean> = {}
-      data.groups.forEach((g) => {
-        if (g.categories && g.categories.length > 0) {
-          initialMap[g.id] = true
-        }
-      })
-      setOpenGroupIds((prev) => ({ ...initialMap, ...prev }))
+    if (!data?.groups) return
+    const initial = initialGroupOpenState(data.groups, categoryInitialState)
+    if (expandModeRef.current !== categoryInitialState) {
+      expandModeRef.current = categoryInitialState
+      setOpenGroupIds(initial)
+      return
     }
-  }, [data?.groups])
+    setOpenGroupIds((prev) => mergeGroupOpenState(prev, data.groups, categoryInitialState))
+  }, [data?.groups, categoryInitialState])
 
   // 快捷键支持：按 '/' 或 'F1' 聚焦搜索
   useEffect(() => {
@@ -310,8 +316,6 @@ export function HomePage() {
     return { filteredGroups: groups, totalMatched: matchCount }
   }, [data?.groups, debouncedKeyword])
 
-  const appearance = data ? resolveAppearance(data.site, preferences) : null
-
   // 标签页模式下二级分类折叠为标签；检索时恢复堆叠以展示全部命中项。
   const tabsLayout = appearance?.subCategoryLayout === 'tabs' && !debouncedKeyword.trim()
 
@@ -366,6 +370,14 @@ export function HomePage() {
     setPreferences(savePreference('subCategoryLayout', value))
   }
 
+  const handleCategoryInitialStateChange = (value: CategoryInitialState) => {
+    setPreferences(savePreference('categoryInitialState', value))
+  }
+
+  const handleCategoryAccordionChange = (value: boolean) => {
+    setPreferences(savePreference('categoryAccordion', value))
+  }
+
   const handleSearchEnabledChange = (value: boolean) => {
     if (!value) setKeyword('')
     setPreferences(savePreference('searchEnabled', value))
@@ -399,10 +411,7 @@ export function HomePage() {
   }
 
   const toggleGroup = (groupId: number) => {
-    setOpenGroupIds((prev) => ({
-      ...prev,
-      [groupId]: !prev[groupId],
-    }))
+    setOpenGroupIds((prev) => toggleGroupOpenState(prev, groupId, data?.groups ?? [], categoryAccordion))
   }
 
   const openCreateLinkModal = (defaultCatId?: number) => {
@@ -1081,10 +1090,14 @@ export function HomePage() {
             theme={theme}
             cardDensity={appearance?.cardDensity ?? 'comfortable'}
             subCategoryLayout={appearance?.subCategoryLayout ?? 'stack'}
+            categoryInitialState={categoryInitialState}
+            categoryAccordion={categoryAccordion}
             searchEnabled={searchEnabled}
             onThemeChange={handleThemeChange}
             onCardDensityChange={handleCardDensityChange}
             onSubCategoryLayoutChange={handleSubCategoryLayoutChange}
+            onCategoryInitialStateChange={handleCategoryInitialStateChange}
+            onCategoryAccordionChange={handleCategoryAccordionChange}
             onSearchEnabledChange={handleSearchEnabledChange}
             onReset={handleResetAppearance}
           />

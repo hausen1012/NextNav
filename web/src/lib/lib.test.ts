@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, api } from './api'
+import { ApiError, api, type GroupDTO } from './api'
+import { initialGroupOpenState, mergeGroupOpenState, toggleGroupOpenState } from './category-expand'
 import {
   canServeCachedData,
   collectPublicIconUrls,
@@ -460,6 +461,8 @@ describe('访客外观偏好', () => {
   const site = {
     cardDensity: 'comfortable' as const,
     subCategoryLayout: 'stack' as const,
+    categoryInitialState: 'expanded' as const,
+    categoryAccordion: false,
     searchEnabled: true,
   }
 
@@ -478,8 +481,10 @@ describe('访客外观偏好', () => {
     expect(parsePreferences(JSON.stringify({
       cardDensity: 'huge',
       subCategoryLayout: 'tabs',
+      categoryInitialState: 'hidden',
+      categoryAccordion: true,
       searchEnabled: 'yes',
-    }))).toEqual({ subCategoryLayout: 'tabs' })
+    }))).toEqual({ subCategoryLayout: 'tabs', categoryAccordion: true })
     expect(parsePreferences(JSON.stringify({ searchEnabled: false }))).toEqual({ searchEnabled: false })
   })
 
@@ -496,14 +501,41 @@ describe('访客外观偏好', () => {
       subCategoryLayout: 'tabs',
       searchEnabled: false,
     })
+    expect(savePreference('categoryInitialState', 'collapsed')).toEqual({
+      cardDensity: 'compact',
+      subCategoryLayout: 'tabs',
+      categoryInitialState: 'collapsed',
+      searchEnabled: false,
+    })
+    expect(savePreference('categoryAccordion', true)).toEqual({
+      cardDensity: 'compact',
+      subCategoryLayout: 'tabs',
+      categoryInitialState: 'collapsed',
+      categoryAccordion: true,
+      searchEnabled: false,
+    })
     expect(resolveAppearance(site)).toEqual({
       cardDensity: 'compact',
       subCategoryLayout: 'tabs',
+      categoryInitialState: 'collapsed',
+      categoryAccordion: true,
       searchEnabled: false,
     })
     clearPreferences()
     expect(loadPreferences()).toEqual({})
     expect(resolveAppearance(site)).toEqual(site)
+  })
+
+  it('分类展开偏好可覆盖站点默认', () => {
+    const collapsedSite = { ...site, categoryInitialState: 'collapsed' as const, categoryAccordion: true }
+    expect(resolveAppearance(collapsedSite)).toEqual(collapsedSite)
+    savePreference('categoryInitialState', 'expanded')
+    savePreference('categoryAccordion', false)
+    expect(resolveAppearance(collapsedSite)).toEqual({
+      ...collapsedSite,
+      categoryInitialState: 'expanded',
+      categoryAccordion: false,
+    })
   })
 
   it('存储不可用时回退空偏好且不抛错', () => {
@@ -620,6 +652,49 @@ describe('分类树转换', () => {
 
     expect(rows[0]).toMatchObject({ key: 'all', id: 'all', name: '全部分类' })
     expect(rows[1].name).toBe('开发工具')
+  })
+})
+
+describe('侧边栏分类展开状态', () => {
+  function group(id: number, categories: number[]): GroupDTO {
+    return {
+      id,
+      name: `分组${id}`,
+      iconUrl: null,
+      sort: id,
+      isPrivate: false,
+      links: [],
+      categories: categories.map((categoryId) => ({
+        id: categoryId,
+        name: `子分类${categoryId}`,
+        iconUrl: null,
+        sort: categoryId,
+        isPrivate: false,
+        links: [],
+      })),
+    }
+  }
+
+  const groups = [group(1, [11]), group(2, [21]), group(3, [])]
+
+  it('按配置初始化分组展开状态', () => {
+    expect(initialGroupOpenState(groups, 'expanded')).toEqual({ 1: true, 2: true })
+    expect(initialGroupOpenState(groups, 'collapsed')).toEqual({})
+  })
+
+  it('数据刷新时补齐新增分组并保留手动调整', () => {
+    expect(mergeGroupOpenState({ 1: false }, groups, 'expanded')).toEqual({ 1: false, 2: true })
+    expect(mergeGroupOpenState({ 1: true }, groups, 'collapsed')).toEqual({ 1: true })
+  })
+
+  it('普通切换仅改变当前分组', () => {
+    expect(toggleGroupOpenState({ 1: true, 2: false }, 2, groups, false)).toEqual({ 1: true, 2: true })
+    expect(toggleGroupOpenState({ 1: true, 2: true }, 2, groups, false)).toEqual({ 1: true, 2: false })
+  })
+
+  it('手风琴模式展开时收缩其他分组，收缩时互不影响', () => {
+    expect(toggleGroupOpenState({ 1: true, 2: false }, 2, groups, true)).toEqual({ 1: false, 2: true })
+    expect(toggleGroupOpenState({ 1: false, 2: true }, 2, groups, true)).toEqual({ 1: false, 2: false })
   })
 })
 

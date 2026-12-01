@@ -359,24 +359,26 @@ func (a *API) DeleteCategory(w http.ResponseWriter, r *http.Request) {
 
 func (a *API) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		Name              *string                    `json:"name"`
-		Description       *string                    `json:"description"`
-		BrandText         *string                    `json:"brandText"`
-		BackgroundLight   *string                    `json:"backgroundLight"`
-		BackgroundDark    *string                    `json:"backgroundDark"`
-		FaviconServiceURL *string                    `json:"faviconServiceUrl"`
-		OpenInNewTab      *bool                      `json:"openInNewTab"`
-		DefaultTheme      *string                    `json:"defaultTheme"`
-		CardDensity       *string                    `json:"cardDensity"`
-		SubCategoryLayout *string                    `json:"subCategoryLayout"`
-		SearchEnabled     *bool                      `json:"searchEnabled"`
-		SearchEngines     *[]service.SearchEngineDTO `json:"searchEngines"`
-		SearchEngine      *int                       `json:"searchEngine"`
-		Announcement      *string                    `json:"announcement"`
-		FooterText        *string                    `json:"footerText"`
-		CustomCSS         *string                    `json:"customCss"`
-		CustomJS          *string                    `json:"customJs"`
-		RequireLogin      *bool                      `json:"requireLogin"`
+		Name                 *string                    `json:"name"`
+		Description          *string                    `json:"description"`
+		BrandText            *string                    `json:"brandText"`
+		BackgroundLight      *string                    `json:"backgroundLight"`
+		BackgroundDark       *string                    `json:"backgroundDark"`
+		FaviconServiceURL    *string                    `json:"faviconServiceUrl"`
+		OpenInNewTab         *bool                      `json:"openInNewTab"`
+		DefaultTheme         *string                    `json:"defaultTheme"`
+		CardDensity          *string                    `json:"cardDensity"`
+		SubCategoryLayout    *string                    `json:"subCategoryLayout"`
+		CategoryInitialState *string                    `json:"categoryInitialState"`
+		CategoryAccordion    *bool                      `json:"categoryAccordion"`
+		SearchEnabled        *bool                      `json:"searchEnabled"`
+		SearchEngines        *[]service.SearchEngineDTO `json:"searchEngines"`
+		SearchEngine         *int                       `json:"searchEngine"`
+		Announcement         *string                    `json:"announcement"`
+		FooterText           *string                    `json:"footerText"`
+		CustomCSS            *string                    `json:"customCss"`
+		CustomJS             *string                    `json:"customJs"`
+		RequireLogin         *bool                      `json:"requireLogin"`
 	}
 	if err := httpx.DecodeJSON(r, &req); err != nil {
 		httpx.Fail(w, http.StatusBadRequest, "bad_request", "请求格式不正确")
@@ -396,24 +398,26 @@ func (a *API) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 	}
 
 	site, err := a.Service.UpdateSettings(service.UpdateSettingsInput{
-		Name:              req.Name,
-		Description:       req.Description,
-		BrandText:         req.BrandText,
-		BackgroundLight:   req.BackgroundLight,
-		BackgroundDark:    req.BackgroundDark,
-		FaviconServiceURL: req.FaviconServiceURL,
-		OpenInNewTab:      req.OpenInNewTab,
-		DefaultTheme:      req.DefaultTheme,
-		CardDensity:       req.CardDensity,
-		SubCategoryLayout: req.SubCategoryLayout,
-		SearchEnabled:     req.SearchEnabled,
-		SearchEngines:     req.SearchEngines,
-		SearchEngine:      req.SearchEngine,
-		Announcement:      req.Announcement,
-		FooterText:        req.FooterText,
-		CustomCSS:         req.CustomCSS,
-		CustomJS:          req.CustomJS,
-		RequireLogin:      req.RequireLogin,
+		Name:                 req.Name,
+		Description:          req.Description,
+		BrandText:            req.BrandText,
+		BackgroundLight:      req.BackgroundLight,
+		BackgroundDark:       req.BackgroundDark,
+		FaviconServiceURL:    req.FaviconServiceURL,
+		OpenInNewTab:         req.OpenInNewTab,
+		DefaultTheme:         req.DefaultTheme,
+		CardDensity:          req.CardDensity,
+		SubCategoryLayout:    req.SubCategoryLayout,
+		CategoryInitialState: req.CategoryInitialState,
+		CategoryAccordion:    req.CategoryAccordion,
+		SearchEnabled:        req.SearchEnabled,
+		SearchEngines:        req.SearchEngines,
+		SearchEngine:         req.SearchEngine,
+		Announcement:         req.Announcement,
+		FooterText:           req.FooterText,
+		CustomCSS:            req.CustomCSS,
+		CustomJS:             req.CustomJS,
+		RequireLogin:         req.RequireLogin,
 	})
 	if errors.Is(err, service.ErrInvalidSetting) {
 		httpx.Fail(w, http.StatusBadRequest, "invalid_setting", err.Error())

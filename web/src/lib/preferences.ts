@@ -1,21 +1,26 @@
-import type { CardDensity, SubCategoryLayout } from './api'
+import type { CardDensity, CategoryInitialState, SubCategoryLayout } from './api'
 
 // 访客在本机覆盖的展示偏好；缺省字段表示沿用站点默认。
 export interface VisitorPreferences {
   cardDensity?: CardDensity
   subCategoryLayout?: SubCategoryLayout
+  categoryInitialState?: CategoryInitialState
+  categoryAccordion?: boolean
   searchEnabled?: boolean
 }
 
 export interface ResolvedAppearance {
   cardDensity: CardDensity
   subCategoryLayout: SubCategoryLayout
+  categoryInitialState: CategoryInitialState
+  categoryAccordion: boolean
   searchEnabled: boolean
 }
 
 const KEY = 'nn-preferences'
 const CARD_DENSITIES: CardDensity[] = ['comfortable', 'compact', 'dense']
 const SUB_CATEGORY_LAYOUTS: SubCategoryLayout[] = ['stack', 'tabs']
+const CATEGORY_INITIAL_STATES: CategoryInitialState[] = ['expanded', 'collapsed']
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -38,6 +43,12 @@ export function parsePreferences(raw: string | null): VisitorPreferences {
   }
   if (SUB_CATEGORY_LAYOUTS.includes(value.subCategoryLayout as SubCategoryLayout)) {
     result.subCategoryLayout = value.subCategoryLayout as SubCategoryLayout
+  }
+  if (CATEGORY_INITIAL_STATES.includes(value.categoryInitialState as CategoryInitialState)) {
+    result.categoryInitialState = value.categoryInitialState as CategoryInitialState
+  }
+  if (typeof value.categoryAccordion === 'boolean') {
+    result.categoryAccordion = value.categoryAccordion
   }
   if (typeof value.searchEnabled === 'boolean') {
     result.searchEnabled = value.searchEnabled
@@ -85,6 +96,8 @@ export function resolveAppearance(
   return {
     cardDensity: preferences.cardDensity ?? site.cardDensity,
     subCategoryLayout: preferences.subCategoryLayout ?? site.subCategoryLayout,
+    categoryInitialState: preferences.categoryInitialState ?? site.categoryInitialState,
+    categoryAccordion: preferences.categoryAccordion ?? site.categoryAccordion,
     searchEnabled: preferences.searchEnabled ?? site.searchEnabled,
   }
 }

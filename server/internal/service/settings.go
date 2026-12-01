@@ -24,6 +24,9 @@ const (
 
 	SubCategoryLayoutStack = "stack"
 	SubCategoryLayoutTabs  = "tabs"
+
+	CategoryInitialStateExpanded  = "expanded"
+	CategoryInitialStateCollapsed = "collapsed"
 )
 
 const (
@@ -36,17 +39,19 @@ const (
 )
 
 const (
-	settingSiteDefaultTheme      = "site.default_theme"
-	settingSiteCardDensity       = "site.card_density"
-	settingSiteSubCategoryLayout = "site.sub_category_layout"
-	settingSiteSearchEnabled     = "site.search_enabled"
-	settingSiteSearchEngines     = "site.search_engines"
-	settingSiteSearchEngine      = "site.search_engine"
-	settingSiteAnnouncement      = "site.announcement"
-	settingSiteFooterText        = "site.footer_text"
-	settingSiteCustomCSS         = "site.custom_css"
-	settingSiteCustomJS          = "site.custom_js"
-	settingSiteRequireLogin      = "site.require_login"
+	settingSiteDefaultTheme         = "site.default_theme"
+	settingSiteCardDensity          = "site.card_density"
+	settingSiteSubCategoryLayout    = "site.sub_category_layout"
+	settingSiteCategoryInitialState = "site.category_initial_state"
+	settingSiteCategoryAccordion    = "site.category_accordion"
+	settingSiteSearchEnabled        = "site.search_enabled"
+	settingSiteSearchEngines        = "site.search_engines"
+	settingSiteSearchEngine         = "site.search_engine"
+	settingSiteAnnouncement         = "site.announcement"
+	settingSiteFooterText           = "site.footer_text"
+	settingSiteCustomCSS            = "site.custom_css"
+	settingSiteCustomJS             = "site.custom_js"
+	settingSiteRequireLogin         = "site.require_login"
 )
 
 // SearchEngineDTO 描述前台搜索框可选的搜索引擎，URL 末尾直接拼接关键词。
@@ -64,24 +69,26 @@ var defaultSearchEngines = []SearchEngineDTO{
 }
 
 type UpdateSettingsInput struct {
-	Name              *string
-	Description       *string
-	BrandText         *string
-	BackgroundLight   *string
-	BackgroundDark    *string
-	FaviconServiceURL *string
-	OpenInNewTab      *bool
-	DefaultTheme      *string
-	CardDensity       *string
-	SubCategoryLayout *string
-	SearchEnabled     *bool
-	SearchEngines     *[]SearchEngineDTO
-	SearchEngine      *int
-	Announcement      *string
-	FooterText        *string
-	CustomCSS         *string
-	CustomJS          *string
-	RequireLogin      *bool
+	Name                 *string
+	Description          *string
+	BrandText            *string
+	BackgroundLight      *string
+	BackgroundDark       *string
+	FaviconServiceURL    *string
+	OpenInNewTab         *bool
+	DefaultTheme         *string
+	CardDensity          *string
+	SubCategoryLayout    *string
+	CategoryInitialState *string
+	CategoryAccordion    *bool
+	SearchEnabled        *bool
+	SearchEngines        *[]SearchEngineDTO
+	SearchEngine         *int
+	Announcement         *string
+	FooterText           *string
+	CustomCSS            *string
+	CustomJS             *string
+	RequireLogin         *bool
 }
 
 func (s *Service) UpdateSettings(input UpdateSettingsInput) (PublicSiteDTO, error) {
@@ -127,6 +134,16 @@ func (s *Service) UpdateSettings(input UpdateSettingsInput) (PublicSiteDTO, erro
 			return PublicSiteDTO{}, fmt.Errorf("%w: 二级分类展示方式需为 stack 或 tabs", ErrInvalidSetting)
 		}
 		values[settingSiteSubCategoryLayout] = layout
+	}
+	if input.CategoryInitialState != nil {
+		state := strings.ToLower(strings.TrimSpace(*input.CategoryInitialState))
+		if !validCategoryInitialState(state) {
+			return PublicSiteDTO{}, fmt.Errorf("%w: 分类初始状态需为 expanded 或 collapsed", ErrInvalidSetting)
+		}
+		values[settingSiteCategoryInitialState] = state
+	}
+	if input.CategoryAccordion != nil {
+		values[settingSiteCategoryAccordion] = boolSetting(*input.CategoryAccordion)
 	}
 	if input.SearchEnabled != nil {
 		values[settingSiteSearchEnabled] = boolSetting(*input.SearchEnabled)
@@ -243,6 +260,10 @@ func validCardDensity(v string) bool {
 
 func validSubCategoryLayout(v string) bool {
 	return v == SubCategoryLayoutStack || v == SubCategoryLayoutTabs
+}
+
+func validCategoryInitialState(v string) bool {
+	return v == CategoryInitialStateExpanded || v == CategoryInitialStateCollapsed
 }
 
 // normalizeSearchEngines 校验并归一化搜索引擎列表，返回去除首尾空格后的副本。

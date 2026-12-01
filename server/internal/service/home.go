@@ -70,6 +70,10 @@ func (s *Service) GetPublicSite() PublicSiteDTO {
 	if !validSubCategoryLayout(subLayout) {
 		subLayout = SubCategoryLayoutStack
 	}
+	categoryInitialState := s.siteSetting(settingSiteCategoryInitialState, CategoryInitialStateExpanded)
+	if !validCategoryInitialState(categoryInitialState) {
+		categoryInitialState = CategoryInitialStateExpanded
+	}
 	engines := s.searchEngines()
 	engineIndex := s.settingInt(settingSiteSearchEngine, 0)
 	if engineIndex < 0 || engineIndex > len(engines) {
@@ -77,25 +81,27 @@ func (s *Service) GetPublicSite() PublicSiteDTO {
 	}
 
 	return PublicSiteDTO{
-		Name:              name,
-		Description:       desc,
-		BrandText:         brandText,
-		BackgroundLight:   bgLight,
-		BackgroundDark:    bgDark,
-		LogoURL:           logoURL,
-		OpenInNewTab:      openNew,
-		FaviconServiceURL: favService,
-		DefaultTheme:      theme,
-		CardDensity:       density,
-		SubCategoryLayout: subLayout,
-		SearchEnabled:     s.siteBool(settingSiteSearchEnabled, true),
-		SearchEngines:     engines,
-		SearchEngine:      engineIndex,
-		Announcement:      s.store.GetSetting(settingSiteAnnouncement, ""),
-		FooterText:        s.store.GetSetting(settingSiteFooterText, ""),
-		CustomCSS:         s.store.GetSetting(settingSiteCustomCSS, ""),
-		CustomJS:          s.store.GetSetting(settingSiteCustomJS, ""),
-		RequireLogin:      s.RequireLogin(),
+		Name:                 name,
+		Description:          desc,
+		BrandText:            brandText,
+		BackgroundLight:      bgLight,
+		BackgroundDark:       bgDark,
+		LogoURL:              logoURL,
+		OpenInNewTab:         openNew,
+		FaviconServiceURL:    favService,
+		DefaultTheme:         theme,
+		CardDensity:          density,
+		SubCategoryLayout:    subLayout,
+		CategoryInitialState: categoryInitialState,
+		CategoryAccordion:    s.siteBool(settingSiteCategoryAccordion, false),
+		SearchEnabled:        s.siteBool(settingSiteSearchEnabled, true),
+		SearchEngines:        engines,
+		SearchEngine:         engineIndex,
+		Announcement:         s.store.GetSetting(settingSiteAnnouncement, ""),
+		FooterText:           s.store.GetSetting(settingSiteFooterText, ""),
+		CustomCSS:            s.store.GetSetting(settingSiteCustomCSS, ""),
+		CustomJS:             s.store.GetSetting(settingSiteCustomJS, ""),
+		RequireLogin:         s.RequireLogin(),
 	}
 }
 

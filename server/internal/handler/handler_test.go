@@ -1631,9 +1631,11 @@ func TestUpdateSettingsAppearanceAPI(t *testing.T) {
 	rec = do(t, h, "PATCH", "/api/settings", reqOpts{
 		cookie: cookie, origin: "http://example.com", fetchSite: "same-origin",
 		body: map[string]any{
-			"defaultTheme":  "dark",
-			"cardDensity":   "compact",
-			"searchEnabled": false,
+			"defaultTheme":         "dark",
+			"cardDensity":          "compact",
+			"categoryInitialState": "collapsed",
+			"categoryAccordion":    true,
+			"searchEnabled":        false,
 			"searchEngines": []map[string]string{
 				{"name": "示例", "url": "https://example.com/?q="},
 			},
@@ -1652,6 +1654,9 @@ func TestUpdateSettingsAppearanceAPI(t *testing.T) {
 	}](t, rec).Site
 	if site.DefaultTheme != service.ThemeDark || site.CardDensity != service.CardDensityCompact {
 		t.Errorf("外观设置未写入: %+v", site)
+	}
+	if site.CategoryInitialState != service.CategoryInitialStateCollapsed || !site.CategoryAccordion {
+		t.Errorf("分类展开配置未写入: %+v", site)
 	}
 	if site.SearchEnabled || site.SearchEngine != 1 || len(site.SearchEngines) != 1 {
 		t.Errorf("搜索设置未写入: %+v", site)

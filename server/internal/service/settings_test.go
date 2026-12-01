@@ -51,6 +51,8 @@ func TestSiteDisplayAndAccessSettings(t *testing.T) {
 	theme := service.ThemeDark
 	density := service.CardDensityDense
 	subLayout := service.SubCategoryLayoutTabs
+	categoryState := service.CategoryInitialStateCollapsed
+	categoryAccordion := true
 	searchEnabled := false
 	searchEngine := 1
 	announcement := "内部导航  仅限\n办公网访问"
@@ -64,17 +66,19 @@ func TestSiteDisplayAndAccessSettings(t *testing.T) {
 	}
 
 	site, err := svc.UpdateSettings(service.UpdateSettingsInput{
-		DefaultTheme:      &theme,
-		CardDensity:       &density,
-		SubCategoryLayout: &subLayout,
-		SearchEnabled:     &searchEnabled,
-		SearchEngines:     &engines,
-		SearchEngine:      &searchEngine,
-		Announcement:      &announcement,
-		FooterText:        &footer,
-		CustomCSS:         &customCSS,
-		CustomJS:          &customJS,
-		RequireLogin:      &requireLogin,
+		DefaultTheme:         &theme,
+		CardDensity:          &density,
+		SubCategoryLayout:    &subLayout,
+		CategoryInitialState: &categoryState,
+		CategoryAccordion:    &categoryAccordion,
+		SearchEnabled:        &searchEnabled,
+		SearchEngines:        &engines,
+		SearchEngine:         &searchEngine,
+		Announcement:         &announcement,
+		FooterText:           &footer,
+		CustomCSS:            &customCSS,
+		CustomJS:             &customJS,
+		RequireLogin:         &requireLogin,
 	})
 	if err != nil {
 		t.Fatalf("更新站点设置: %v", err)
@@ -85,6 +89,9 @@ func TestSiteDisplayAndAccessSettings(t *testing.T) {
 	}
 	if site.SubCategoryLayout != service.SubCategoryLayoutTabs {
 		t.Errorf("二级分类展示方式 = %q，期望 %q", site.SubCategoryLayout, service.SubCategoryLayoutTabs)
+	}
+	if site.CategoryInitialState != service.CategoryInitialStateCollapsed || !site.CategoryAccordion {
+		t.Errorf("分类展开配置未生效: %+v", site)
 	}
 	if site.SearchEnabled || !site.RequireLogin {
 		t.Errorf("搜索开关或访问范围未生效: %+v", site)
@@ -117,6 +124,9 @@ func TestSiteSettingsDefaults(t *testing.T) {
 	if site.SubCategoryLayout != service.SubCategoryLayoutStack {
 		t.Errorf("二级分类展示方式 = %q，期望 %q", site.SubCategoryLayout, service.SubCategoryLayoutStack)
 	}
+	if site.CategoryInitialState != service.CategoryInitialStateExpanded || site.CategoryAccordion {
+		t.Errorf("分类展开配置默认值不正确: %+v", site)
+	}
 	if !site.SearchEnabled || site.RequireLogin {
 		t.Errorf("搜索开关或访问范围默认值不正确: %+v", site)
 	}
@@ -134,6 +144,7 @@ func TestSiteSettingsValidation(t *testing.T) {
 	badTheme := "blue"
 	badDensity := "wide"
 	badSubLayout := "carousel"
+	badCategoryState := "hidden"
 	tooMany := make([]service.SearchEngineDTO, 9)
 	for i := range tooMany {
 		tooMany[i] = service.SearchEngineDTO{Name: "引擎", URL: "https://example.com/?q="}
@@ -155,6 +166,7 @@ func TestSiteSettingsValidation(t *testing.T) {
 		{"无效主题", service.UpdateSettingsInput{DefaultTheme: &badTheme}},
 		{"无效密度", service.UpdateSettingsInput{CardDensity: &badDensity}},
 		{"无效二级分类展示方式", service.UpdateSettingsInput{SubCategoryLayout: &badSubLayout}},
+		{"无效分类初始状态", service.UpdateSettingsInput{CategoryInitialState: &badCategoryState}},
 		{"引擎过多", service.UpdateSettingsInput{SearchEngines: &tooMany}},
 		{"引擎地址协议", service.UpdateSettingsInput{SearchEngines: &badURL}},
 		{"引擎地址重复", service.UpdateSettingsInput{SearchEngines: &duplicate}},

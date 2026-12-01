@@ -1,6 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { api, type CardDensity, type DefaultTheme, type SearchEngineDTO, type SubCategoryLayout } from '@/lib/api'
+import {
+  api,
+  type CardDensity,
+  type CategoryInitialState,
+  type DefaultTheme,
+  type SearchEngineDTO,
+  type SubCategoryLayout,
+} from '@/lib/api'
 import { notifyError, notifySuccess } from '@/lib/toast'
 import { useRefreshHomeData, useSettings } from '@/lib/query'
 import { Button } from '@/components/ui/button'
@@ -21,6 +28,8 @@ export function AdminAppearanceSettingsPage() {
   const [defaultTheme, setDefaultTheme] = useState<DefaultTheme>('system')
   const [cardDensity, setCardDensity] = useState<CardDensity>('comfortable')
   const [subCategoryLayout, setSubCategoryLayout] = useState<SubCategoryLayout>('stack')
+  const [categoryInitialState, setCategoryInitialState] = useState<CategoryInitialState>('expanded')
+  const [categoryAccordion, setCategoryAccordion] = useState(false)
   const [backgroundLight, setBackgroundLight] = useState('')
   const [backgroundDark, setBackgroundDark] = useState('')
   const [searchEnabled, setSearchEnabled] = useState(true)
@@ -37,6 +46,8 @@ export function AdminAppearanceSettingsPage() {
       setDefaultTheme(settings.site.defaultTheme ?? 'system')
       setCardDensity(settings.site.cardDensity ?? 'comfortable')
       setSubCategoryLayout(settings.site.subCategoryLayout ?? 'stack')
+      setCategoryInitialState(settings.site.categoryInitialState ?? 'expanded')
+      setCategoryAccordion(settings.site.categoryAccordion ?? false)
       setBackgroundLight(settings.site.backgroundLight ?? '')
       setBackgroundDark(settings.site.backgroundDark ?? '')
       setSearchEnabled(settings.site.searchEnabled ?? true)
@@ -78,6 +89,8 @@ export function AdminAppearanceSettingsPage() {
         defaultTheme,
         cardDensity,
         subCategoryLayout,
+        categoryInitialState,
+        categoryAccordion,
         backgroundLight,
         backgroundDark,
         searchEnabled,
@@ -143,7 +156,7 @@ export function AdminAppearanceSettingsPage() {
           <CardHeader>
             <CardTitle>分类展示</CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className='space-y-4'>
             <Field
               label='二级分类'
               htmlFor='appearance-sub-category-layout'
@@ -158,6 +171,36 @@ export function AdminAppearanceSettingsPage() {
                 <option value='tabs'>标签页切换</option>
               </select>
             </Field>
+
+            <Field label='侧边栏初始状态' htmlFor='appearance-category-initial-state'>
+              <select
+                id='appearance-category-initial-state'
+                value={categoryInitialState}
+                onChange={(e) => setCategoryInitialState(e.target.value as CategoryInitialState)}
+                className={selectClass}
+              >
+                <option value='expanded'>全部展开</option>
+                <option value='collapsed'>全部收缩</option>
+              </select>
+            </Field>
+
+            {categoryInitialState === 'collapsed' && (
+              <div className='flex items-center gap-2'>
+                <input
+                  type='checkbox'
+                  id='appearance-category-accordion'
+                  checked={categoryAccordion}
+                  onChange={(e) => setCategoryAccordion(e.target.checked)}
+                  className='size-4 rounded border-input text-primary focus:ring-ring'
+                />
+                <label
+                  htmlFor='appearance-category-accordion'
+                  className='text-sm text-foreground select-none cursor-pointer'
+                >
+                  展开一个分类时收缩其他分类
+                </label>
+              </div>
+            )}
           </CardContent>
         </Card>
 

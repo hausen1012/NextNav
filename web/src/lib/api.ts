@@ -48,6 +48,7 @@ export interface GroupDTO {
 export type CardDensity = 'comfortable' | 'compact' | 'dense'
 export type DefaultTheme = 'system' | 'light' | 'dark'
 export type SubCategoryLayout = 'stack' | 'tabs'
+export type CategoryInitialState = 'expanded' | 'collapsed'
 
 export interface SearchEngineDTO {
   name: string
@@ -66,6 +67,8 @@ export interface SiteDTO {
   defaultTheme: DefaultTheme
   cardDensity: CardDensity
   subCategoryLayout: SubCategoryLayout
+  categoryInitialState: CategoryInitialState
+  categoryAccordion: boolean
   searchEnabled: boolean
   searchEngines: SearchEngineDTO[]
   searchEngine: number
@@ -304,6 +307,8 @@ export const api = {
     defaultTheme: DefaultTheme
     cardDensity: CardDensity
     subCategoryLayout: SubCategoryLayout
+    categoryInitialState: CategoryInitialState
+    categoryAccordion: boolean
     searchEnabled: boolean
     searchEngines: SearchEngineDTO[]
     searchEngine: number
