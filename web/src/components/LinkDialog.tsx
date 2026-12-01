@@ -2,9 +2,15 @@ import { useState, useEffect, useMemo, useRef } from 'react'
 import { api } from '@/lib/api'
 import { notifyError, notifySuccess } from '@/lib/toast'
 import { useSettings } from '@/lib/query'
-import { extractDomain, formatFaviconUrl } from '@/lib/utils'
+import { formatFaviconUrl } from '@/lib/utils'
 import { flattenCategoryTree, type CategoryTreeNode } from '@/lib/category-tree'
-import { Sparkles, Upload, Trash2, Globe } from 'lucide-react'
+import {
+  BUILTIN_FAVICON_PRESETS,
+  hasFaviconPreset,
+  loadFaviconPresets,
+  type FaviconPreset,
+} from '@/lib/favicon-presets'
+import { Sparkles, Upload, Trash2, Globe, ChevronDown, Image as ImageIcon } from 'lucide-react'
 import {
   Dialog,
   DialogContent,
@@ -14,6 +20,13 @@ import {
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Field, FieldHint } from '@/components/Field'
 import { SiteIcon } from '@/components/SiteIcon'
 import { CategoryTreeSelect } from '@/components/CategoryTreeSelect'
@@ -26,7 +39,6 @@ export interface LinkDialogData {
   backupUrl?: string | null
   description?: string | null
   iconPath?: string | null
-  iconUrl?: string | null
   customIconUrl?: string | null
   sort?: number
   isPrivate?: boolean
@@ -122,33 +134,34 @@ export function LinkDialog({
 
   const effectiveFaviconServiceUrl = faviconServiceUrl ?? settings?.site.faviconServiceUrl
 
-  function applyFaviconApi() {
-    const trimmed = url.trim()
-    if (!trimmed) return
-    if (effectiveFaviconServiceUrl) {
-      const generated = formatFaviconUrl(effectiveFaviconServiceUrl, trimmed)
-      if (generated) {
-        setIconLink(generated)
-        return
-      }
+  // 预设可能在设置页中增删，每次打开对话框重新读取。
+  const [customPresets, setCustomPresets] = useState<FaviconPreset[]>(() => loadFaviconPresets())
+
+  const faviconPresets = useMemo<FaviconPreset[]>(() => {
+    const globalUrl = effectiveFaviconServiceUrl?.trim() ?? ''
+    const list = [...BUILTIN_FAVICON_PRESETS, ...customPresets]
+    const isKnownPreset = globalUrl !== '' && hasFaviconPreset(list, globalUrl)
+    return isKnownPreset || !globalUrl ? list : [{ name: '全局设置', url: globalUrl }, ...list]
+  }, [effectiveFaviconServiceUrl, customPresets])
+
+  const activeFaviconPresetUrl =
+    faviconPresets.find((preset) => formatFaviconUrl(preset.url, url) === iconLink.trim())?.url ?? ''
+
+  function applyFaviconPreset(presetUrl: string) {
+    const generated = formatFaviconUrl(presetUrl, url)
+    if (!generated) {
+      notifyError('请先填写有效的网址')
+      return
     }
-    const domain = extractDomain(trimmed)
-    if (domain) {
-      setIconLink(`/api/favicon/${domain}`)
-    }
+    setIconLink(generated)
   }
 
-  const globalFaviconUrl = formatFaviconUrl(effectiveFaviconServiceUrl, url)
-
+  // 预览仅反映已配置的图标，未配置时展示灰色占位。
   const previewIconUrl = stagedBlobUrl
     ? stagedBlobUrl
     : iconPath
       ? `/${iconPath.replace(/^\//, '')}`
-      : iconLink.trim()
-        ? iconLink.trim()
-        : link?.iconUrl
-          ? link.iconUrl
-          : globalFaviconUrl
+      : iconLink.trim() || null
 
   async function handleAutoFetch() {
     const trimmed = url.trim()
@@ -177,6 +190,7 @@ export function LinkDialog({
         return null
       })
       setUploadingIcon(false)
+      setCustomPresets(loadFaviconPresets())
       if (link) {
         setTitle(link.title || '')
         setUrl(link.url || '')
@@ -332,9 +346,18 @@ export function LinkDialog({
             htmlFor='link-form-icon-file'
           >
             <div className='flex items-center gap-3'>
-              <div className='flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full border bg-muted/30'>
-                <SiteIcon name={title || '?'} url={url} iconUrl={previewIconUrl} size={40} />
-              </div>
+              {previewIconUrl ? (
+                <div className='flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full border bg-muted/30'>
+                  <SiteIcon name={title || '?'} url={url} iconUrl={previewIconUrl} size={40} />
+                </div>
+              ) : (
+                <div
+                  aria-hidden='true'
+                  className='flex size-10 shrink-0 items-center justify-center rounded-full border border-dashed border-border bg-muted/40'
+                >
+                  <ImageIcon className='size-4 text-muted-foreground/50' />
+                </div>
+              )}
               <div className='flex flex-wrap items-center gap-2'>
                 <input
                   ref={iconInputRef}
@@ -389,17 +412,38 @@ export function LinkDialog({
                 placeholder='https://...'
                 className='flex-1'
               />
-              <Button
-                type='button'
-                variant='outline'
-                size='sm'
-                disabled={!url.trim()}
-                onClick={applyFaviconApi}
-                className='shrink-0 gap-1 text-xs'
-              >
-                <Globe className='size-3.5' />
-                <span>Favicon</span>
-              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    type='button'
+                    variant='outline'
+                    size='sm'
+                    disabled={!url.trim()}
+                    className='shrink-0 gap-1 text-xs'
+                  >
+                    <Globe className='size-3.5' />
+                    <span>Favicon</span>
+                    <ChevronDown className='size-3 opacity-60' />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align='end' className='w-52'>
+                  <DropdownMenuRadioGroup
+                    value={activeFaviconPresetUrl}
+                    onValueChange={applyFaviconPreset}
+                  >
+                    {faviconPresets.map((preset) => (
+                      <DropdownMenuRadioItem
+                        key={preset.url}
+                        value={preset.url}
+                        title={preset.url}
+                        className='text-xs'
+                      >
+                        {preset.name}
+                      </DropdownMenuRadioItem>
+                    ))}
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           </Field>
 
