@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useRef } from 'react'
 import { api } from '@/lib/api'
 import { notifyError, notifySuccess } from '@/lib/toast'
 import { useSettings } from '@/lib/query'
-import { formatFaviconUrl } from '@/lib/utils'
+import { cn, formatFaviconUrl } from '@/lib/utils'
 import { flattenCategoryTree, type CategoryTreeNode } from '@/lib/category-tree'
 import {
   BUILTIN_FAVICON_PRESETS,
@@ -156,12 +156,10 @@ export function LinkDialog({
     setIconLink(generated)
   }
 
-  // 预览仅反映已配置的图标，未配置时展示灰色占位。
-  const previewIconUrl = stagedBlobUrl
-    ? stagedBlobUrl
-    : iconPath
-      ? `/${iconPath.replace(/^\//, '')}`
-      : iconLink.trim() || null
+  // 预览：上传的图标实心展示，其余来源（图标链接、站点图标服务兜底）淡显，均无则灰色占位。
+  const uploadedIconUrl = stagedBlobUrl ?? (iconPath ? `/${iconPath.replace(/^\//, '')}` : null)
+  const previewIconUrl =
+    uploadedIconUrl || iconLink.trim() || formatFaviconUrl(effectiveFaviconServiceUrl, url)
 
   async function handleAutoFetch() {
     const trimmed = url.trim()
@@ -347,7 +345,12 @@ export function LinkDialog({
           >
             <div className='flex items-center gap-3'>
               {previewIconUrl ? (
-                <div className='flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full border bg-muted/30'>
+                <div
+                  className={cn(
+                    'flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full border bg-muted/30',
+                    !uploadedIconUrl && 'opacity-50',
+                  )}
+                >
                   <SiteIcon name={title || '?'} url={url} iconUrl={previewIconUrl} size={40} />
                 </div>
               ) : (
