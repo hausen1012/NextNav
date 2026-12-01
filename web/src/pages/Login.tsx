@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Sun, Moon, ArrowLeft } from 'lucide-react'
 import { getTheme, toggleTheme, type Theme } from '@/lib/theme'
-import { useSettings } from '@/lib/query'
 import { LoginForm } from '@/components/login-form'
 import { SiteBrand } from '@/components/SiteBrand'
 import { Button } from '@/components/ui/button'
@@ -16,11 +15,9 @@ import {
 export function LoginPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  const { data } = useSettings()
 
   const [theme, setThemeState] = useState<Theme>(getTheme())
 
-  const logoText = data?.site.logoText || 'NextNav'
   const redirectTo = searchParams.get('redirect') || '/'
 
   const handleToggleTheme = () => {
@@ -56,14 +53,9 @@ export function LoginPage() {
       </div>
 
       <div className='mx-auto flex w-full flex-col justify-center space-y-4 py-8 sm:w-[380px]'>
-        <SiteBrand
-          name={logoText}
-          logoUrl={data?.site.logoUrl}
-          logoMode={data?.site.logoMode}
-          className='mb-2'
-        >
+        <SiteBrand name='NextNav' className='mb-2'>
           <h1 className='min-w-0 truncate text-2xl font-medium tracking-tight text-foreground'>
-            {logoText}
+            NextNav
           </h1>
         </SiteBrand>
 

@@ -247,7 +247,13 @@ export function AdminAppearanceSettingsPage() {
                     logoMode={logoMode}
                     className='max-w-full'
                   >
-                    <span className='min-w-0 truncate text-xl font-bold'>{logoText || 'NextNav'}</span>
+                    <span
+                      className={`min-w-0 truncate font-bold ${
+                        logoMode === 'text_only' ? 'text-2xl' : 'text-xl'
+                      }`}
+                    >
+                      {logoText || 'NextNav'}
+                    </span>
                   </SiteBrand>
                 </div>
                 <div className='space-y-2 p-4'>

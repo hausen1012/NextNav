@@ -589,12 +589,14 @@ export function HomePage() {
             name={data.site.logoText || 'NextNav'}
             logoUrl={data.site.logoUrl}
             logoMode={data.site.logoMode}
-            className='max-w-full'
+            className='-translate-x-1.5 max-w-full'
           >
             <button
               type='button'
               onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-              className='min-w-0 truncate text-left text-xl font-bold text-zinc-900 transition hover:text-zinc-600 dark:text-zinc-100 dark:hover:text-zinc-300'
+              className={`min-w-0 truncate text-left font-bold text-zinc-900 transition hover:text-zinc-600 dark:text-zinc-100 dark:hover:text-zinc-300 ${
+                data.site.logoMode === 'text_only' ? 'text-2xl' : 'text-xl'
+              }`}
             >
               {data.site.logoText || 'NextNav'}
             </button>
@@ -743,7 +745,11 @@ export function HomePage() {
           >
             <Menu className='size-5' />
           </button>
-          <span className='font-bold text-zinc-900 dark:text-zinc-100'>
+          <span
+            className={`font-bold text-zinc-900 dark:text-zinc-100 ${
+              data.site.logoMode === 'text_only' ? 'text-lg' : ''
+            }`}
+          >
             {data.site.logoText || 'NextNav'}
           </span>
           <div className='w-8' />
