@@ -204,32 +204,15 @@ export function HomePage() {
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [])
 
-  // 监听滚动以高亮左侧分类与显示回到顶部
+  // 监听滚动以显示回到顶部
   useEffect(() => {
     function handleScroll() {
       setShowScrollTop(window.scrollY > 300)
-      if (keyword.trim()) return
-
-      const sections = document.querySelectorAll<HTMLElement>('[data-nav-section]')
-      let currentActive = ''
-      const scrollPos = window.scrollY + 140
-
-      sections.forEach((sec) => {
-        const top = sec.offsetTop
-        const height = sec.offsetHeight
-        if (scrollPos >= top && scrollPos < top + height) {
-          currentActive = sec.id
-        }
-      })
-
-      if (currentActive) {
-        setActiveId(currentActive)
-      }
     }
 
     window.addEventListener('scroll', handleScroll, { passive: true })
     return () => window.removeEventListener('scroll', handleScroll)
-  }, [keyword])
+  }, [])
 
   // 点击外部关闭搜索引擎选择框
   useEffect(() => {
@@ -335,17 +318,26 @@ export function HomePage() {
   // 当前选中的二级分类，缺省取第一个。
   const activeSubOf = (group: GroupDTO) => resolveActiveSubCategory(group.categories, activeSubIds[group.id])
 
+  // 默认高亮首个可展示的二级分类；无二级分类时不设置高亮，避免一级目录默认高亮。
+  useEffect(() => {
+    if (activeId || !data?.groups.length) return
+    const firstGroup = data.groups[0]
+    const firstSub = tabsLayout
+      ? firstGroup.categories[0]
+      : firstGroup.categories.find((c) => c.links.length > 0)
+    if (firstSub) setActiveId(`cat-${firstSub.id}`)
+  }, [activeId, data?.groups, tabsLayout])
+
   const scrollToCategory = (targetId: string) => {
     setSidebarOpen(false)
     let scrollTarget = targetId
     const subId = targetId.startsWith('cat-') ? Number(targetId.slice(4)) : 0
     const groupId = subId ? subGroupMap.get(subId) : undefined
-    // 标签页模式下先切换到目标二级分类，再定位到所属一级分类。
-    if (tabsLayout && groupId) {
+    if (subId && groupId) {
       setActiveSubIds((prev) => ({ ...prev, [groupId]: subId }))
-      scrollTarget = `group-${groupId}`
+      if (tabsLayout) scrollTarget = `group-${groupId}`
     }
-    setActiveId(scrollTarget)
+    setActiveId(targetId)
     document.getElementById(scrollTarget)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
@@ -587,8 +579,6 @@ export function HomePage() {
             const hasSub = group.categories && group.categories.length > 0
             const isGroupOpen = !!openGroupIds[group.id]
             const isGroupActive = activeId === `group-${group.id}`
-            // 标签页模式下高亮当前选中的标签，堆叠模式下按滚动定位高亮。
-            const activeSubId = tabsLayout ? activeSubOf(group)?.id : undefined
 
             return (
               <div key={group.id} className='space-y-0.5'>
@@ -669,9 +659,7 @@ export function HomePage() {
                 {hasSub && isGroupOpen && (
                   <div className='pl-6 space-y-0.5 pt-0.5'>
                     {group.categories.map((sub) => {
-                      const isSubActive = tabsLayout
-                        ? isGroupActive && sub.id === activeSubId
-                        : activeId === `cat-${sub.id}`
+                      const isSubActive = activeId === `cat-${sub.id}`
                       return isAdmin ? (
                         <CategoryContextMenu
                           key={sub.id}
@@ -882,7 +870,6 @@ export function HomePage() {
                 <div
                   key={group.id}
                   id={`group-${group.id}`}
-                  data-nav-section
                   className='group/root scroll-mt-6 space-y-5'
                 >
                   <div className='flex items-center justify-between pt-2'>
@@ -954,7 +941,10 @@ export function HomePage() {
                             key={sub.id}
                             type='button'
                             aria-pressed={selected}
-                            onClick={() => setActiveSubIds((prev) => ({ ...prev, [group.id]: sub.id }))}
+                            onClick={() => {
+                              setActiveSubIds((prev) => ({ ...prev, [group.id]: sub.id }))
+                              setActiveId(`cat-${sub.id}`)
+                            }}
                             className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
                               selected
                                 ? 'bg-zinc-900 text-white shadow-xs dark:bg-zinc-100 dark:text-zinc-900'
@@ -991,7 +981,7 @@ export function HomePage() {
                     return (
                       <div
                         key={sub.id}
-                        {...(tabsLayout ? {} : { id: `cat-${sub.id}`, 'data-nav-section': true })}
+                        {...(tabsLayout ? {} : { id: `cat-${sub.id}` })}
                         className={`group/sub scroll-mt-6 space-y-3 ${tabsLayout ? '' : 'pt-2'}`}
                       >
                         {!tabsLayout && (
