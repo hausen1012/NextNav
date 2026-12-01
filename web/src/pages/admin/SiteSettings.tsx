@@ -6,6 +6,7 @@ import { useRefreshHomeData, useSettings } from '@/lib/query'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
 import { Field } from '@/components/Field'
 import { Check, Trash2, Upload } from 'lucide-react'
 import { Logo } from '@/components/Logo'
@@ -19,6 +20,7 @@ export function AdminSiteSettingsPage() {
   const confirm = useConfirm()
 
   const [name, setName] = useState('')
+  const [subtitle, setSubtitle] = useState('')
   const [description, setDescription] = useState('')
   const [faviconServiceUrl, setFaviconServiceUrl] = useState('')
   const [openInNewTab, setOpenInNewTab] = useState(true)
@@ -31,6 +33,7 @@ export function AdminSiteSettingsPage() {
   useEffect(() => {
     if (settings) {
       setName(settings.site.name)
+      setSubtitle(settings.site.subtitle ?? '')
       setDescription(settings.site.description)
       setFaviconServiceUrl(settings.site.faviconServiceUrl || '')
       setOpenInNewTab(settings.site.openInNewTab ?? true)
@@ -84,6 +87,7 @@ export function AdminSiteSettingsPage() {
     try {
       const res = await api.updateSettings({
         name,
+        subtitle,
         description,
         faviconServiceUrl,
         openInNewTab,
@@ -166,11 +170,23 @@ export function AdminSiteSettingsPage() {
               />
             </Field>
 
-            <Field label='站点副标题 / 描述' htmlFor='site-desc'>
+            <Field label='站点副标题' htmlFor='site-subtitle' hint='显示在站点名称旁'>
               <Input
+                id='site-subtitle'
+                value={subtitle}
+                onChange={(e) => setSubtitle(e.target.value)}
+                maxLength={64}
+                placeholder='例如：极简个人导航系统'
+              />
+            </Field>
+
+            <Field label='站点描述' htmlFor='site-desc' hint='用于搜索引擎展示'>
+              <Textarea
                 id='site-desc'
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
+                maxLength={200}
+                rows={3}
                 placeholder='例如：我的个人常用导航站'
               />
             </Field>

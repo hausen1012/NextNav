@@ -44,6 +44,7 @@ func (s *Service) resolveDisplayIconURL(iconPath, customIconURL *string, linkURL
 
 func (s *Service) GetPublicSite() PublicSiteDTO {
 	name := s.store.GetSetting("site.name", "NextNav")
+	subtitle := s.store.GetSetting("site.subtitle", "")
 	desc := s.store.GetSetting("site.description", "")
 	bgLight := s.store.GetSetting("site.backgroundLight", "")
 	bgDark := s.store.GetSetting("site.backgroundDark", "")
@@ -85,6 +86,7 @@ func (s *Service) GetPublicSite() PublicSiteDTO {
 
 	return PublicSiteDTO{
 		Name:                 name,
+		Subtitle:             subtitle,
 		Description:          desc,
 		BackgroundLight:      bgLight,
 		BackgroundDark:       bgDark,

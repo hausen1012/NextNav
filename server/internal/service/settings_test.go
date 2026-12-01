@@ -28,6 +28,26 @@ func TestSiteBackgroundLightAndDark(t *testing.T) {
 	}
 }
 
+func TestSiteSubtitleAndDescription(t *testing.T) {
+	svc, _ := newTestService(t)
+	subtitle := " 极简个人导航 "
+	desc := "  我的个人常用导航站  "
+
+	site, err := svc.UpdateSettings(service.UpdateSettingsInput{
+		Subtitle:    &subtitle,
+		Description: &desc,
+	})
+	if err != nil {
+		t.Fatalf("更新站点文案: %v", err)
+	}
+	if site.Subtitle != "极简个人导航" || site.Description != "我的个人常用导航站" {
+		t.Errorf("文案未生效: 副标题 %q，描述 %q", site.Subtitle, site.Description)
+	}
+	if got := svc.GetPublicSite(); got.Subtitle != site.Subtitle || got.Description != site.Description {
+		t.Errorf("公开文案不一致: %+v", got)
+	}
+}
+
 func TestSiteDisplayAndAccessSettings(t *testing.T) {
 	svc, _ := newTestService(t)
 
@@ -168,6 +188,7 @@ func TestSiteSettingsValidation(t *testing.T) {
 	}
 	outOfRange := 5
 	longText := strings.Repeat("a", 201)
+	longSubtitle := strings.Repeat("a", 65)
 	longAnnouncement := strings.Repeat("a", 501)
 	oversizedCode := strings.Repeat("a", 32*1024+1)
 
@@ -184,6 +205,8 @@ func TestSiteSettingsValidation(t *testing.T) {
 		{"引擎地址协议", service.UpdateSettingsInput{SearchEngines: &badURL}},
 		{"引擎地址重复", service.UpdateSettingsInput{SearchEngines: &duplicate}},
 		{"引擎下标越界", service.UpdateSettingsInput{SearchEngine: &outOfRange}},
+		{"副标题过长", service.UpdateSettingsInput{Subtitle: &longSubtitle}},
+		{"描述过长", service.UpdateSettingsInput{Description: &longText}},
 		{"公告过长", service.UpdateSettingsInput{Announcement: &longAnnouncement}},
 		{"页脚过长", service.UpdateSettingsInput{FooterText: &longText}},
 		{"CSS 过大", service.UpdateSettingsInput{CustomCSS: &oversizedCode}},

@@ -1700,6 +1700,9 @@ func TestIndexInjectsSiteMeta(t *testing.T) {
 	t.Cleanup(func() { _ = st.Close() })
 	svc := service.New(st)
 	for key, value := range map[string]string{
+		"site.name":          "A & B",
+		"site.subtitle":      "常用导航",
+		"site.description":   "常用\"导航\"站点",
 		"site.default_theme": "dark",
 		"site.logo_path":     "icons/asset/ab/cd/logo.png",
 	} {
@@ -1710,6 +1713,8 @@ func TestIndexInjectsSiteMeta(t *testing.T) {
 
 	mockFS := fstest.MapFS{"index.html": &fstest.MapFile{Data: []byte(
 		`<!doctype html><html lang="zh-CN" data-theme="light"><head>` +
+			`<meta name="description" content="" />` +
+			`<title>NextNav</title>` +
 			`<link rel="icon" type="image/svg+xml" href="/favicon.svg" />` +
 			`<link rel="apple-touch-icon" href="/apple-touch-icon.png" /></head><body></body></html>`)},
 	}
@@ -1720,6 +1725,12 @@ func TestIndexInjectsSiteMeta(t *testing.T) {
 		t.Fatalf("index: %d", rec.Code)
 	}
 	body := rec.Body.String()
+	if !strings.Contains(body, `<title>A &amp; B - 常用导航</title>`) {
+		t.Fatalf("入口未注入站点标题: %s", body)
+	}
+	if !strings.Contains(body, `<meta name="description" content="常用&#34;导航&#34;站点" />`) {
+		t.Fatalf("入口未注入站点描述: %s", body)
+	}
 	if !strings.Contains(body, `data-default-theme="dark"`) {
 		t.Fatalf("入口未注入默认主题: %s", body)
 	}

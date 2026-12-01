@@ -38,6 +38,7 @@ const (
 	maxSiteSearchEngines   = 8
 	maxSiteSearchNameLen   = 16
 	maxSiteSearchURLLen    = 512
+	maxSiteSubtitleLen     = 64
 	maxSiteTextLen         = 200
 	maxSiteAnnouncementLen = 500
 	maxSiteCodeLen         = 32 * 1024
@@ -78,6 +79,7 @@ var defaultSearchEngines = []SearchEngineDTO{
 
 type UpdateSettingsInput struct {
 	Name                 *string
+	Subtitle             *string
 	Description          *string
 	BackgroundLight      *string
 	BackgroundDark       *string
@@ -106,8 +108,19 @@ func (s *Service) UpdateSettings(input UpdateSettingsInput) (PublicSiteDTO, erro
 	if input.Name != nil {
 		values["site.name"] = strings.TrimSpace(*input.Name)
 	}
+	if input.Subtitle != nil {
+		subtitle := strings.TrimSpace(*input.Subtitle)
+		if len([]rune(subtitle)) > maxSiteSubtitleLen {
+			return PublicSiteDTO{}, fmt.Errorf("%w: 站点副标题需不超过 %d 个字符", ErrInvalidSetting, maxSiteSubtitleLen)
+		}
+		values["site.subtitle"] = subtitle
+	}
 	if input.Description != nil {
-		values["site.description"] = strings.TrimSpace(*input.Description)
+		desc := strings.TrimSpace(*input.Description)
+		if len([]rune(desc)) > maxSiteTextLen {
+			return PublicSiteDTO{}, fmt.Errorf("%w: 站点描述需不超过 %d 个字符", ErrInvalidSetting, maxSiteTextLen)
+		}
+		values["site.description"] = desc
 	}
 	if input.BackgroundLight != nil {
 		values["site.backgroundLight"] = strings.TrimSpace(*input.BackgroundLight)

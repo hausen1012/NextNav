@@ -55,9 +55,17 @@ func writeIndex(w http.ResponseWriter, spaFS fs.FS, svc *service.Service) {
 	_, _ = w.Write(injectSiteMeta(data, svc.GetPublicSite()))
 }
 
-// injectSiteMeta 在入口 HTML 中写入站点默认主题与自定义图标，占位不存在时保持原样。
+// injectSiteMeta 在入口 HTML 中写入站点标题、描述、默认主题与自定义图标，占位不存在时保持原样。
 func injectSiteMeta(index []byte, site service.PublicSiteDTO) []byte {
 	page := string(index)
+	title := site.Name
+	if site.Subtitle != "" {
+		title += " - " + site.Subtitle
+	}
+	page = strings.Replace(page, `<title>NextNav</title>`, `<title>`+html.EscapeString(title)+`</title>`, 1)
+	page = strings.Replace(page,
+		`<meta name="description" content="" />`,
+		`<meta name="description" content="`+html.EscapeString(site.Description)+`" />`, 1)
 	page = strings.Replace(page,
 		`data-theme="light"`,
 		`data-theme="light" data-default-theme="`+html.EscapeString(site.DefaultTheme)+`"`, 1)

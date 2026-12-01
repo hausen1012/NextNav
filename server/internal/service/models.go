@@ -44,6 +44,7 @@ type GroupDTO struct {
 
 type PublicSiteDTO struct {
 	Name                 string            `json:"name"`
+	Subtitle             string            `json:"subtitle"`
 	Description          string            `json:"description"`
 	BackgroundLight      string            `json:"backgroundLight"`
 	BackgroundDark       string            `json:"backgroundDark"`

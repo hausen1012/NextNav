@@ -58,6 +58,7 @@ export interface SearchEngineDTO {
 
 export interface SiteDTO {
   name: string
+  subtitle: string
   description: string
   backgroundLight: string
   backgroundDark: string
@@ -301,6 +302,7 @@ export const api = {
 
   updateSettings: (patch: Partial<{
     name: string
+    subtitle: string
     description: string
     backgroundLight: string
     backgroundDark: string

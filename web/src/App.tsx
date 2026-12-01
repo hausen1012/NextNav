@@ -1,4 +1,6 @@
+import { useEffect } from 'react'
 import { Link, Outlet, createBrowserRouter, RouterProvider, useRouteError, Navigate } from 'react-router-dom'
+import { useSettings } from '@/lib/query'
 import { HomePage } from './pages/Home'
 import { LoginPage } from './pages/Login'
 
@@ -105,9 +107,20 @@ const router = createBrowserRouter([
   },
 ])
 
+function SiteTitle() {
+  const { data } = useSettings()
+  const name = data?.site.name
+  const subtitle = data?.site.subtitle
+  useEffect(() => {
+    if (name) document.title = subtitle ? `${name} - ${subtitle}` : name
+  }, [name, subtitle])
+  return null
+}
+
 export function App() {
   return (
     <>
+      <SiteTitle />
       <CustomCode />
       <RouterProvider router={router} />
     </>

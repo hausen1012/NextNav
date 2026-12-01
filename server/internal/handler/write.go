@@ -360,6 +360,7 @@ func (a *API) DeleteCategory(w http.ResponseWriter, r *http.Request) {
 func (a *API) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Name                 *string                    `json:"name"`
+		Subtitle             *string                    `json:"subtitle"`
 		Description          *string                    `json:"description"`
 		BackgroundLight      *string                    `json:"backgroundLight"`
 		BackgroundDark       *string                    `json:"backgroundDark"`
@@ -396,6 +397,7 @@ func (a *API) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 	}
 	site, err := a.Service.UpdateSettings(service.UpdateSettingsInput{
 		Name:                 req.Name,
+		Subtitle:             req.Subtitle,
 		Description:          req.Description,
 		BackgroundLight:      req.BackgroundLight,
 		BackgroundDark:       req.BackgroundDark,
