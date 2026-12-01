@@ -4,7 +4,7 @@
 
 export type Theme = 'light' | 'dark'
 
-export interface ThemeInputs {
+interface ThemeInputs {
   siteDefault: string | null | undefined
   saved: string | null | undefined
   prefersDark: boolean

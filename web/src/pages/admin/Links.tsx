@@ -18,6 +18,7 @@ import {
 import { useAdminCategories, useAdminLinks, useInvalidateNavigationData, useCheckStatus } from '@/lib/query'
 import { api, type LinkDTO } from '@/lib/api'
 import { notifyError, notifySuccess } from '@/lib/toast'
+import { useCopyFeedback } from '@/hooks/useCopyFeedback'
 import { buildCategoryTree } from '@/lib/category-tree'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -66,6 +67,7 @@ export function AdminLinksPage() {
   const [sortAsc, setSortAsc] = useState(true)
 
   const [copiedId, setCopiedId] = useState<number | null>(null)
+  const linkCopy = useCopyFeedback()
 
   const [modalOpen, setModalOpen] = useState(false)
   const [editingLink, setEditingLink] = useState<LinkWithMeta | null>(null)
@@ -96,7 +98,8 @@ export function AdminLinksPage() {
       setIsStartingCheck(true)
       await api.checkAll()
       await refetchCheckStatus()
-    } catch {
+    } catch (err: unknown) {
+      notifyError(err, '启动检测失败')
     } finally {
       setIsStartingCheck(false)
     }
@@ -194,9 +197,10 @@ export function AdminLinksPage() {
   }
 
   function copyUrl(id: number, linkUrl: string) {
-    navigator.clipboard.writeText(linkUrl)
-    setCopiedId(id)
-    setTimeout(() => setCopiedId(null), 2000)
+    setCopiedId(null)
+    void linkCopy.copy(linkUrl).then((ok) => {
+      if (ok) setCopiedId(id)
+    })
   }
 
   function openCreate() {
@@ -484,7 +488,7 @@ export function AdminLinksPage() {
                           onClick={() => copyUrl(link.id, link.url)}
                           title='复制链接'
                         >
-                          {copiedId === link.id ? (
+                          {copiedId === link.id && linkCopy.state === 'copied' ? (
                             <Check className='size-3 text-emerald-600' />
                           ) : (
                             <Copy className='size-3' />

@@ -3,7 +3,6 @@ import { useMe, useSettings } from '@/lib/query'
 import { type MeResponse } from '@/lib/api'
 import { getCookie } from '@/lib/cookies'
 import { cn } from '@/lib/utils'
-import { LayoutProvider } from '@/context/layout-provider'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { AppSidebar } from '@/components/layout/app-sidebar'
 import { Header } from '@/components/layout/header'
@@ -43,21 +42,19 @@ function AdminShell({ me }: { me: MeResponse }) {
   const defaultOpen = getCookie('sidebar_state') !== 'false'
 
   return (
-    <LayoutProvider>
-      <SidebarProvider defaultOpen={defaultOpen}>
-        <AppSidebar siteName={settings?.site.name ?? 'NextNav'} me={me} />
-        <SidebarInset
-          className={cn(
-            '@container/content',
-            'peer-data-[variant=inset]:min-h-[calc(100svh-1rem)]'
-          )}
-        >
-          <Header me={me} />
-          <Main>
-            <Outlet />
-          </Main>
-        </SidebarInset>
-      </SidebarProvider>
-    </LayoutProvider>
+    <SidebarProvider defaultOpen={defaultOpen}>
+      <AppSidebar siteName={settings?.site.name ?? 'NextNav'} me={me} />
+      <SidebarInset
+        className={cn(
+          '@container/content',
+          'peer-data-[variant=inset]:min-h-[calc(100svh-1rem)]'
+        )}
+      >
+        <Header me={me} />
+        <Main>
+          <Outlet />
+        </Main>
+      </SidebarInset>
+    </SidebarProvider>
   )
 }

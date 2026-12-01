@@ -1,13 +1,8 @@
-/**
- * Cookie utility functions using manual document.cookie approach
- * Replaces js-cookie dependency for better consistency
- */
+/** 基于 document.cookie 的读写工具。 */
 
 const DEFAULT_MAX_AGE = 60 * 60 * 24 * 7 // 7 days
 
-/**
- * Get a cookie value by name
- */
+/** 按名称读取 Cookie，不存在时返回 undefined。 */
 export function getCookie(name: string): string | undefined {
   if (typeof document === 'undefined') return undefined
 
@@ -20,9 +15,7 @@ export function getCookie(name: string): string | undefined {
   return undefined
 }
 
-/**
- * Set a cookie with name, value, and optional max age
- */
+/** 写入 Cookie，默认有效期 7 天。 */
 export function setCookie(
   name: string,
   value: string,

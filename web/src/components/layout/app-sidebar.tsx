@@ -11,7 +11,6 @@ import {
   SidebarMenuButton,
   SidebarRail,
 } from '@/components/ui/sidebar'
-import { useLayout } from '@/context/layout-provider'
 import { NavGroup } from './nav-group'
 import { NavUser } from './nav-user'
 import type { NavGroup as NavGroupType } from './types'
@@ -42,10 +41,8 @@ const navGroups: NavGroupType[] = [
 ]
 
 export function AppSidebar({ siteName, me }: AppSidebarProps) {
-  const { variant } = useLayout()
-
   return (
-    <Sidebar collapsible='icon' variant={variant}>
+    <Sidebar collapsible='icon'>
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>

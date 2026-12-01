@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import type { LinkDTO } from '@/lib/api'
 import { useLongPress } from '@/hooks/useLongPress'
+import { useCopyFeedback } from '@/hooks/useCopyFeedback'
 import { SiteIcon } from '@/components/SiteIcon'
 import { ExternalLink, Copy, QrCode, Edit2, Trash2, Check, Lock } from 'lucide-react'
 
@@ -28,26 +29,9 @@ export function LinkCard({
   onEdit,
   onDelete,
 }: LinkCardProps) {
-  const [copiedKey, setCopiedKey] = useState<string | null>(null)
-  const [copyFailedKey, setCopyFailedKey] = useState<string | null>(null)
   const [menuPos, setMenuPos] = useState<{ x: number; y: number } | null>(null)
   const menuRef = useRef<HTMLDivElement>(null)
-
-  const copyToClipboard = async (text: string, key: string) => {
-    try {
-      await navigator.clipboard.writeText(text)
-      setCopiedKey(key)
-      setCopyFailedKey(null)
-      setTimeout(() => {
-        setCopiedKey(null)
-        setMenuPos(null)
-      }, 1000)
-    } catch {
-      setCopiedKey(null)
-      setCopyFailedKey(key)
-      setTimeout(() => setCopyFailedKey(null), 2000)
-    }
-  }
+  const backupCopy = useCopyFeedback()
 
   const openURL = (url: string) => {
     window.open(url, newTab ? '_blank' : '_self', newTab ? 'noopener,noreferrer' : undefined)
@@ -142,20 +126,24 @@ export function LinkCard({
           {link.backupUrl ? (
             <button
               type='button'
-              onClick={() => copyToClipboard(link.backupUrl!, 'backup')}
+              onClick={async () => {
+                if (await backupCopy.copy(link.backupUrl!)) {
+                  window.setTimeout(() => setMenuPos(null), 1000)
+                }
+              }}
               className='flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left transition hover:bg-zinc-100 dark:hover:bg-zinc-800'
             >
-              {copiedKey === 'backup' ? (
+              {backupCopy.state === 'copied' ? (
                 <Check className='size-3.5 text-green-500' />
-              ) : copyFailedKey === 'backup' ? (
+              ) : backupCopy.state === 'failed' ? (
                 <Copy className='size-3.5 text-red-500' />
               ) : (
                 <Copy className='size-3.5 text-zinc-400' />
               )}
               <span>
-                {copiedKey === 'backup'
+                {backupCopy.state === 'copied'
                   ? '已复制备用链接'
-                  : copyFailedKey === 'backup'
+                  : backupCopy.state === 'failed'
                     ? '复制失败，请重试'
                     : '复制备用链接'}
               </span>

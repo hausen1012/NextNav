@@ -6,7 +6,7 @@ export interface CategoryTreeNode {
   children?: CategoryTreeNode[]
 }
 
-export interface FlatCategoryOption {
+interface FlatCategoryOption {
   id: number
   name: string
   label: string

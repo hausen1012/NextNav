@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input'
 import { Field } from '@/components/Field'
 import { useConfirm } from '@/components/ui/confirm-dialog'
+import { useCopyFeedback } from '@/hooks/useCopyFeedback'
 import { ShieldCheck, Key, Clock, Copy, Check, Trash2, Plus, Eye, EyeOff } from 'lucide-react'
 
 export function AdminAccountSettingsPage() {
@@ -28,7 +29,7 @@ export function AdminAccountSettingsPage() {
 
   const { data: token, isLoading: tokenLoading } = useApiToken()
   const [tokenOperating, setTokenOperating] = useState(false)
-  const [tokenCopied, setTokenCopied] = useState(false)
+  const tokenCopy = useCopyFeedback()
   const [tokenVisible, setTokenVisible] = useState(false)
 
   useEffect(() => {
@@ -123,11 +124,7 @@ export function AdminAccountSettingsPage() {
   }
 
   const copyToken = async (text: string) => {
-    try {
-      await navigator.clipboard.writeText(text)
-      setTokenCopied(true)
-      setTimeout(() => setTokenCopied(false), 2000)
-    } catch {
+    if (!(await tokenCopy.copy(text))) {
       notifyError('复制令牌失败，请重试')
     }
   }
@@ -266,7 +263,7 @@ export function AdminAccountSettingsPage() {
                 onClick={() => copyToken(token)}
                 title='复制令牌'
               >
-                {tokenCopied ? <Check className='size-3.5 text-emerald-600' /> : <Copy className='size-3.5' />}
+                {tokenCopy.state === 'copied' ? <Check className='size-3.5 text-emerald-600' /> : <Copy className='size-3.5' />}
               </Button>
               <Button
                 variant='outline'

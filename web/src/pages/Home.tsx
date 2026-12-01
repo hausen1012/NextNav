@@ -24,8 +24,19 @@ import { buildCategoryTree } from '@/lib/category-tree'
 import { AnnouncementBar } from '@/components/AnnouncementBar'
 import { LinkCard } from '@/components/LinkCard'
 import { CategoryIcon } from '@/components/CategoryIcon'
-import { CategoryIconPicker } from '@/components/CategoryIconPicker'
 import { CategoryContextMenu } from '@/components/CategoryContextMenu'
+import { CategoryDialog, type CategoryDialogData } from '@/components/admin/CategoryDialog'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Button } from '@/components/ui/button'
+import { useConfirm } from '@/components/ui/confirm-dialog'
+import { useCopyFeedback } from '@/hooks/useCopyFeedback'
 import { Logo } from '@/components/Logo'
 import { LoginDialog } from '@/components/login-dialog'
 import { LinkDialog } from '@/components/LinkDialog'
@@ -50,7 +61,6 @@ import {
   Copy,
   Check,
   AlertTriangle,
-  Trash2,
   ExternalLink,
 } from 'lucide-react'
 
@@ -117,12 +127,9 @@ export function HomePage() {
     url: '',
     title: '',
   })
-  const [qrCopied, setQrCopied] = useState(false)
-  const [qrCopyFailed, setQrCopyFailed] = useState(false)
+  const qrCopy = useCopyFeedback()
+  const confirm = useConfirm()
   const qrCanvasRef = useRef<HTMLCanvasElement>(null)
-
-  const [deletingLink, setDeletingLink] = useState<LinkDTO | null>(null)
-  const [isDeletingLink, setIsDeletingLink] = useState(false)
 
   const [linkDialog, setLinkDialog] = useState<{
     open: boolean
@@ -130,53 +137,26 @@ export function HomePage() {
     defaultCategoryId?: number
   }>({ open: false })
 
-  const [categoryModal, setCategoryModal] = useState<{
+  const [categoryDialog, setCategoryDialog] = useState<{
     open: boolean
-    mode: 'create' | 'edit'
-    id?: number
-    name: string
-    parentId: number | null
-    icon: string
-    description: string
-    sort: number
-    isPrivate: boolean
-  }>({
-    open: false,
-    mode: 'create',
-    name: '',
-    parentId: null,
-    icon: '',
-    description: '',
-    sort: 0,
-    isPrivate: false,
-  })
-  const [categorySubmitting, setCategorySubmitting] = useState(false)
-  const [iconPickerOpen, setIconPickerOpen] = useState(false)
+    category?: CategoryDialogData | null
+    defaultParentId?: number
+    hasChildren?: boolean
+  }>({ open: false })
 
   const [deletingCategory, setDeletingCategory] = useState<{ id: number; name: string } | null>(null)
   const [deleteCategoryMode, setDeleteCategoryMode] = useState<'delete' | 'move'>('delete')
   const [moveTargetCatId, setMoveTargetCatId] = useState<number | undefined>(undefined)
   const [isDeletingCat, setIsDeletingCat] = useState(false)
 
-  const [openAllConfirm, setOpenAllConfirm] = useState<{
-    open: boolean
-    categoryName: string
-    links: LinkDTO[]
-  } | null>(null)
-
-  const handleOpenAll = (categoryName: string, links: LinkDTO[]) => {
+  const handleOpenAll = async (categoryName: string, links: LinkDTO[]) => {
     if (!links || links.length === 0) return
-    setOpenAllConfirm({
-      open: true,
-      categoryName,
-      links,
+    const ok = await confirm({
+      title: '批量打开链接',
+      description: `即将在新标签页打开分类“${categoryName}”下的 ${links.length} 个链接。若浏览器拦截弹窗，请在地址栏允许弹出窗口。`,
+      confirmText: '确认打开',
     })
-  }
-
-  const confirmOpenAll = () => {
-    if (!openAllConfirm) return
-    const { links } = openAllConfirm
-    setOpenAllConfirm(null)
+    if (!ok) return
     for (const l of links) {
       if (l.url) {
         window.open(l.url, '_blank', 'noopener,noreferrer')
@@ -285,7 +265,7 @@ export function HomePage() {
   }, [data?.groups])
 
   // 展开所有分类选项用于表单下拉 (扁平化)
-  const { flatCategoryOptions, rootCategoryOptions } = useMemo(() => {
+  const { flatCategoryOptions, rootGroups } = useMemo(() => {
     const flat: { id: number; name: string }[] = []
     const roots: { id: number; name: string }[] = []
     if (data?.groups) {
@@ -297,7 +277,7 @@ export function HomePage() {
         }
       }
     }
-    return { flatCategoryOptions: flat, rootCategoryOptions: roots }
+    return { flatCategoryOptions: flat, rootGroups: roots }
   }, [data?.groups])
 
   const categoryTree = useMemo(
@@ -463,32 +443,24 @@ export function HomePage() {
     setLinkDialog({ open: true, link })
   }
 
-  const handleDeleteLink = async () => {
-    if (!deletingLink) return
-    setIsDeletingLink(true)
+  const handleDeleteLink = async (link: LinkDTO) => {
+    const ok = await confirm({
+      title: '确认删除链接',
+      description: `是否确定删除“${link.title}”？此操作不可撤销。`,
+      confirmText: '删除',
+    })
+    if (!ok) return
     try {
-      await api.deleteLink(deletingLink.id)
+      await api.deleteLink(link.id)
       await invalidate()
-      setDeletingLink(null)
       notifySuccess('链接已删除')
     } catch (err) {
       notifyError(err, '删除链接失败')
-    } finally {
-      setIsDeletingLink(false)
     }
   }
 
   const openCreateCategoryModal = (defaultParentId?: number | null) => {
-    setCategoryModal({
-      open: true,
-      mode: 'create',
-      name: '',
-      parentId: defaultParentId ?? null,
-      icon: '',
-      description: '',
-      sort: 0,
-      isPrivate: false,
-    })
+    setCategoryDialog({ open: true, defaultParentId: defaultParentId ?? undefined })
   }
 
   const openEditCategoryModal = (cat: {
@@ -500,51 +472,20 @@ export function HomePage() {
     sort?: number
     isPrivate?: boolean
   }) => {
-    setCategoryModal({
+    setCategoryDialog({
       open: true,
-      mode: 'edit',
-      id: cat.id,
-      name: cat.name,
-      parentId: cat.parentId ?? null,
-      icon: cat.icon || '',
-      description: cat.description || '',
-      sort: cat.sort ?? 0,
-      isPrivate: !!cat.isPrivate,
+      category: {
+        id: cat.id,
+        name: cat.name,
+        parentId: cat.parentId ?? undefined,
+        icon: cat.icon ?? null,
+        description: cat.description ?? null,
+        sort: cat.sort ?? 10,
+        isPrivate: !!cat.isPrivate,
+      },
+      // 主分类下已有子分类时禁止改为二级，与服务端约束一致。
+      hasChildren: (data?.groups.find((g) => g.id === cat.id)?.categories.length ?? 0) > 0,
     })
-  }
-
-  const handleSaveCategory = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!categoryModal.name.trim()) {
-      notifyError('请输入分类名称')
-      return
-    }
-
-    setCategorySubmitting(true)
-    try {
-      const payload = {
-        name: categoryModal.name.trim(),
-        parentId: categoryModal.parentId ? Number(categoryModal.parentId) : null,
-        icon: categoryModal.icon.trim() || null,
-        description: categoryModal.description.trim() || null,
-        sort: Number(categoryModal.sort) || 0,
-        isPrivate: categoryModal.isPrivate,
-      }
-
-      if (categoryModal.mode === 'create') {
-        await api.createCategory(payload)
-      } else if (categoryModal.id) {
-        await api.updateCategory(categoryModal.id, payload)
-      }
-
-      await invalidate()
-      setCategoryModal((prev) => ({ ...prev, open: false }))
-      notifySuccess(categoryModal.mode === 'create' ? '分类已新建' : '分类已更新')
-    } catch (err) {
-      notifyError(err, '保存分类失败')
-    } finally {
-      setCategorySubmitting(false)
-    }
   }
 
   const handleDeleteCategory = async () => {
@@ -558,7 +499,7 @@ export function HomePage() {
       )
       await invalidate()
       setDeletingCategory(null)
-      setCategoryModal((prev) => ({ ...prev, open: false }))
+      setCategoryDialog((prev) => ({ ...prev, open: false }))
       notifySuccess('分类已删除')
     } catch (err) {
       notifyError(err, '删除分类失败')
@@ -575,18 +516,7 @@ export function HomePage() {
     a.click()
   }
 
-  const handleCopyQRLink = async () => {
-    try {
-      await navigator.clipboard.writeText(qrModal.url)
-      setQrCopied(true)
-      setQrCopyFailed(false)
-      setTimeout(() => setQrCopied(false), 2000)
-    } catch {
-      setQrCopied(false)
-      setQrCopyFailed(true)
-      setTimeout(() => setQrCopyFailed(false), 2000)
-    }
-  }
+  const handleCopyQRLink = () => void qrCopy.copy(qrModal.url)
 
   if (siteSettings?.site.requireLogin && me && me.auth !== 'admin') {
     const redirect = encodeURIComponent(window.location.pathname + window.location.search)
@@ -1026,7 +956,7 @@ export function HomePage() {
                           isAdmin={isAdmin}
                           onShowQR={(url, title) => setQrModal({ open: true, url, title })}
                           onEdit={(l) => openEditLinkModal(l)}
-                          onDelete={(l) => setDeletingLink(l)}
+                          onDelete={(l) => void handleDeleteLink(l)}
                         />
                       ))}
                     </div>
@@ -1135,7 +1065,7 @@ export function HomePage() {
                                 isAdmin={isAdmin}
                                 onShowQR={(url, title) => setQrModal({ open: true, url, title })}
                                 onEdit={(l) => openEditLinkModal(l)}
-                                onDelete={(l) => setDeletingLink(l)}
+                                onDelete={(l) => void handleDeleteLink(l)}
                               />
                             ))}
                           </div>
@@ -1257,165 +1187,24 @@ export function HomePage() {
         onSuccess={invalidate}
       />
 
-      {categoryModal.open && (
-        <div className='fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-xs overflow-y-auto'>
-          <div className='w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-6 shadow-2xl dark:border-zinc-800 dark:bg-[#1a1d24] animate-in fade-in zoom-in-95 duration-150 my-8'>
-            <div className='flex items-center justify-between pb-3 border-b border-zinc-100 dark:border-zinc-800'>
-              <h3 className='text-base font-bold text-zinc-900 dark:text-zinc-100'>
-                {categoryModal.mode === 'create' ? '新建分类' : '编辑分类'}
-              </h3>
-              <button
-                type='button'
-                onClick={() => setCategoryModal((prev) => ({ ...prev, open: false }))}
-                className='rounded-md p-1 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200'
-              >
-                <X className='size-4' />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveCategory} className='mt-4 space-y-4 text-xs'>
-              <div>
-                <label className='block font-medium text-zinc-700 dark:text-zinc-300 mb-1'>
-                  分类名称 <span className='text-red-500'>*</span>
-                </label>
-                <input
-                  type='text'
-                  value={categoryModal.name}
-                  onChange={(e) => setCategoryModal({ ...categoryModal, name: e.target.value })}
-                  placeholder='例如：在线工具'
-                  required
-                  className='w-full rounded-xl border border-zinc-200 bg-zinc-50/50 px-3 py-2 text-sm text-zinc-800 outline-hidden focus:border-zinc-500 focus:bg-white dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:focus:border-zinc-400'
-                />
-              </div>
-
-              <div>
-                <label className='block font-medium text-zinc-700 dark:text-zinc-300 mb-1'>
-                  父级分类
-                </label>
-                <select
-                  value={categoryModal.parentId ?? ''}
-                  onChange={(e) =>
-                    setCategoryModal({
-                      ...categoryModal,
-                      parentId: e.target.value ? Number(e.target.value) : null,
-                    })
-                  }
-                  className='w-full rounded-xl border border-zinc-200 bg-zinc-50/50 px-3 py-2 text-sm text-zinc-800 outline-hidden focus:border-zinc-500 focus:bg-white dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:focus:border-zinc-400'
-                >
-                  <option value=''>作为顶级分类 (一级)</option>
-                  {rootCategoryOptions
-                    .filter((r) => r.id !== categoryModal.id)
-                    .map((r) => (
-                      <option key={r.id} value={r.id}>
-                        作为【{r.name}】的子分类
-                      </option>
-                    ))}
-                </select>
-              </div>
-
-              <div>
-                <label className='block font-medium text-zinc-700 dark:text-zinc-300 mb-1'>
-                  分类图标
-                </label>
-                <div className='flex items-center gap-2'>
-                  <div className='flex size-9 shrink-0 items-center justify-center rounded-xl border border-zinc-200 bg-zinc-50/50 dark:border-zinc-700 dark:bg-zinc-800'>
-                    <CategoryIcon icon={categoryModal.icon} size={16} />
-                  </div>
-                  <input
-                    type='text'
-                    value={categoryModal.icon}
-                    onChange={(e) => setCategoryModal({ ...categoryModal, icon: e.target.value })}
-                    placeholder='图标名、Emoji 或图片地址'
-                    className='w-full flex-1 rounded-xl border border-zinc-200 bg-zinc-50/50 px-3 py-2 text-sm text-zinc-800 outline-hidden focus:border-zinc-500 focus:bg-white dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:focus:border-zinc-400'
-                  />
-                  <button
-                    type='button'
-                    onClick={() => setIconPickerOpen(true)}
-                    className='shrink-0 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs text-zinc-700 hover:border-zinc-400 hover:text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:text-white'
-                  >
-                    选择图标
-                  </button>
-                </div>
-                <CategoryIconPicker
-                  open={iconPickerOpen}
-                  onOpenChange={setIconPickerOpen}
-                  value={categoryModal.icon}
-                  onSelect={(next) => setCategoryModal((prev) => ({ ...prev, icon: next }))}
-                />
-              </div>
-
-              <div>
-                <label className='block font-medium text-zinc-700 dark:text-zinc-300 mb-1'>
-                  分类描述
-                </label>
-                <input
-                  type='text'
-                  value={categoryModal.description}
-                  onChange={(e) => setCategoryModal({ ...categoryModal, description: e.target.value })}
-                  placeholder='分类的简要用途说明'
-                  className='w-full rounded-xl border border-zinc-200 bg-zinc-50/50 px-3 py-2 text-sm text-zinc-800 outline-hidden focus:border-zinc-500 focus:bg-white dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:focus:border-zinc-400'
-                />
-              </div>
-
-              <div className='flex items-center justify-between pt-1'>
-                <div className='flex items-center gap-2'>
-                  <label className='font-medium text-zinc-700 dark:text-zinc-300'>排序:</label>
-                  <input
-                    type='number'
-                    value={categoryModal.sort}
-                    onChange={(e) => setCategoryModal({ ...categoryModal, sort: Number(e.target.value) })}
-                    className='w-20 rounded-lg border border-zinc-200 bg-zinc-50/50 px-2 py-1 text-xs text-zinc-800 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100'
-                  />
-                </div>
-
-                <label className='flex items-center gap-2 cursor-pointer font-medium text-zinc-700 dark:text-zinc-300'>
-                  <input
-                    type='checkbox'
-                    checked={categoryModal.isPrivate}
-                    onChange={(e) => setCategoryModal({ ...categoryModal, isPrivate: e.target.checked })}
-                    className='size-4 rounded accent-zinc-900 dark:accent-zinc-100'
-                  />
-                  <span>设为私有分类</span>
-                </label>
-              </div>
-
-              <div className='mt-6 flex items-center justify-between pt-3 border-t border-zinc-100 dark:border-zinc-800'>
-                {categoryModal.mode === 'edit' && categoryModal.id ? (
-                  <button
-                    type='button'
-                    onClick={() => {
-                      setDeletingCategory({ id: categoryModal.id!, name: categoryModal.name })
-                    }}
-                    className='flex items-center gap-1 text-xs text-red-600 hover:underline dark:text-red-400'
-                  >
-                    <Trash2 className='size-3.5' />
-                    <span>删除此分类</span>
-                  </button>
-                ) : (
-                  <div />
-                )}
-
-                <div className='flex gap-2'>
-                  <button
-                    type='button'
-                    onClick={() => setCategoryModal((prev) => ({ ...prev, open: false }))}
-                    className='rounded-xl border border-zinc-200 px-4 py-2 font-medium text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800 transition'
-                  >
-                    取消
-                  </button>
-                  <button
-                    type='submit'
-                    disabled={categorySubmitting}
-                    className='rounded-xl bg-zinc-900 px-5 py-2 font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200 disabled:opacity-50 transition'
-                  >
-                    {categorySubmitting ? '正在保存...' : '保存'}
-                  </button>
-                </div>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <CategoryDialog
+        open={categoryDialog.open}
+        onOpenChange={(open) => setCategoryDialog((prev) => ({ ...prev, open }))}
+        category={categoryDialog.category}
+        defaultParentId={categoryDialog.defaultParentId}
+        rootGroups={rootGroups}
+        hasChildren={categoryDialog.hasChildren}
+        onSuccess={invalidate}
+        onDelete={
+          categoryDialog.category && categoryDialog.category.id !== undefined
+            ? () => {
+                const category = categoryDialog.category!
+                setCategoryDialog((prev) => ({ ...prev, open: false }))
+                setDeletingCategory({ id: category.id!, name: category.name })
+              }
+            : undefined
+        }
+      />
 
       {deletingCategory && (
         <div className='fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-xs'>
@@ -1484,126 +1273,47 @@ export function HomePage() {
         </div>
       )}
 
-      {qrModal.open && (
-        <div className='fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs'>
-          <div className='w-full max-w-xs rounded-2xl border border-zinc-200 bg-white p-5 shadow-2xl dark:border-zinc-800 dark:bg-[#1a1d24] text-center animate-in fade-in zoom-in-95 duration-150'>
-            <div className='flex items-center justify-between pb-3 border-b border-zinc-100 dark:border-zinc-800'>
-              <h3 className='text-sm font-semibold truncate text-zinc-900 dark:text-zinc-100'>
-                {qrModal.title || '链接二维码'}
-              </h3>
-              <button
-                type='button'
-                onClick={() => setQrModal((prev) => ({ ...prev, open: false }))}
-                className='rounded-md p-1 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200'
-              >
-                <X className='size-4' />
-              </button>
-            </div>
+      <Dialog open={qrModal.open} onOpenChange={(open) => setQrModal((prev) => ({ ...prev, open }))}>
+        <DialogContent className='max-w-xs text-center'>
+          <DialogHeader>
+            <DialogTitle className='truncate text-sm'>{qrModal.title || '链接二维码'}</DialogTitle>
+            <DialogDescription className='sr-only'>扫码或复制链接以分享</DialogDescription>
+          </DialogHeader>
 
-            <div className='flex flex-col items-center justify-center py-4'>
-              <div className='rounded-xl border border-zinc-100 bg-white p-2.5 shadow-inner'>
-                <canvas ref={qrCanvasRef} className='block' />
-              </div>
-              <p className='mt-3 max-w-full truncate px-2 text-xs text-zinc-400 dark:text-zinc-500' title={qrModal.url}>
-                {qrModal.url}
-              </p>
+          <div className='flex flex-col items-center justify-center'>
+            <div className='rounded-xl border border-zinc-100 bg-white p-2.5 shadow-inner'>
+              <canvas ref={qrCanvasRef} className='block' />
             </div>
-
-            <div className='grid grid-cols-2 gap-2 pt-2 border-t border-zinc-100 dark:border-zinc-800'>
-              <button
-                type='button'
-                onClick={handleCopyQRLink}
-                className='flex items-center justify-center gap-1.5 rounded-xl border border-zinc-200 bg-zinc-50 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700 transition'
-              >
-                {qrCopied ? (
-                  <Check className='size-3.5 text-green-500' />
-                ) : qrCopyFailed ? (
-                  <AlertTriangle className='size-3.5 text-red-500' />
-                ) : (
-                  <Copy className='size-3.5' />
-                )}
-                <span>{qrCopied ? '已复制' : qrCopyFailed ? '复制失败' : '复制链接'}</span>
-              </button>
-              <button
-                type='button'
-                onClick={handleDownloadQR}
-                className='flex items-center justify-center gap-1.5 rounded-xl bg-zinc-900 py-2 text-xs font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200 transition'
-              >
-                <Download className='size-3.5' />
-                <span>下载 PNG</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {deletingLink && (
-        <div className='fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs'>
-          <div className='w-full max-w-sm rounded-2xl border border-zinc-200 bg-white p-5 shadow-2xl dark:border-zinc-800 dark:bg-[#1a1d24] animate-in fade-in zoom-in-95 duration-150'>
-            <h3 className='text-base font-semibold text-zinc-900 dark:text-zinc-100'>
-              确认删除链接
-            </h3>
-            <p className='mt-2 text-xs text-zinc-500 dark:text-zinc-400'>
-              是否确定删除 “{deletingLink.title}”？此操作不可撤销。
+            <p className='mt-3 max-w-full truncate px-2 text-xs text-muted-foreground' title={qrModal.url}>
+              {qrModal.url}
             </p>
-            <div className='mt-5 flex justify-end gap-2'>
-              <button
-                type='button'
-                onClick={() => setDeletingLink(null)}
-                disabled={isDeletingLink}
-                className='rounded-xl border border-zinc-200 px-3.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800'
-              >
-                取消
-              </button>
-              <button
-                type='button'
-                onClick={handleDeleteLink}
-                disabled={isDeletingLink}
-                className='rounded-xl bg-red-600 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-red-700 disabled:opacity-50'
-              >
-                {isDeletingLink ? '正在删除...' : '删除'}
-              </button>
-            </div>
           </div>
-        </div>
-      )}
 
-      {openAllConfirm && (
-        <div className='fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs'>
-          <div className='w-full max-w-sm rounded-2xl border border-zinc-200 bg-white p-5 shadow-2xl dark:border-zinc-800 dark:bg-[#1a1d24] animate-in fade-in zoom-in-95 duration-150'>
-            <div className='flex items-center gap-2.5 pb-2'>
-              <div className='flex size-8 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400'>
-                <ExternalLink className='size-4' />
-              </div>
-              <h3 className='text-base font-semibold text-zinc-900 dark:text-zinc-100'>
-                批量打开链接
-              </h3>
-            </div>
-            <p className='mt-2 text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed'>
-              即将批量在新标签页打开分类 <span className='font-medium text-zinc-800 dark:text-zinc-200'>“{openAllConfirm.categoryName}”</span> 下的 <span className='font-bold text-zinc-900 dark:text-zinc-100'>{openAllConfirm.links.length}</span> 个链接。
-            </p>
-            <p className='mt-1 text-[11px] text-zinc-400 dark:text-zinc-500'>
-              提示：若浏览器提示弹窗拦截，请在地址栏允许弹出窗口。
-            </p>
-            <div className='mt-5 flex justify-end gap-2'>
-              <button
-                type='button'
-                onClick={() => setOpenAllConfirm(null)}
-                className='rounded-xl border border-zinc-200 px-3.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800'
-              >
-                取消
-              </button>
-              <button
-                type='button'
-                onClick={confirmOpenAll}
-                className='rounded-xl bg-zinc-900 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200'
-              >
-                确认打开
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+          <DialogFooter className='grid grid-cols-2 gap-2 sm:grid-cols-2'>
+            <Button
+              type='button'
+              variant='outline'
+              onClick={handleCopyQRLink}
+              className='gap-1.5'
+            >
+              {qrCopy.state === 'copied' ? (
+                <Check className='size-3.5 text-green-500' />
+              ) : qrCopy.state === 'failed' ? (
+                <AlertTriangle className='size-3.5 text-red-500' />
+              ) : (
+                <Copy className='size-3.5' />
+              )}
+              <span>
+                {qrCopy.state === 'copied' ? '已复制' : qrCopy.state === 'failed' ? '复制失败' : '复制链接'}
+              </span>
+            </Button>
+            <Button type='button' onClick={handleDownloadQR} className='gap-1.5'>
+              <Download className='size-3.5' />
+              下载 PNG
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

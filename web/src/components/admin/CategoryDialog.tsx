@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Shapes } from 'lucide-react'
+import { Shapes, Trash2 } from 'lucide-react'
 import { api } from '@/lib/api'
 import { notifyError, notifySuccess } from '@/lib/toast'
 import {
@@ -36,6 +36,8 @@ interface CategoryDialogProps {
   rootGroups: { id: number; name: string }[]
   hasChildren?: boolean
   onSuccess: (parentId?: number) => void
+  /** 仅编辑态提供：渲染删除入口，由调用方接管确认流程。 */
+  onDelete?: () => void
 }
 
 export function CategoryDialog({
@@ -46,6 +48,7 @@ export function CategoryDialog({
   rootGroups,
   hasChildren = false,
   onSuccess,
+  onDelete,
 }: CategoryDialogProps) {
   const isEdit = Boolean(category?.id)
 
@@ -223,13 +226,28 @@ export function CategoryDialog({
             </label>
           </div>
 
-          <DialogFooter className='pt-2'>
-            <Button type='button' variant='outline' onClick={() => onOpenChange(false)}>
-              取消
-            </Button>
-            <Button type='submit' disabled={isSubmitting}>
-              {isSubmitting ? '保存中...' : isEdit ? '保存更改' : '确认创建'}
-            </Button>
+          <DialogFooter className='pt-2 sm:justify-between'>
+            {isEdit && onDelete ? (
+              <Button
+                type='button'
+                variant='ghost'
+                onClick={onDelete}
+                className='gap-1.5 text-destructive hover:text-destructive'
+              >
+                <Trash2 className='size-4' />
+                删除此分类
+              </Button>
+            ) : (
+              <div />
+            )}
+            <div className='flex flex-col-reverse gap-2 sm:flex-row sm:justify-end'>
+              <Button type='button' variant='outline' onClick={() => onOpenChange(false)}>
+                取消
+              </Button>
+              <Button type='submit' disabled={isSubmitting}>
+                {isSubmitting ? '保存中...' : isEdit ? '保存更改' : '确认创建'}
+              </Button>
+            </div>
           </DialogFooter>
         </form>
 
