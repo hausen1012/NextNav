@@ -57,6 +57,8 @@ const (
 	settingSiteFooterText           = "site.footer_text"
 	settingSiteCustomCSS            = "site.custom_css"
 	settingSiteCustomJS             = "site.custom_js"
+	settingSiteCustomHeader         = "site.custom_header"
+	settingSiteCustomFooter         = "site.custom_footer"
 	settingSiteRequireLogin         = "site.require_login"
 )
 
@@ -95,6 +97,8 @@ type UpdateSettingsInput struct {
 	FooterText           *string
 	CustomCSS            *string
 	CustomJS             *string
+	CustomHeader         *string
+	CustomFooter         *string
 	RequireLogin         *bool
 }
 
@@ -211,6 +215,20 @@ func (s *Service) UpdateSettings(input UpdateSettingsInput) (PublicSiteDTO, erro
 			return PublicSiteDTO{}, fmt.Errorf("%w: 自定义脚本需不超过 %d KB", ErrInvalidSetting, maxSiteCodeLen/1024)
 		}
 		values[settingSiteCustomJS] = code
+	}
+	if input.CustomHeader != nil {
+		code := strings.TrimSpace(*input.CustomHeader)
+		if len(code) > maxSiteCodeLen {
+			return PublicSiteDTO{}, fmt.Errorf("%w: 自定义 Header 需不超过 %d KB", ErrInvalidSetting, maxSiteCodeLen/1024)
+		}
+		values[settingSiteCustomHeader] = code
+	}
+	if input.CustomFooter != nil {
+		code := strings.TrimSpace(*input.CustomFooter)
+		if len(code) > maxSiteCodeLen {
+			return PublicSiteDTO{}, fmt.Errorf("%w: 自定义 Footer 需不超过 %d KB", ErrInvalidSetting, maxSiteCodeLen/1024)
+		}
+		values[settingSiteCustomFooter] = code
 	}
 	if input.RequireLogin != nil {
 		values[settingSiteRequireLogin] = boolSetting(*input.RequireLogin)

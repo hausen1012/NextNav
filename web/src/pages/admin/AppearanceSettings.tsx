@@ -41,6 +41,8 @@ export function AdminAppearanceSettingsPage() {
   const [footerText, setFooterText] = useState('')
   const [customCss, setCustomCss] = useState('')
   const [customJs, setCustomJs] = useState('')
+  const [customHeader, setCustomHeader] = useState('')
+  const [customFooter, setCustomFooter] = useState('')
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
@@ -60,6 +62,8 @@ export function AdminAppearanceSettingsPage() {
       setFooterText(settings.site.footerText ?? '')
       setCustomCss(settings.site.customCss ?? '')
       setCustomJs(settings.site.customJs ?? '')
+      setCustomHeader(settings.site.customHeader ?? '')
+      setCustomFooter(settings.site.customFooter ?? '')
     }
   }, [settings])
 
@@ -104,6 +108,8 @@ export function AdminAppearanceSettingsPage() {
         footerText,
         customCss,
         customJs,
+        customHeader,
+        customFooter,
       })
       qc.setQueryData(['settings'], res)
       void refreshHome()
@@ -377,6 +383,38 @@ export function AdminAppearanceSettingsPage() {
             <CardTitle>自定义代码</CardTitle>
           </CardHeader>
           <CardContent className='space-y-4'>
+            <Field
+              label='自定义 Header（HTML）'
+              htmlFor='appearance-custom-header'
+              hint='显示在首页搜索框上方，仅填写可信 HTML'
+            >
+              <Textarea
+                id='appearance-custom-header'
+                rows={4}
+                className='font-mono text-xs'
+                maxLength={32768}
+                placeholder='<div class="...">置顶内容</div>'
+                value={customHeader}
+                onChange={(e) => setCustomHeader(e.target.value)}
+              />
+            </Field>
+
+            <Field
+              label='自定义 Footer（HTML）'
+              htmlFor='appearance-custom-footer'
+              hint='显示在首页页脚下方，仅填写可信 HTML'
+            >
+              <Textarea
+                id='appearance-custom-footer'
+                rows={4}
+                className='font-mono text-xs'
+                maxLength={32768}
+                placeholder='<div class="...">底部内容</div>'
+                value={customFooter}
+                onChange={(e) => setCustomFooter(e.target.value)}
+              />
+            </Field>
+
             <Field label='自定义 CSS' htmlFor='appearance-custom-css'>
               <Textarea
                 id='appearance-custom-css'

@@ -60,6 +60,8 @@ func TestSiteDisplayAndAccessSettings(t *testing.T) {
 	footer := "© 2026 某某团队"
 	customCSS := ".nav-card { opacity: 0.9; }"
 	customJS := "console.log('custom')"
+	customHeader := "<div class=\"banner\">顶部</div>"
+	customFooter := "<p>底部</p>"
 	requireLogin := true
 	engines := []service.SearchEngineDTO{
 		{Name: " 谷歌 ", URL: " https://www.google.com/search?q= "},
@@ -80,6 +82,8 @@ func TestSiteDisplayAndAccessSettings(t *testing.T) {
 		FooterText:           &footer,
 		CustomCSS:            &customCSS,
 		CustomJS:             &customJS,
+		CustomHeader:         &customHeader,
+		CustomFooter:         &customFooter,
 		RequireLogin:         &requireLogin,
 	})
 	if err != nil {
@@ -113,6 +117,9 @@ func TestSiteDisplayAndAccessSettings(t *testing.T) {
 	}
 	if site.CustomCSS != customCSS || site.CustomJS != customJS {
 		t.Errorf("自定义代码未生效: %q / %q", site.CustomCSS, site.CustomJS)
+	}
+	if site.CustomHeader != customHeader || site.CustomFooter != customFooter {
+		t.Errorf("自定义页头页脚未生效: %q / %q", site.CustomHeader, site.CustomFooter)
 	}
 }
 
@@ -198,6 +205,8 @@ func TestSiteSettingsValidation(t *testing.T) {
 		{"页脚过长", service.UpdateSettingsInput{FooterText: &longText}},
 		{"CSS 过大", service.UpdateSettingsInput{CustomCSS: &oversizedCode}},
 		{"脚本过大", service.UpdateSettingsInput{CustomJS: &oversizedCode}},
+		{"页头 HTML 过大", service.UpdateSettingsInput{CustomHeader: &oversizedCode}},
+		{"页脚 HTML 过大", service.UpdateSettingsInput{CustomFooter: &oversizedCode}},
 	}
 	for _, tt := range cases {
 		t.Run(tt.name, func(t *testing.T) {

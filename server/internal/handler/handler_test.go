@@ -1645,6 +1645,8 @@ func TestUpdateSettingsAppearanceAPI(t *testing.T) {
 			"footerText":   "版权所有",
 			"customCss":    ".nav-card { opacity: 0.9; }",
 			"customJs":     "console.log('custom')",
+			"customHeader": "<div class=\"banner\">顶部</div>",
+			"customFooter": "<p>底部</p>",
 		},
 	})
 	if rec.Code != http.StatusOK {
@@ -1671,6 +1673,9 @@ func TestUpdateSettingsAppearanceAPI(t *testing.T) {
 	if site.CustomCSS == "" || site.CustomJS == "" {
 		t.Errorf("自定义代码未写入: %q / %q", site.CustomCSS, site.CustomJS)
 	}
+	if site.CustomHeader == "" || site.CustomFooter == "" {
+		t.Errorf("自定义页头页脚未写入: %q / %q", site.CustomHeader, site.CustomFooter)
+	}
 
 	public := decode[struct {
 		Site service.PublicSiteDTO `json:"site"`
@@ -1680,6 +1685,9 @@ func TestUpdateSettingsAppearanceAPI(t *testing.T) {
 	}
 	if public.SidebarWidth != service.SidebarWidthNarrow {
 		t.Errorf("公开设置未反映侧边栏宽度: %q", public.SidebarWidth)
+	}
+	if public.CustomHeader == "" || public.CustomFooter == "" {
+		t.Errorf("公开设置未反映自定义页头页脚: %q / %q", public.CustomHeader, public.CustomFooter)
 	}
 }
 

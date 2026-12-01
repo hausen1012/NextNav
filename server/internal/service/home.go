@@ -106,6 +106,8 @@ func (s *Service) GetPublicSite() PublicSiteDTO {
 		FooterText:           s.store.GetSetting(settingSiteFooterText, ""),
 		CustomCSS:            s.store.GetSetting(settingSiteCustomCSS, ""),
 		CustomJS:             s.store.GetSetting(settingSiteCustomJS, ""),
+		CustomHeader:         s.store.GetSetting(settingSiteCustomHeader, ""),
+		CustomFooter:         s.store.GetSetting(settingSiteCustomFooter, ""),
 		RequireLogin:         s.RequireLogin(),
 	}
 }

@@ -78,6 +78,8 @@ export interface SiteDTO {
   footerText: string
   customCss: string
   customJs: string
+  customHeader: string
+  customFooter: string
   requireLogin: boolean
 }
 
@@ -319,6 +321,8 @@ export const api = {
     footerText: string
     customCss: string
     customJs: string
+    customHeader: string
+    customFooter: string
     requireLogin: boolean
   }>) => request<{ site: SiteDTO }>('/api/settings', { method: 'PATCH', ...json(patch) }),
 

@@ -379,6 +379,8 @@ func (a *API) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 		FooterText           *string                    `json:"footerText"`
 		CustomCSS            *string                    `json:"customCss"`
 		CustomJS             *string                    `json:"customJs"`
+		CustomHeader         *string                    `json:"customHeader"`
+		CustomFooter         *string                    `json:"customFooter"`
 		RequireLogin         *bool                      `json:"requireLogin"`
 	}
 	if err := httpx.DecodeJSON(r, &req); err != nil {
@@ -419,6 +421,8 @@ func (a *API) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 		FooterText:           req.FooterText,
 		CustomCSS:            req.CustomCSS,
 		CustomJS:             req.CustomJS,
+		CustomHeader:         req.CustomHeader,
+		CustomFooter:         req.CustomFooter,
 		RequireLogin:         req.RequireLogin,
 	})
 	if errors.Is(err, service.ErrInvalidSetting) {

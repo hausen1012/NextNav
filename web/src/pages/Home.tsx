@@ -746,6 +746,10 @@ export function HomePage() {
         </div>
 
         <div className='w-full max-w-6xl mx-auto px-6 sm:px-10 lg:px-12 py-8 space-y-10'>
+          {data.site.customHeader && (
+            <div dangerouslySetInnerHTML={{ __html: data.site.customHeader }} />
+          )}
+
           <div className='max-w-3xl mx-auto w-full space-y-4'>
             {data.site.announcement && <AnnouncementBar text={data.site.announcement} />}
             {searchEnabled && (
@@ -1083,6 +1087,10 @@ export function HomePage() {
             <footer className='border-t border-zinc-200/70 pt-6 text-center text-xs text-zinc-400 dark:border-zinc-800/70 dark:text-zinc-500'>
               {data.site.footerText}
             </footer>
+          )}
+
+          {data.site.customFooter && (
+            <div dangerouslySetInnerHTML={{ __html: data.site.customFooter }} />
           )}
         </div>
       </main>
