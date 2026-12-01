@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   Link2,
@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import { useAdminCategories, useAdminLinks, useInvalidateNavigationData } from '@/lib/query'
 import type { LinkDTO } from '@/lib/api'
+import { buildCategoryTree } from '@/lib/category-tree'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -25,6 +26,11 @@ export function AdminOverviewPage() {
 
   const [addLinkOpen, setAddLinkOpen] = useState(false)
   const [addCatOpen, setAddCatOpen] = useState(false)
+
+  const categoryTree = useMemo(
+    () => buildCategoryTree(categoryData?.groups ?? []),
+    [categoryData],
+  )
 
   const allCategories: { id: number; name: string; isGroup: boolean }[] = []
   const allLinks: (LinkDTO & { categoryName?: string })[] = []
@@ -185,7 +191,7 @@ export function AdminOverviewPage() {
       <LinkDialog
         open={addLinkOpen}
         onOpenChange={setAddLinkOpen}
-        categories={allCategories}
+        categories={categoryTree}
         onSuccess={invalidate}
       />
       <CategoryDialog

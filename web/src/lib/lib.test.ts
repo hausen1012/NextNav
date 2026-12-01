@@ -47,6 +47,12 @@ import {
   resolveAppearance,
   savePreference,
 } from './preferences'
+import {
+  buildCategoryTree,
+  defaultCollapsedCategoryIds,
+  flattenCategoryTree,
+  getVisibleCategoryRows,
+} from './category-tree'
 import { resolveTheme } from './theme'
 
 function htmlResponse(status: number, statusText: string) {
@@ -531,5 +537,87 @@ describe('主题默认值解析', () => {
   it('本地选择优先于站点默认', () => {
     expect(resolveTheme({ siteDefault: 'dark', saved: 'light', prefersDark: true })).toBe('light')
     expect(resolveTheme({ siteDefault: 'system', saved: 'dark', prefersDark: false })).toBe('dark')
+  })
+})
+
+describe('分类树转换', () => {
+  function group(id: number, name: string, categories: { id: number; name: string }[]) {
+    return {
+      id,
+      name,
+      iconUrl: null,
+      sort: id,
+      isPrivate: false,
+      links: [],
+      categories: categories.map((category) => ({
+        ...category,
+        iconUrl: null,
+        sort: category.id,
+        isPrivate: false,
+        links: [],
+      })),
+    }
+  }
+
+  it('分组与子分类转换为递归节点', () => {
+    const tree = buildCategoryTree([
+      group(1, '开发工具', [{ id: 2, name: '开发' }, { id: 3, name: '设计' }]),
+      group(4, '生活', []),
+    ])
+
+    expect(tree).toEqual([
+      { id: 1, name: '开发工具', children: [{ id: 2, name: '开发' }, { id: 3, name: '设计' }] },
+      { id: 4, name: '生活', children: [] },
+    ])
+  })
+
+  it('展开后保留层级路径与父级引用', () => {
+    const tree = buildCategoryTree([group(1, '开发工具', [{ id: 2, name: '开发' }])])
+
+    expect(flattenCategoryTree(tree)).toEqual([
+      { id: 1, name: '开发工具', label: '开发工具', level: 1, parentId: undefined },
+      { id: 2, name: '开发', label: '开发工具 / 开发', level: 2, parentId: 1 },
+    ])
+  })
+
+  it('支持更深层级并生成完整路径', () => {
+    expect(flattenCategoryTree([
+      { id: 1, name: 'A', children: [{ id: 2, name: 'B', children: [{ id: 3, name: 'C' }] }] },
+    ]).map((item) => item.label)).toEqual(['A', 'A / B', 'A / B / C'])
+  })
+
+  it('默认只展开选中路径上的父节点', () => {
+    const tree = buildCategoryTree([
+      group(1, '开发工具', [{ id: 2, name: '开发' }]),
+      group(4, '生活', [{ id: 5, name: '阅读' }]),
+    ])
+
+    expect([...defaultCollapsedCategoryIds(tree, 2)]).toEqual([4])
+    expect([...defaultCollapsedCategoryIds(tree, 1)]).toEqual([1, 4])
+    expect([...defaultCollapsedCategoryIds(tree, 0)]).toEqual([1, 4])
+  })
+
+  it('折叠父节点时隐藏其整棵子树', () => {
+    const tree: Parameters<typeof getVisibleCategoryRows>[0] = [
+      { id: 1, name: '开发工具', children: [{ id: 2, name: '开发', children: [{ id: 3, name: '前端' }] }] },
+      { id: 4, name: '生活' },
+    ]
+
+    const rows = getVisibleCategoryRows(tree, new Set([1]))
+    expect(rows.map((row) => row.name)).toEqual(['开发工具', '生活'])
+
+    const expanded = getVisibleCategoryRows(tree, new Set())
+    expect(expanded.map((row) => row.level)).toEqual([1, 2, 3, 1])
+    expect(expanded[2].parentKey).toBe('2')
+  })
+
+  it('全部分类作为独立首行', () => {
+    const rows = getVisibleCategoryRows([{ id: 1, name: '开发工具' }], new Set(), {
+      allowAll: true,
+      placeholder: '全部分类',
+    })
+
+    expect(rows[0]).toMatchObject({ key: 'all', id: 'all', name: '全部分类' })
+    expect(rows[1].name).toBe('开发工具')
   })
 })

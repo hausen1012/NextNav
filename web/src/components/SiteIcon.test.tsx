@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SiteIcon } from './SiteIcon'
 import { CategoryIcon } from './CategoryIcon'
+import { CategoryTreeSelect } from './CategoryTreeSelect'
 
 const { cachedImages, failedImages } = vi.hoisted(() => ({
   cachedImages: new Set<string>(),
@@ -149,5 +150,74 @@ describe('CategoryIcon 图标解析', () => {
   it('未知图标名降级为默认文件夹', () => {
     const { container } = render(<CategoryIcon icon='not-exist-icon' />)
     expect(container.querySelector('svg.lucide-folder')).not.toBeNull()
+  })
+})
+
+describe('CategoryTreeSelect 分类树选择', () => {
+  const options = [
+    { id: 1, name: '开发工具', children: [{ id: 2, name: '开发' }, { id: 3, name: '设计' }] },
+    { id: 4, name: '生活' },
+  ]
+
+  afterEach(cleanup)
+
+  it('选中父级时默认折叠子树，手动展开后可见子分类', () => {
+    render(<CategoryTreeSelect value={1} onChange={() => {}} options={options} />)
+    fireEvent.click(screen.getByRole('button', { name: '分类选择' }))
+
+    const tree = screen.getByRole('tree')
+    expect(within(tree).queryByText('开发')).toBeNull()
+
+    fireEvent.click(within(tree).getByRole('button', { name: '展开开发工具' }))
+    expect(within(screen.getByRole('tree')).getByText('开发')).toBeTruthy()
+  })
+
+  it('选中子级时默认展开其父级路径', () => {
+    render(<CategoryTreeSelect value={2} onChange={() => {}} options={options} />)
+    fireEvent.click(screen.getByRole('button', { name: '分类选择' }))
+
+    expect(within(screen.getByRole('tree')).getByText('开发')).toBeTruthy()
+  })
+
+  it('选择子级回传子分类 id 并关闭面板', () => {
+    const onChange = vi.fn()
+    render(<CategoryTreeSelect value={2} onChange={onChange} options={options} />)
+    fireEvent.click(screen.getByRole('button', { name: '分类选择' }))
+    fireEvent.click(within(screen.getByRole('tree')).getByText('开发'))
+
+    expect(onChange).toHaveBeenCalledWith(2)
+    expect(screen.queryByRole('tree')).toBeNull()
+  })
+
+  it('父级与全部分类可直接选择', () => {
+    const onChange = vi.fn()
+    render(
+      <CategoryTreeSelect
+        value='all'
+        onChange={onChange}
+        options={options}
+        allowAll
+        placeholder='全部分类'
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: '分类选择' }))
+
+    const tree = screen.getByRole('tree')
+    fireEvent.click(within(tree).getByText('开发工具'))
+    expect(onChange).toHaveBeenCalledWith(1)
+  })
+
+  it('方向键展开子树，Esc 关闭面板', () => {
+    render(<CategoryTreeSelect value={1} onChange={() => {}} options={options} />)
+    fireEvent.click(screen.getByRole('button', { name: '分类选择' }))
+
+    const tree = screen.getByRole('tree')
+    const parent = within(tree).getByText('开发工具')
+    fireEvent.focus(parent)
+    fireEvent.keyDown(tree, { key: 'ArrowRight' })
+
+    expect(within(screen.getByRole('tree')).getByText('开发')).toBeTruthy()
+    fireEvent.keyDown(tree, { key: 'Escape' })
+    expect(screen.queryByRole('tree')).toBeNull()
   })
 })

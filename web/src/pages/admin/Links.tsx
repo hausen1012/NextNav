@@ -18,6 +18,7 @@ import {
 import { useAdminCategories, useAdminLinks, useInvalidateNavigationData, useCheckStatus } from '@/lib/query'
 import { api, type LinkDTO } from '@/lib/api'
 import { notifyError, notifySuccess } from '@/lib/toast'
+import { buildCategoryTree } from '@/lib/category-tree'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -40,6 +41,7 @@ import {
 import { SiteIcon } from '@/components/SiteIcon'
 import { TablePagination } from '@/components/admin/TablePagination'
 import { LinkDialog } from '@/components/LinkDialog'
+import { CategoryTreeSelect } from '@/components/CategoryTreeSelect'
 import { Checkbox } from '@/components/ui/checkbox'
 import { DataTableColumnHeader } from '@/components/admin/DataTableColumnHeader'
 import { DataTableFloatingBar } from '@/components/admin/DataTableFloatingBar'
@@ -113,20 +115,18 @@ export function AdminLinksPage() {
     }
   }
 
-  const { flatCategories, flatLinks } = useMemo(() => {
-    const categories: { id: number; name: string }[] = []
-    for (const group of categoryData?.groups || []) {
-      categories.push({ id: group.id, name: group.name })
-      for (const cat of group.categories || []) {
-        categories.push({ id: cat.id, name: `${group.name} / ${cat.name}` })
-      }
-    }
-    const links: LinkWithMeta[] = (linkData?.items || []).map((link) => ({
+  const categoryTree = useMemo(
+    () => buildCategoryTree(categoryData?.groups ?? []),
+    [categoryData],
+  )
+
+  const flatLinks = useMemo<LinkWithMeta[]>(
+    () => (linkData?.items || []).map((link) => ({
       ...link,
       categoryName: link.categoryName || '',
-    }))
-    return { flatCategories: categories, flatLinks: links }
-  }, [categoryData, linkData])
+    })),
+    [linkData],
+  )
 
   const filteredLinks = useMemo(() => {
     let list = flatLinks.filter((link) => {
@@ -309,21 +309,18 @@ export function AdminLinksPage() {
             />
           </div>
 
-          <select
+          <CategoryTreeSelect
             value={selectedCatId}
-            onChange={(e) => {
-              setSelectedCatId(e.target.value === 'all' ? 'all' : Number(e.target.value))
+            onChange={(next) => {
+              setSelectedCatId(next)
               setPage(1)
             }}
-            className='h-8 rounded-md border border-input bg-background px-2.5 text-xs shadow-2xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring'
-          >
-            <option value='all'>全部分类</option>
-            {flatCategories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
+            options={categoryTree}
+            allowAll
+            placeholder='全部分类'
+            size='sm'
+            className='w-full sm:w-48'
+          />
 
           <select
             value={selectedStatus}
@@ -583,7 +580,7 @@ export function AdminLinksPage() {
           size='sm'
           className='h-7 gap-1.5 text-xs'
           onClick={() => {
-            setBatchMoveCatId(flatCategories[0]?.id || 0)
+            setBatchMoveCatId(categoryTree[0]?.id || 0)
             setBatchMoveOpen(true)
           }}
         >
@@ -605,7 +602,7 @@ export function AdminLinksPage() {
         open={modalOpen}
         onOpenChange={setModalOpen}
         link={editingLink}
-        categories={flatCategories}
+        categories={categoryTree}
         onSuccess={invalidate}
       />
 
@@ -640,17 +637,12 @@ export function AdminLinksPage() {
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleBatchMove} className='space-y-4 pt-2'>
-            <select
+            <CategoryTreeSelect
               value={batchMoveCatId}
-              onChange={(e) => setBatchMoveCatId(Number(e.target.value))}
-              className='w-full h-9 rounded-md border border-input bg-background px-3 text-xs shadow-2xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring'
-            >
-              {flatCategories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
+              onChange={(next) => setBatchMoveCatId(next as number)}
+              options={categoryTree}
+              size='sm'
+            />
             <DialogFooter>
               <Button type='button' variant='outline' onClick={() => setBatchMoveOpen(false)}>
                 取消

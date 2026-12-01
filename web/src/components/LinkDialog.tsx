@@ -1,8 +1,9 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { api } from '@/lib/api'
 import { notifyError, notifySuccess } from '@/lib/toast'
 import { useSettings } from '@/lib/query'
 import { extractDomain, formatFaviconUrl } from '@/lib/utils'
+import { flattenCategoryTree, type CategoryTreeNode } from '@/lib/category-tree'
 import { Sparkles, Upload, Trash2, Globe } from 'lucide-react'
 import {
   Dialog,
@@ -16,6 +17,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Field, FieldHint } from '@/components/Field'
 import { SiteIcon } from '@/components/SiteIcon'
+import { CategoryTreeSelect } from '@/components/CategoryTreeSelect'
 
 export interface LinkDialogData {
   id?: number
@@ -36,7 +38,7 @@ interface LinkDialogProps {
   onOpenChange: (open: boolean) => void
   link?: LinkDialogData | null
   defaultCategoryId?: number
-  categories: { id: number; name: string }[]
+  categories: CategoryTreeNode[]
   faviconServiceUrl?: string | null
   onSuccess: () => void
 }
@@ -52,6 +54,7 @@ export function LinkDialog({
 }: LinkDialogProps) {
   const { data: settings } = useSettings(faviconServiceUrl === undefined)
   const isEdit = Boolean(link?.id)
+  const flatCategories = useMemo(() => flattenCategoryTree(categories), [categories])
 
   const [title, setTitle] = useState('')
   const [url, setUrl] = useState('')
@@ -178,7 +181,7 @@ export function LinkDialog({
       if (link) {
         setTitle(link.title || '')
         setUrl(link.url || '')
-        setCategoryId(link.categoryId || categories[0]?.id || 0)
+        setCategoryId(link.categoryId || flatCategories[0]?.id || 0)
         setDescription(link.description || '')
         setBackupUrl(link.backupUrl || '')
         setIconPath(link.iconPath || '')
@@ -188,7 +191,7 @@ export function LinkDialog({
       } else {
         setTitle('')
         setUrl('')
-        setCategoryId(defaultCategoryId || categories[0]?.id || 0)
+        setCategoryId(defaultCategoryId || flatCategories[0]?.id || 0)
         setDescription('')
         setBackupUrl('')
         setIconPath('')
@@ -209,7 +212,7 @@ export function LinkDialog({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    const targetCatId = categoryId || categories[0]?.id
+    const targetCatId = categoryId || flatCategories[0]?.id
     if (!targetCatId) {
       notifyError('请先创建或选择分类')
       return
@@ -304,18 +307,13 @@ export function LinkDialog({
           </Field>
 
           <Field label='所属分类' htmlFor='link-form-cat'>
-            <select
+            <CategoryTreeSelect
               id='link-form-cat'
               value={categoryId}
-              onChange={(e) => setCategoryId(Number(e.target.value))}
-              className='flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring'
-            >
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
+              onChange={(next) => setCategoryId(next as number)}
+              options={categories}
+              placeholder='请选择分类'
+            />
           </Field>
 
           <Field label='描述' htmlFor='link-form-desc'>

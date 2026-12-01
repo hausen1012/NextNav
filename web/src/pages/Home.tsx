@@ -20,6 +20,7 @@ import {
   type SubCategoryLayout,
 } from '@/lib/api'
 import { notifyError, notifySuccess } from '@/lib/toast'
+import { buildCategoryTree } from '@/lib/category-tree'
 import { AnnouncementBar } from '@/components/AnnouncementBar'
 import { LinkCard } from '@/components/LinkCard'
 import { CategoryIcon } from '@/components/CategoryIcon'
@@ -298,6 +299,11 @@ export function HomePage() {
     }
     return { flatCategoryOptions: flat, rootCategoryOptions: roots }
   }, [data?.groups])
+
+  const categoryTree = useMemo(
+    () => buildCategoryTree(data?.groups ?? []),
+    [data?.groups],
+  )
 
   const { filteredGroups, totalMatched } = useMemo(() => {
     if (!data?.groups) return { filteredGroups: [], totalMatched: 0 }
@@ -1246,7 +1252,7 @@ export function HomePage() {
         onOpenChange={(open) => setLinkDialog((prev) => ({ ...prev, open }))}
         link={linkDialog.link}
         defaultCategoryId={linkDialog.defaultCategoryId}
-        categories={flatCategoryOptions}
+        categories={categoryTree}
         faviconServiceUrl={data.site.faviconServiceUrl}
         onSuccess={invalidate}
       />
