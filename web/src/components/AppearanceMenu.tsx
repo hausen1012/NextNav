@@ -1,12 +1,12 @@
 import { Paintbrush, RotateCcw } from 'lucide-react'
 import type { CardDensity, SubCategoryLayout } from '@/lib/api'
 import type { Theme } from '@/lib/theme'
+import { cn } from '@/lib/utils'
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
@@ -36,6 +36,12 @@ const LAYOUT_OPTIONS: { value: SubCategoryLayout; label: string }[] = [
   { value: 'tabs', label: '标签页' },
 ]
 
+const segmentClass =
+  'h-7 flex-1 justify-center rounded-md ps-2 pe-2 py-0 text-xs text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 focus:bg-zinc-100 focus:text-zinc-900 data-[state=checked]:bg-zinc-900 data-[state=checked]:text-white data-[state=checked]:hover:bg-zinc-900 data-[state=checked]:hover:text-white data-[state=checked]:focus:bg-zinc-900 data-[state=checked]:focus:text-white dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white dark:focus:bg-zinc-800 dark:focus:text-white dark:data-[state=checked]:bg-zinc-100 dark:data-[state=checked]:text-zinc-900 dark:data-[state=checked]:hover:bg-zinc-100 dark:data-[state=checked]:hover:text-zinc-900 dark:data-[state=checked]:focus:bg-zinc-100 dark:data-[state=checked]:focus:text-zinc-900 [&>span:first-child]:hidden'
+
+const rowLabelClass = 'w-14 shrink-0 text-xs text-zinc-500 dark:text-zinc-400'
+const trackClass = 'flex flex-1 gap-0.5 rounded-lg bg-zinc-100 p-0.5 dark:bg-zinc-800'
+
 export function AppearanceMenu({
   theme,
   cardDensity,
@@ -52,56 +58,92 @@ export function AppearanceMenu({
       <DropdownMenuTrigger asChild>
         <button
           type='button'
-          className='flex size-9 items-center justify-center rounded-xl text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white transition'
+          className='flex size-9 items-center justify-center rounded-xl text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline-none dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white'
           title='外观设置'
           aria-label='外观设置'
         >
           <Paintbrush className='size-4' />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align='end' side='top' className='w-44'>
-        <DropdownMenuLabel>主题</DropdownMenuLabel>
-        <DropdownMenuRadioGroup value={theme} onValueChange={(value) => onThemeChange(value as Theme)}>
-          <DropdownMenuRadioItem value='light'>浅色</DropdownMenuRadioItem>
-          <DropdownMenuRadioItem value='dark'>深色</DropdownMenuRadioItem>
-        </DropdownMenuRadioGroup>
+      <DropdownMenuContent align='end' side='top' className='w-72 p-1.5'>
+        <div className='space-y-1'>
+          <div className='flex items-center gap-3 px-2'>
+            <span className={rowLabelClass}>主题</span>
+            <DropdownMenuRadioGroup
+              value={theme}
+              onValueChange={(value) => onThemeChange(value as Theme)}
+              className={trackClass}
+            >
+              <DropdownMenuRadioItem value='light' className={segmentClass}>
+                浅色
+              </DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value='dark' className={segmentClass}>
+                深色
+              </DropdownMenuRadioItem>
+            </DropdownMenuRadioGroup>
+          </div>
 
-        <DropdownMenuSeparator />
-        <DropdownMenuLabel>卡片密度</DropdownMenuLabel>
-        <DropdownMenuRadioGroup
-          value={cardDensity}
-          onValueChange={(value) => onCardDensityChange(value as CardDensity)}
-        >
-          {DENSITY_OPTIONS.map((option) => (
-            <DropdownMenuRadioItem key={option.value} value={option.value}>
-              {option.label}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
+          <div className='flex items-center gap-3 px-2'>
+            <span className={rowLabelClass}>卡片密度</span>
+            <DropdownMenuRadioGroup
+              value={cardDensity}
+              onValueChange={(value) => onCardDensityChange(value as CardDensity)}
+              className={trackClass}
+            >
+              {DENSITY_OPTIONS.map((option) => (
+                <DropdownMenuRadioItem key={option.value} value={option.value} className={segmentClass}>
+                  {option.label}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </div>
 
-        <DropdownMenuSeparator />
-        <DropdownMenuLabel>二级分类</DropdownMenuLabel>
-        <DropdownMenuRadioGroup
-          value={subCategoryLayout}
-          onValueChange={(value) => onSubCategoryLayoutChange(value as SubCategoryLayout)}
-        >
-          {LAYOUT_OPTIONS.map((option) => (
-            <DropdownMenuRadioItem key={option.value} value={option.value}>
-              {option.label}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
+          <div className='flex items-center gap-3 px-2'>
+            <span className={rowLabelClass}>二级分类</span>
+            <DropdownMenuRadioGroup
+              value={subCategoryLayout}
+              onValueChange={(value) => onSubCategoryLayoutChange(value as SubCategoryLayout)}
+              className={trackClass}
+            >
+              {LAYOUT_OPTIONS.map((option) => (
+                <DropdownMenuRadioItem key={option.value} value={option.value} className={segmentClass}>
+                  {option.label}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </div>
+        </div>
 
-        <DropdownMenuSeparator />
+        <DropdownMenuSeparator className='my-1.5' />
+
         <DropdownMenuCheckboxItem
           checked={searchEnabled}
           onCheckedChange={(checked) => onSearchEnabledChange(checked === true)}
+          className='justify-between rounded-lg ps-2 pe-2 py-2 text-xs text-zinc-600 focus:bg-zinc-100 focus:text-zinc-900 [&>span:first-child]:hidden dark:text-zinc-300 dark:focus:bg-zinc-800 dark:focus:text-white'
         >
-          显示搜索栏
+          <span>显示搜索栏</span>
+          <span
+            aria-hidden
+            className={cn(
+              'relative h-4 w-7 shrink-0 rounded-full transition-colors',
+              searchEnabled ? 'bg-zinc-900 dark:bg-zinc-300' : 'bg-zinc-200 dark:bg-zinc-700'
+            )}
+          >
+            <span
+              className={cn(
+                'absolute top-0.5 size-3 rounded-full bg-white shadow-sm transition-transform dark:bg-zinc-900',
+                searchEnabled ? 'translate-x-3.5' : 'translate-x-0.5'
+              )}
+            />
+          </span>
         </DropdownMenuCheckboxItem>
 
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={onReset}>
+        <DropdownMenuSeparator className='my-1.5' />
+
+        <DropdownMenuItem
+          onSelect={onReset}
+          className='justify-center gap-1.5 rounded-lg px-2 py-2 text-xs text-zinc-500 focus:bg-zinc-100 focus:text-zinc-900 dark:text-zinc-400 dark:focus:bg-zinc-800 dark:focus:text-white'
+        >
           <RotateCcw className='size-3.5' />
           恢复默认
         </DropdownMenuItem>
