@@ -11,7 +11,7 @@ import {
 import { useAdminCategories, useAdminLinks, useInvalidateNavigationData } from '@/lib/query'
 import type { LinkDTO } from '@/lib/api'
 import { buildCategoryTree } from '@/lib/category-tree'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { SiteIcon } from '@/components/SiteIcon'
@@ -56,12 +56,7 @@ export function AdminOverviewPage() {
   return (
     <div className='space-y-6'>
       <div className='flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between'>
-        <div>
-          <h1 className='text-2xl font-bold tracking-tight'>概览看板</h1>
-          <p className='text-sm text-muted-foreground'>
-            站点运行指标与常用操作入口。
-          </p>
-        </div>
+        <h1 className='text-xl font-bold tracking-tight'>概览看板</h1>
         <div className='flex items-center gap-2'>
           <Button
             size='sm'
@@ -138,7 +133,6 @@ export function AdminOverviewPage() {
         <CardHeader className='flex flex-row items-center justify-between pb-2'>
           <div>
             <CardTitle className='text-base'>最近链接</CardTitle>
-            <CardDescription>当前站点收录的最新链接列表</CardDescription>
           </div>
           <Button variant='ghost' size='sm' className='gap-1 text-xs' asChild>
             <Link to='/admin/links'>

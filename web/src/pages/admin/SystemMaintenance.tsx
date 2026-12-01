@@ -69,12 +69,7 @@ export function AdminSystemMaintenancePage() {
 
   return (
     <div className='max-w-2xl space-y-6'>
-      <div>
-        <h1 className='text-xl font-semibold tracking-tight'>运维维护</h1>
-        <p className='text-sm text-muted-foreground'>
-          数据备份恢复与缓存刷新。
-        </p>
-      </div>
+      <h1 className='text-xl font-semibold tracking-tight'>运维维护</h1>
 
       <Card className='shadow-xs'>
         <CardHeader>
@@ -82,18 +77,11 @@ export function AdminSystemMaintenancePage() {
             <Database className='size-5 text-primary' />
             <span>数据备份与迁移</span>
           </CardTitle>
-          <CardDescription>
-            全量 JSON 数据导出与导入，支持跨实例合并或覆盖迁移。
-          </CardDescription>
+          <CardDescription>导出不包含密码与访问令牌。</CardDescription>
         </CardHeader>
         <CardContent className='space-y-6'>
           <div className='flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b'>
-            <div>
-              <p className='text-sm font-medium'>数据导出</p>
-              <p className='text-xs text-muted-foreground'>
-                导出包含站点设置、分类与链接的完整 JSON 备份文件（严格剔除密码与密钥）。
-              </p>
-            </div>
+            <p className='text-sm font-medium'>数据导出</p>
             <Button
               variant='outline'
               size='sm'
@@ -107,12 +95,7 @@ export function AdminSystemMaintenancePage() {
           </div>
 
           <form onSubmit={handleImport} className='space-y-3'>
-            <div>
-              <p className='text-sm font-medium'>数据导入</p>
-              <p className='text-xs text-muted-foreground'>
-                上传以前导出的 JSON 备份文件还原全站或同步链接。
-              </p>
-            </div>
+            <p className='text-sm font-medium'>数据导入</p>
             <div className='grid grid-cols-1 sm:grid-cols-2 gap-3'>
               <div>
                 <label className='block text-xs font-medium text-muted-foreground mb-1'>选择备份文件</label>
@@ -155,12 +138,8 @@ export function AdminSystemMaintenancePage() {
             <RefreshCw className='size-5 text-primary' />
             <span>数据缓存管理</span>
           </CardTitle>
-          <CardDescription>同步与刷新前后台导航数据缓存。</CardDescription>
         </CardHeader>
         <CardContent className='space-y-4'>
-          <p className='text-sm text-muted-foreground'>
-            多设备维护或数据未及时更新时，可主动重载最新数据状态。
-          </p>
           <div className='flex flex-wrap gap-2'>
             <Button
               variant='outline'

@@ -9,7 +9,6 @@ import { Button } from '@/components/ui/button'
 import {
   Card,
   CardContent,
-  CardDescription,
   CardFooter,
   CardHeader,
   CardTitle,
@@ -69,9 +68,6 @@ export function LoginPage() {
         <Card className='max-w-sm gap-4 shadow-sm sm:w-[380px]'>
           <CardHeader className='space-y-1 text-center'>
             <CardTitle className='text-lg font-semibold tracking-tight'>登录</CardTitle>
-            <CardDescription className='text-sm text-muted-foreground'>
-              请输入账号和密码以进入系统
-            </CardDescription>
           </CardHeader>
           <CardContent>
             <LoginForm onSuccess={() => navigate(redirectTo, { replace: true })} />

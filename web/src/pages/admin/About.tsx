@@ -32,10 +32,7 @@ export function AdminAboutPage() {
 
   return (
     <div className='space-y-6'>
-      <div>
-        <h1 className='text-2xl font-bold tracking-tight'>关于项目</h1>
-        <p className='text-sm text-muted-foreground'>项目定位、版本状态与更新入口。</p>
-      </div>
+      <h1 className='text-xl font-bold tracking-tight'>关于项目</h1>
 
       <Card className='shadow-xs'>
         <CardHeader>
@@ -67,7 +64,6 @@ export function AdminAboutPage() {
       <Card className='shadow-xs'>
         <CardHeader>
           <CardTitle className='text-base'>版本与更新</CardTitle>
-          <CardDescription>每天自动检查一次最新发布版本，也可以手动检查。</CardDescription>
           <CardAction>
             <Button
               variant='outline'

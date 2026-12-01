@@ -4,7 +4,6 @@ import { Button } from '@/components/ui/button'
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -220,7 +219,6 @@ export function FaviconPresetPicker({ id, value, onChange }: FaviconPresetPicker
         <DialogContent className='sm:max-w-md'>
           <DialogHeader>
             <DialogTitle>管理自定义预设</DialogTitle>
-            <DialogDescription>保存常用图标服务地址，方便一键切换。</DialogDescription>
           </DialogHeader>
 
           <form onSubmit={addPreset} className='space-y-3'>

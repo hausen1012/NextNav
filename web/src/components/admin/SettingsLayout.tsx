@@ -15,10 +15,7 @@ const settingsNav = [
 export function SettingsLayout() {
   return (
     <div className='space-y-6'>
-      <div>
-        <h1 className='text-2xl font-bold tracking-tight'>系统设置</h1>
-        <p className='text-sm text-muted-foreground'>管理站点配置、显示偏好与管理员账户。</p>
-      </div>
+      <h1 className='text-2xl font-bold tracking-tight'>系统设置</h1>
 
       <Separator />
 

@@ -131,12 +131,7 @@ export function AdminAccountSettingsPage() {
 
   return (
     <div className='max-w-3xl space-y-6'>
-      <div>
-        <h1 className='text-xl font-semibold tracking-tight'>账户安全</h1>
-        <p className='text-sm text-muted-foreground'>
-          修改管理员账户凭据与外部 API 访问令牌。
-        </p>
-      </div>
+      <h1 className='text-xl font-semibold tracking-tight'>账户安全</h1>
 
       <Card className='shadow-xs'>
         <CardHeader>
@@ -150,12 +145,11 @@ export function AdminAccountSettingsPage() {
         </CardHeader>
         <CardContent>
           <form onSubmit={handleUpdate} className='space-y-4'>
-            <Field label='新用户名' htmlFor='acc-username' hint='留空保持当前用户名不变'>
+            <Field label='新用户名' htmlFor='acc-username'>
               <Input
                 id='acc-username'
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder={me?.username || 'admin'}
               />
             </Field>
 
@@ -169,7 +163,7 @@ export function AdminAccountSettingsPage() {
               />
             </Field>
 
-            <Field label='新密码' htmlFor='acc-new-pwd' hint='至少 8 位字符，不修改请留空'>
+            <Field label='新密码' htmlFor='acc-new-pwd' hint='至少 8 位'>
               <Input
                 id='acc-new-pwd'
                 type='password'
@@ -206,11 +200,10 @@ export function AdminAccountSettingsPage() {
             <Clock className='size-5 text-primary' />
             <span>会话有效期</span>
           </CardTitle>
-          <CardDescription>设置管理员登录会话的有效时长，到期后需重新登录。</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSessionUpdate} className='space-y-4'>
-            <Field label='有效期（小时）' htmlFor='acc-session-ttl' hint='范围 1–8760 小时；修改后仅对新登录生效'>
+            <Field label='有效期（小时）' htmlFor='acc-session-ttl' hint='1–8760；仅对新登录生效'>
               <Input
                 id='acc-session-ttl'
                 type='number'
@@ -236,7 +229,7 @@ export function AdminAccountSettingsPage() {
             <span>API 访问令牌</span>
           </CardTitle>
           <CardDescription>
-            用于浏览器插件、自动化脚本或外部系统调用 REST API（通过 Authorization: Bearer &lt;token&gt; 鉴权）。
+            供浏览器插件、自动化脚本或外部系统调用 REST API。
           </CardDescription>
         </CardHeader>
         <CardContent className='space-y-4'>

@@ -123,12 +123,14 @@ export function LinkCard({
                   </span>
                 ) : null}
               </div>
-              <p
-                ref={descriptionRef}
-                className='truncate text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 font-normal'
-              >
-                {link.description || '没有描述'}
-              </p>
+              {link.description ? (
+                <p
+                  ref={descriptionRef}
+                  className='truncate text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 font-normal'
+                >
+                  {link.description}
+                </p>
+              ) : null}
             </div>
           </a>
         </TooltipTrigger>

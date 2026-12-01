@@ -5,7 +5,6 @@ import { notifyError, notifySuccess } from '@/lib/toast'
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -128,11 +127,6 @@ export function CategoryDialog({
       <DialogContent className='sm:max-w-lg'>
         <DialogHeader>
           <DialogTitle>{isEdit ? '编辑分类' : parentId ? '新建子分类' : '新建分类'}</DialogTitle>
-          <DialogDescription>
-            {isEdit
-              ? '修改分类图标、名称、父级归属、排序与描述。'
-              : '录入分类信息。未指定上级分类时自动作为一级分类。'}
-          </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className='space-y-4 pt-1'>
           <div className='grid grid-cols-1 sm:grid-cols-2 gap-3'>
@@ -152,12 +146,12 @@ export function CategoryDialog({
                 type='number'
                 value={sortWeight}
                 onChange={(e) => setSortWeight(e.target.value)}
-                placeholder='数字越小越靠前，默认 10'
+                placeholder='数字越小越靠前'
               />
             </Field>
           </div>
 
-          <Field label='分类图标（可选）' htmlFor='category-form-icon'>
+          <Field label='分类图标' htmlFor='category-form-icon'>
             <div className='flex items-center gap-2'>
               <div className='flex size-9 shrink-0 items-center justify-center rounded-md border bg-muted/40'>
                 <CategoryIcon icon={icon} isRoot={!parentId} className='size-4 text-primary' />
@@ -182,9 +176,9 @@ export function CategoryDialog({
           </Field>
 
           <Field
-            label='上级分类（层级归属）'
+            label='上级分类'
             htmlFor='category-form-parent'
-            hint={hasChildren ? '该主分类下包含子分类，无法移动为二级分类' : undefined}
+            hint={hasChildren ? '包含子分类，无法改为二级分类' : undefined}
           >
             <select
               id='category-form-parent'
@@ -204,7 +198,7 @@ export function CategoryDialog({
             </select>
           </Field>
 
-          <Field label='分类描述（可选）' htmlFor='category-form-desc'>
+          <Field label='分类描述' htmlFor='category-form-desc'>
             <Input
               id='category-form-desc'
               value={description}

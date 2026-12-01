@@ -4,7 +4,7 @@ import { api, type SiteDTO } from '@/lib/api'
 import { notifyError, notifySuccess } from '@/lib/toast'
 import { useRefreshHomeData, useSettings } from '@/lib/query'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Field } from '@/components/Field'
 import { Check, Trash2, Upload } from 'lucide-react'
@@ -104,18 +104,12 @@ export function AdminSiteSettingsPage() {
 
   return (
     <div className='max-w-2xl space-y-6'>
-      <div>
-        <h1 className='text-xl font-semibold tracking-tight'>基础设置</h1>
-        <p className='text-sm text-muted-foreground'>
-          配置站点标识、图标服务与访客访问偏好。
-        </p>
-      </div>
+      <h1 className='text-xl font-semibold tracking-tight'>基础设置</h1>
 
       <form onSubmit={save} className='space-y-6'>
         <Card className='shadow-xs'>
           <CardHeader>
             <CardTitle>站点信息</CardTitle>
-            <CardDescription>站点的基本标识与描述，用于页面顶部展示与浏览器元信息。</CardDescription>
           </CardHeader>
           <CardContent className='space-y-4'>
             <Field label='站点图标 / Logo' htmlFor='site-logo'>
@@ -203,7 +197,6 @@ export function AdminSiteSettingsPage() {
         <Card className='shadow-xs'>
           <CardHeader>
             <CardTitle>图标服务</CardTitle>
-            <CardDescription>为没有单独图标的链接统一选择图标来源。</CardDescription>
           </CardHeader>
           <CardContent>
             <FaviconPresetPicker
@@ -217,7 +210,6 @@ export function AdminSiteSettingsPage() {
         <Card className='shadow-xs'>
           <CardHeader>
             <CardTitle>访问偏好</CardTitle>
-            <CardDescription>链接的默认打开方式与访客访问范围。</CardDescription>
           </CardHeader>
           <CardContent className='space-y-3'>
             <div className='flex items-center gap-2'>

@@ -8,7 +8,6 @@ import { Sparkles, Upload, Trash2, Globe } from 'lucide-react'
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -265,9 +264,6 @@ export function LinkDialog({
       <DialogContent className='sm:max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto'>
         <DialogHeader>
           <DialogTitle>{isEdit ? '编辑链接' : '新建链接'}</DialogTitle>
-          <DialogDescription>
-            {isEdit ? '修改链接详细信息与归属分类。' : '录入新链接信息并保存。'}
-          </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className='space-y-4 pt-1'>
           <Field label='链接名称' htmlFor='link-form-title'>
@@ -298,7 +294,6 @@ export function LinkDialog({
                 disabled={isFetchingMeta || !url.trim()}
                 onClick={handleAutoFetch}
                 className='shrink-0 gap-1 text-xs'
-                title='自动获取网站标题与描述'
               >
                 <Sparkles className='size-3.5' />
                 <span>{isFetchingMeta ? '抓取中...' : '自动获取'}</span>
@@ -381,7 +376,7 @@ export function LinkDialog({
             label={
               <>
                 图标链接
-                <FieldHint>可留空，支持外部 https 链接</FieldHint>
+                <FieldHint>可留空，仅支持 https</FieldHint>
               </>
             }
             htmlFor='link-form-icon-link'
@@ -401,7 +396,6 @@ export function LinkDialog({
                 disabled={!url.trim()}
                 onClick={applyFaviconApi}
                 className='shrink-0 gap-1 text-xs'
-                title='自动填入本站 Favicon 抓取接口'
               >
                 <Globe className='size-3.5' />
                 <span>Favicon</span>

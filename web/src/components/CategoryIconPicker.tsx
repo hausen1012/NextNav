@@ -3,7 +3,6 @@ import { ImageIcon, Search, Shapes, Smile, X } from 'lucide-react'
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -81,7 +80,6 @@ export function CategoryIconPicker({ open, onOpenChange, value, onSelect }: Cate
       <DialogContent className='sm:max-w-xl'>
         <DialogHeader>
           <DialogTitle>选择图标</DialogTitle>
-          <DialogDescription>内置图标、Emoji 与图片地址，点选即应用。</DialogDescription>
         </DialogHeader>
 
         <div className='flex items-center gap-2'>
@@ -222,7 +220,7 @@ export function CategoryIconPicker({ open, onOpenChange, value, onSelect }: Cate
               />
             </div>
             <p className='text-xs text-muted-foreground'>
-              支持 http(s) 图片、站内路径（/icons/xxx.svg）与 data:image 数据地址。
+              支持 http(s) 图片与 data:image 数据地址。
             </p>
             <div className='flex justify-end'>
               <Button type='button' size='sm' disabled={!imageUrl.trim()} onClick={() => pick(imageUrl.trim())}>

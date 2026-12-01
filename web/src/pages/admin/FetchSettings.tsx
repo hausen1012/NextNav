@@ -80,18 +80,13 @@ export function AdminFetchSettingsPage() {
 
   return (
     <div className='max-w-2xl space-y-6'>
-      <div>
-        <h1 className='text-xl font-semibold tracking-tight'>网络请求</h1>
-        <p className='text-sm text-muted-foreground'>
-          配置出站代理与网页元信息抓取、站点图标回源、健康检测参数。
-        </p>
-      </div>
+      <h1 className='text-xl font-semibold tracking-tight'>网络请求</h1>
 
       <form onSubmit={save} className='space-y-6'>
         <Card className='shadow-xs'>
           <CardHeader>
             <CardTitle>出站网络</CardTitle>
-            <CardDescription>代理与内网访问范围，服务端抓取、图标回源、健康检测与检查更新共用。</CardDescription>
+            <CardDescription>抓取、图标回源、健康检测与检查更新共用。</CardDescription>
           </CardHeader>
           <CardContent className='space-y-4'>
             <Field
@@ -139,7 +134,7 @@ export function AdminFetchSettingsPage() {
         <Card className='shadow-xs'>
           <CardHeader>
             <CardTitle>网页元信息</CardTitle>
-            <CardDescription>添加链接时自动获取网页标题与描述的请求参数。</CardDescription>
+            <CardDescription>添加链接时自动获取标题与描述。</CardDescription>
           </CardHeader>
           <CardContent className='space-y-4'>
             <Field label='网页请求 UA' htmlFor='fetch-html-ua'>
@@ -192,7 +187,7 @@ export function AdminFetchSettingsPage() {
         <Card className='shadow-xs'>
           <CardHeader>
             <CardTitle>站点图标</CardTitle>
-            <CardDescription>站点图标的抓取参数与访问来源白名单。</CardDescription>
+            <CardDescription>图标抓取参数与访问来源白名单。</CardDescription>
           </CardHeader>
           <CardContent className='space-y-4'>
             <Field label='图标请求 UA' htmlFor='fetch-icon-ua'>
@@ -258,13 +253,12 @@ export function AdminFetchSettingsPage() {
         <Card className='shadow-xs'>
           <CardHeader>
             <CardTitle>健康检测</CardTitle>
-            <CardDescription>全站定时巡检的执行频率与链接连通性检测的请求参数。</CardDescription>
+            <CardDescription>全站定时巡检与连通性检测的请求参数。</CardDescription>
           </CardHeader>
           <CardContent className='space-y-4'>
             <Field
               label='定时检测频率'
               htmlFor='fetch-check-interval'
-              hint='定时对全部链接执行健康检测，保存后立即生效。'
             >
               <select
                 id='fetch-check-interval'
@@ -332,7 +326,7 @@ export function AdminFetchSettingsPage() {
             <span>{saving ? '保存中...' : '保存更改'}</span>
           </Button>
           <span className='text-xs text-muted-foreground'>
-            留空或填 0 恢复代码默认值，保存后立即生效。
+            留空或填 0 恢复默认值。
           </span>
         </div>
       </form>

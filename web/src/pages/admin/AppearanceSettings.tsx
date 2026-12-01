@@ -4,7 +4,7 @@ import { api, type CardDensity, type DefaultTheme, type SearchEngineDTO, type Su
 import { notifyError, notifySuccess } from '@/lib/toast'
 import { useRefreshHomeData, useSettings } from '@/lib/query'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Field } from '@/components/Field'
@@ -100,24 +100,17 @@ export function AdminAppearanceSettingsPage() {
 
   return (
     <div className='max-w-2xl space-y-6'>
-      <div>
-        <h1 className='text-xl font-semibold tracking-tight'>外观设置</h1>
-        <p className='text-sm text-muted-foreground'>
-          配置首页的主题、卡片密度、分类展示、背景色彩、搜索框、公告与自定义代码。
-        </p>
-      </div>
+      <h1 className='text-xl font-semibold tracking-tight'>外观设置</h1>
 
       <form onSubmit={save} className='space-y-6'>
         <Card className='shadow-xs'>
           <CardHeader>
             <CardTitle>主题与密度</CardTitle>
-            <CardDescription>全站默认值，访客可在本机覆盖。</CardDescription>
           </CardHeader>
           <CardContent className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
             <Field
               label='默认主题'
               htmlFor='appearance-default-theme'
-              hint='访客手动切换后以本地选择为准。'
             >
               <select
                 id='appearance-default-theme'
@@ -149,13 +142,11 @@ export function AdminAppearanceSettingsPage() {
         <Card className='shadow-xs'>
           <CardHeader>
             <CardTitle>分类展示</CardTitle>
-            <CardDescription>一级分类下二级分类的呈现方式。</CardDescription>
           </CardHeader>
           <CardContent>
             <Field
               label='二级分类'
               htmlFor='appearance-sub-category-layout'
-              hint='标签页模式默认选中第一个二级分类，点选标签切换内容。'
             >
               <select
                 id='appearance-sub-category-layout'
@@ -173,10 +164,9 @@ export function AdminAppearanceSettingsPage() {
         <Card className='shadow-xs'>
           <CardHeader>
             <CardTitle>背景色彩</CardTitle>
-            <CardDescription>首页整体背景色，按当前主题分别生效。</CardDescription>
           </CardHeader>
           <CardContent className='space-y-4'>
-            <Field label='亮色背景' htmlFor='appearance-bg-light' hint='支持 HEX 或 CSS 颜色值，留空使用默认背景'>
+            <Field label='亮色背景' htmlFor='appearance-bg-light' hint='支持 HEX 或 CSS 颜色值'>
               <div className='flex items-center gap-3'>
                 <Input
                   id='appearance-bg-light'
@@ -194,7 +184,7 @@ export function AdminAppearanceSettingsPage() {
               </div>
             </Field>
 
-            <Field label='暗色背景' htmlFor='appearance-bg-dark' hint='支持 HEX 或 CSS 颜色值，留空使用默认背景'>
+            <Field label='暗色背景' htmlFor='appearance-bg-dark' hint='支持 HEX 或 CSS 颜色值'>
               <div className='flex items-center gap-3'>
                 <Input
                   id='appearance-bg-dark'
@@ -217,7 +207,6 @@ export function AdminAppearanceSettingsPage() {
         <Card className='shadow-xs'>
           <CardHeader>
             <CardTitle>搜索框</CardTitle>
-            <CardDescription>首页搜索框的开关、默认引擎与外部搜索列表。</CardDescription>
           </CardHeader>
           <CardContent className='space-y-4'>
             <div className='flex items-center gap-2'>
@@ -294,13 +283,12 @@ export function AdminAppearanceSettingsPage() {
         <Card className='shadow-xs'>
           <CardHeader>
             <CardTitle>公告与页脚</CardTitle>
-            <CardDescription>首页顶部的滚动公告与底部文案，留空不显示。</CardDescription>
           </CardHeader>
           <CardContent className='space-y-4'>
             <Field
               label='公告'
               htmlFor='appearance-announcement'
-              hint='显示在搜索框上方，超出可视宽度时自动横向滚动，悬停暂停。'
+              hint='超出可视宽度时横向滚动，悬停暂停'
             >
               <Input
                 id='appearance-announcement'
@@ -311,7 +299,7 @@ export function AdminAppearanceSettingsPage() {
               />
             </Field>
 
-            <Field label='页脚文案' htmlFor='appearance-footer-text' hint='显示在首页底部'>
+            <Field label='页脚文案' htmlFor='appearance-footer-text'>
               <Input
                 id='appearance-footer-text'
                 value={footerText}
@@ -326,10 +314,9 @@ export function AdminAppearanceSettingsPage() {
         <Card className='shadow-xs'>
           <CardHeader>
             <CardTitle>自定义代码</CardTitle>
-            <CardDescription>注入页面入口的 CSS 与脚本，可覆盖样式或挂载统计代码。</CardDescription>
           </CardHeader>
           <CardContent className='space-y-4'>
-            <Field label='自定义 CSS' htmlFor='appearance-custom-css' hint='保存后全站生效'>
+            <Field label='自定义 CSS' htmlFor='appearance-custom-css'>
               <Textarea
                 id='appearance-custom-css'
                 rows={4}
@@ -341,7 +328,7 @@ export function AdminAppearanceSettingsPage() {
               />
             </Field>
 
-            <Field label='自定义脚本' htmlFor='appearance-custom-js' hint='保存后全站生效，仅填写可信代码'>
+            <Field label='自定义脚本' htmlFor='appearance-custom-js' hint='仅填写可信代码'>
               <Textarea
                 id='appearance-custom-js'
                 rows={4}

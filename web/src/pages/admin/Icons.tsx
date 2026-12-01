@@ -111,10 +111,7 @@ export function AdminIconsPage() {
   return (
     <div className='space-y-5'>
       <div className='flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between'>
-        <div>
-          <h1 className='text-xl font-bold tracking-tight'>图标管理</h1>
-          <p className='mt-0.5 text-xs text-muted-foreground'>查看本地图标占用，清理未使用文件与缓存。</p>
-        </div>
+        <h1 className='text-xl font-bold tracking-tight'>图标管理</h1>
         <Button
           variant='outline'
           size='sm'
