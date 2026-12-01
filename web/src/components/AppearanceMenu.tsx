@@ -1,7 +1,6 @@
 import { Paintbrush, RotateCcw } from 'lucide-react'
 import type { CardDensity, SubCategoryLayout } from '@/lib/api'
-import { clearPreferences } from '@/lib/preferences'
-import { resetTheme, type Theme } from '@/lib/theme'
+import type { Theme } from '@/lib/theme'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -20,6 +19,7 @@ interface AppearanceMenuProps {
   onThemeChange: (theme: Theme) => void
   onCardDensityChange: (density: CardDensity) => void
   onSubCategoryLayoutChange: (layout: SubCategoryLayout) => void
+  onReset: () => void
 }
 
 const DENSITY_OPTIONS: { value: CardDensity; label: string }[] = [
@@ -40,6 +40,7 @@ export function AppearanceMenu({
   onThemeChange,
   onCardDensityChange,
   onSubCategoryLayoutChange,
+  onReset,
 }: AppearanceMenuProps) {
   return (
     <DropdownMenu>
@@ -87,13 +88,7 @@ export function AppearanceMenu({
         </DropdownMenuRadioGroup>
 
         <DropdownMenuSeparator />
-        <DropdownMenuItem
-          onSelect={() => {
-            resetTheme()
-            clearPreferences()
-            window.location.reload()
-          }}
-        >
+        <DropdownMenuItem onSelect={onReset}>
           <RotateCcw className='size-3.5' />
           恢复默认
         </DropdownMenuItem>

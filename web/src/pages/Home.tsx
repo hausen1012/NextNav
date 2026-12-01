@@ -28,8 +28,8 @@ import { CategoryContextMenu } from '@/components/CategoryContextMenu'
 import { Logo } from '@/components/Logo'
 import { LoginDialog } from '@/components/login-dialog'
 import { LinkDialog } from '@/components/LinkDialog'
-import { loadPreferences, resolveAppearance, savePreference, type VisitorPreferences } from '@/lib/preferences'
-import { applyTheme, getTheme, readSavedTheme, resolveTheme, type Theme } from '@/lib/theme'
+import { clearPreferences, loadPreferences, resolveAppearance, savePreference, type VisitorPreferences } from '@/lib/preferences'
+import { applyTheme, getTheme, readSavedTheme, resetTheme, resolveTheme, type Theme } from '@/lib/theme'
 import { hostOf, resolveActiveSubCategory } from '@/lib/utils'
 import { AppearanceMenu } from '@/components/AppearanceMenu'
 import {
@@ -404,6 +404,19 @@ export function HomePage() {
 
   const handleSubCategoryLayoutChange = (value: SubCategoryLayout) => {
     setPreferences(savePreference('subCategoryLayout', value))
+  }
+
+  const handleResetAppearance = () => {
+    resetTheme()
+    clearPreferences()
+    setPreferences({})
+    const next = resolveTheme({
+      siteDefault: data?.site.defaultTheme,
+      saved: null,
+      prefersDark: window.matchMedia('(prefers-color-scheme: dark)').matches,
+    })
+    applyTheme(next, false)
+    setThemeState(next)
   }
 
   // 刷新导航数据：保留离线缓存，由 Service Worker 后台校验更新
@@ -1156,6 +1169,7 @@ export function HomePage() {
             onThemeChange={handleThemeChange}
             onCardDensityChange={handleCardDensityChange}
             onSubCategoryLayoutChange={handleSubCategoryLayoutChange}
+            onReset={handleResetAppearance}
           />
 
           <button
