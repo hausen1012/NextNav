@@ -2,6 +2,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useCopyFeedback } from './useCopyFeedback'
+import { useDebouncedValue } from './useDebouncedValue'
 
 describe('useCopyFeedback', () => {
   const writeText = vi.fn<(text: string) => Promise<void>>()
@@ -109,5 +110,61 @@ describe('useCopyFeedback', () => {
       vi.advanceTimersByTime(500)
     })
     expect(result.current.state).toBe('idle')
+  })
+})
+
+describe('useDebouncedValue', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('延迟期内保持旧值，到期后更新', () => {
+    const { result, rerender } = renderHook(
+      ({ value }) => useDebouncedValue(value, 150),
+      { initialProps: { value: 'a' } },
+    )
+
+    expect(result.current).toBe('a')
+    rerender({ value: 'ab' })
+    expect(result.current).toBe('a')
+
+    act(() => {
+      vi.advanceTimersByTime(150)
+    })
+    expect(result.current).toBe('ab')
+  })
+
+  it('连续输入只应用最后一次', () => {
+    const { result, rerender } = renderHook(
+      ({ value }) => useDebouncedValue(value, 150),
+      { initialProps: { value: '' } },
+    )
+
+    for (const value of ['a', 'ab', 'abc']) {
+      rerender({ value })
+      act(() => {
+        vi.advanceTimersByTime(50)
+      })
+    }
+    expect(result.current).toBe('')
+
+    act(() => {
+      vi.advanceTimersByTime(150)
+    })
+    expect(result.current).toBe('abc')
+  })
+
+  it('延迟为 0 时立即同步', () => {
+    const { result, rerender } = renderHook(
+      ({ value }) => useDebouncedValue(value, 0),
+      { initialProps: { value: 'a' } },
+    )
+
+    rerender({ value: 'b' })
+    expect(result.current).toBe('b')
   })
 })

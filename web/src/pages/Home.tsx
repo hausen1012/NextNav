@@ -42,7 +42,8 @@ import { LoginDialog } from '@/components/login-dialog'
 import { LinkDialog } from '@/components/LinkDialog'
 import { clearPreferences, loadPreferences, resolveAppearance, savePreference, type VisitorPreferences } from '@/lib/preferences'
 import { applyTheme, getTheme, readSavedTheme, resetTheme, resolveTheme, type Theme } from '@/lib/theme'
-import { hostOf, resolveActiveSubCategory } from '@/lib/utils'
+import { matchLink, resolveActiveSubCategory } from '@/lib/utils'
+import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { AppearanceMenu } from '@/components/AppearanceMenu'
 import {
   Search,
@@ -72,7 +73,7 @@ const CARD_GRID: Record<SiteDTO['cardDensity'], string> = {
 }
 
 export function HomePage() {
-  const { data, isLoading, error } = useHome()
+  const { data, isLoading, error, refetch, isFetching } = useHome()
   const { data: me } = useMe()
   const { data: siteSettings } = useSettings()
   const invalidate = useInvalidateNavigationData()
@@ -285,9 +286,11 @@ export function HomePage() {
     [data?.groups],
   )
 
+  const debouncedKeyword = useDebouncedValue(keyword)
+
   const { filteredGroups, totalMatched } = useMemo(() => {
     if (!data?.groups) return { filteredGroups: [], totalMatched: 0 }
-    const q = keyword.trim().toLowerCase()
+    const q = debouncedKeyword.trim().toLowerCase()
     if (!q) {
       const count = data.groups.reduce((acc, g) => {
         return acc + g.links.length + g.categories.reduce((cAcc, c) => cAcc + c.links.length, 0)
@@ -299,56 +302,35 @@ export function HomePage() {
     const groups: GroupDTO[] = []
 
     for (const group of data.groups) {
+      // 分组名命中时，其下全部链接与子分类整体保留。
       const groupNameMatch = group.name.toLowerCase().includes(q)
+      const hit = (l: LinkDTO) => groupNameMatch || matchLink(l, q)
 
-      const matchedDirectLinks = group.links.filter((l) => {
-        return (
-          groupNameMatch ||
-          l.title.toLowerCase().includes(q) ||
-          l.url.toLowerCase().includes(q) ||
-          hostOf(l.url).toLowerCase().includes(q) ||
-          (l.description && l.description.toLowerCase().includes(q))
-        )
-      })
+      const matchedDirectLinks = group.links.filter(hit)
 
       const matchedCategories: CategoryDTO[] = []
       for (const cat of group.categories) {
         const catNameMatch = groupNameMatch || cat.name.toLowerCase().includes(q)
-        const matchedCatLinks = cat.links.filter((l) => {
-          return (
-            catNameMatch ||
-            l.title.toLowerCase().includes(q) ||
-            l.url.toLowerCase().includes(q) ||
-            hostOf(l.url).toLowerCase().includes(q) ||
-            (l.description && l.description.toLowerCase().includes(q))
-          )
-        })
+        const matchedCatLinks = cat.links.filter((l) => catNameMatch || matchLink(l, q))
         if (matchedCatLinks.length > 0) {
           matchCount += matchedCatLinks.length
-          matchedCategories.push({
-            ...cat,
-            links: matchedCatLinks,
-          })
+          matchedCategories.push({ ...cat, links: matchedCatLinks })
         }
       }
 
       matchCount += matchedDirectLinks.length
       if (matchedDirectLinks.length > 0 || matchedCategories.length > 0) {
-        groups.push({
-          ...group,
-          links: matchedDirectLinks,
-          categories: matchedCategories,
-        })
+        groups.push({ ...group, links: matchedDirectLinks, categories: matchedCategories })
       }
     }
 
     return { filteredGroups: groups, totalMatched: matchCount }
-  }, [data?.groups, keyword])
+  }, [data?.groups, debouncedKeyword])
 
   const appearance = data ? resolveAppearance(data.site, preferences) : null
 
   // 标签页模式下二级分类折叠为标签；检索时恢复堆叠以展示全部命中项。
-  const tabsLayout = appearance?.subCategoryLayout === 'tabs' && !keyword.trim()
+  const tabsLayout = appearance?.subCategoryLayout === 'tabs' && !debouncedKeyword.trim()
 
   // 当前选中的二级分类，缺省取第一个。
   const activeSubOf = (group: GroupDTO) => resolveActiveSubCategory(group.categories, activeSubIds[group.id])
@@ -549,10 +531,11 @@ export function HomePage() {
           <p className='mt-2 text-sm text-zinc-500 dark:text-zinc-400'>{error.message}</p>
           <button
             type='button'
-            onClick={() => window.location.reload()}
-            className='mt-4 rounded-lg bg-zinc-900 px-4 py-2 text-xs font-medium text-white transition hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200'
+            onClick={() => void refetch()}
+            disabled={isFetching}
+            className='mt-4 rounded-lg bg-zinc-900 px-4 py-2 text-xs font-medium text-white transition hover:bg-zinc-800 disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200'
           >
-            重新加载
+            {isFetching ? '正在重试...' : '重新加载'}
           </button>
         </div>
       </div>
@@ -828,7 +811,7 @@ export function HomePage() {
             </form>
             )}
 
-            {searchEnabled && keyword.trim() && (
+            {searchEnabled && debouncedKeyword.trim() && (
               <div className='mt-2.5 flex items-center justify-between px-2 text-xs text-zinc-500 dark:text-zinc-400'>
                 <span>站内匹配到 {totalMatched} 个链接</span>
                 <button
@@ -865,10 +848,10 @@ export function HomePage() {
                 </div>
               )}
             </div>
-          ) : keyword.trim() && totalMatched === 0 ? (
+          ) : debouncedKeyword.trim() && totalMatched === 0 ? (
             <div className='rounded-2xl border border-dashed border-zinc-300 p-12 text-center dark:border-zinc-800'>
               <p className='text-sm text-zinc-500 dark:text-zinc-400'>
-                未找到与 “{keyword}” 相关的站内链接。
+                未找到与 “{debouncedKeyword}” 相关的站内链接。
               </p>
               <button
                 type='button'
@@ -1151,9 +1134,18 @@ export function HomePage() {
             <button
               type='button'
               onClick={async () => {
-                await api.logout()
-                await clearSessionCache()
-                window.location.reload()
+                try {
+                  await api.logout()
+                } catch (err) {
+                  // 会话可能已在服务端失效，清理本地状态后再加载不受影响。
+                  notifyError(err, '退出登录失败')
+                }
+                try {
+                  await clearSessionCache()
+                } catch {
+                  // 缓存清理依赖 Service Worker，不可用时仍应完成页面跳转。
+                }
+                window.location.assign('/')
               }}
               className='flex size-9 items-center justify-center rounded-xl text-zinc-600 hover:bg-red-50 hover:text-red-600 dark:text-zinc-300 dark:hover:bg-red-950/30 dark:hover:text-red-400 transition'
               title='退出登录'

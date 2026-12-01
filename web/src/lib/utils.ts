@@ -74,3 +74,17 @@ export function formatFaviconUrl(template?: string | null, rawUrl?: string | nul
   }
   return `${tmpl}/${domain}`
 }
+
+/** 链接是否命中检索词：标题、地址、主机名与描述。检索词需已小写并去空白。 */
+export function matchLink(
+  link: { title: string; url: string; description?: string | null },
+  query: string,
+): boolean {
+  if (!query) return true
+  return (
+    link.title.toLowerCase().includes(query) ||
+    link.url.toLowerCase().includes(query) ||
+    hostOf(link.url).toLowerCase().includes(query) ||
+    Boolean(link.description && link.description.toLowerCase().includes(query))
+  )
+}

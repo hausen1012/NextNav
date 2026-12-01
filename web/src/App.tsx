@@ -50,10 +50,10 @@ function ErrorBoundary() {
       </pre>
       <button
         type='button'
-        onClick={() => window.location.reload()}
+        onClick={() => window.location.assign('/')}
         className='mt-4 text-primary hover:underline'
       >
-        重新加载
+        返回首页
       </button>
     </div>
   )

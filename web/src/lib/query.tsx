@@ -67,15 +67,16 @@ export function useMe() {
   })
 }
 
+// 首页数据由 Service Worker 缓存兜底，查询层只负责内存中的新鲜度与重连回源。
 export function useHome() {
   return useQuery({
     queryKey: ['home'],
     queryFn: api.home,
-    staleTime: 0,
+    staleTime: 30_000,
     retry: false,
-    refetchOnMount: 'always',
-    refetchOnWindowFocus: 'always',
-    refetchOnReconnect: 'always',
+    // 跨会话返回时后台校验，显示缓存数据不阻塞。
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
   })
 }
 
@@ -115,7 +116,7 @@ export function useAdminCategories() {
   return useQuery({
     queryKey: ['admin-categories'],
     queryFn: api.adminCategories,
-    refetchOnWindowFocus: 'always',
+    refetchOnWindowFocus: true,
   })
 }
 
@@ -123,7 +124,7 @@ export function useAdminLinks() {
   return useQuery({
     queryKey: ['admin-links'],
     queryFn: api.adminLinks,
-    refetchOnWindowFocus: 'always',
+    refetchOnWindowFocus: true,
   })
 }
 

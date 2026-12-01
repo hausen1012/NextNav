@@ -32,18 +32,22 @@ export function AdminOverviewPage() {
     [categoryData],
   )
 
-  const allCategories: { id: number; name: string; isGroup: boolean }[] = []
-  const allLinks: (LinkDTO & { categoryName?: string })[] = []
+  const { allCategories, allLinks } = useMemo(() => {
+    const categories: { id: number; name: string; isGroup: boolean }[] = []
+    const links: (LinkDTO & { categoryName?: string })[] = []
 
-  for (const group of categoryData?.groups || []) {
-    allCategories.push({ id: group.id, name: group.name, isGroup: true })
-    for (const cat of group.categories) {
-      allCategories.push({ id: cat.id, name: `${group.name} / ${cat.name}`, isGroup: false })
+    for (const group of categoryData?.groups ?? []) {
+      categories.push({ id: group.id, name: group.name, isGroup: true })
+      for (const cat of group.categories) {
+        categories.push({ id: cat.id, name: `${group.name} / ${cat.name}`, isGroup: false })
+      }
     }
-  }
-  for (const link of linkData?.items || []) {
-    allLinks.push({ ...link, categoryName: link.categoryName })
-  }
+    for (const link of linkData?.items ?? []) {
+      links.push({ ...link, categoryName: link.categoryName })
+    }
+
+    return { allCategories: categories, allLinks: links }
+  }, [categoryData, linkData])
 
   const deadLinks = allLinks.filter((l) => l.status === 'dead')
   const privateCount = allLinks.filter((l) => l.isPrivate).length

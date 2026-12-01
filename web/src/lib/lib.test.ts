@@ -38,6 +38,7 @@ import {
   hashHue,
   hostOf,
   initialOf,
+  matchLink,
   resolveActiveSubCategory,
 } from './utils'
 import {
@@ -619,5 +620,34 @@ describe('分类树转换', () => {
 
     expect(rows[0]).toMatchObject({ key: 'all', id: 'all', name: '全部分类' })
     expect(rows[1].name).toBe('开发工具')
+  })
+})
+
+describe('matchLink', () => {
+  const link = {
+    title: 'GitHub',
+    url: 'https://www.github.com/explore',
+    description: '代码托管平台',
+  }
+
+  it('匹配标题、地址、主机名与描述', () => {
+    expect(matchLink(link, 'github')).toBe(true)
+    expect(matchLink(link, 'explore')).toBe(true)
+    expect(matchLink(link, '代码')).toBe(true)
+    // 主机名忽略 www 前缀
+    expect(matchLink({ ...link, url: 'https://www.Example.com' }, 'example')).toBe(true)
+  })
+
+  it('检索词为空时视为全部命中', () => {
+    expect(matchLink(link, '')).toBe(true)
+  })
+
+  it('无命中返回 false，描述缺失不报错', () => {
+    expect(matchLink(link, 'zzz')).toBe(false)
+    expect(matchLink({ title: 'A', url: 'https://a.test' }, 'zzz')).toBe(false)
+  })
+
+  it('非法地址仍按原始文本匹配', () => {
+    expect(matchLink({ title: '内网', url: 'not-a-url' }, 'not-a-url')).toBe(true)
   })
 })
