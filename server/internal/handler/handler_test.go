@@ -1630,8 +1630,26 @@ func TestUpdateSettingsAppearanceAPI(t *testing.T) {
 
 	rec = do(t, h, "PATCH", "/api/settings", reqOpts{
 		cookie: cookie, origin: "http://example.com", fetchSite: "same-origin",
+		body: map[string]any{"logoMode": "banner"},
+	})
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("invalid logo mode: got %d %s", rec.Code, rec.Body)
+	}
+
+	rec = do(t, h, "PATCH", "/api/settings", reqOpts{
+		cookie: cookie, origin: "http://example.com", fetchSite: "same-origin",
+		body: map[string]any{"logoMode": service.LogoModeImage},
+	})
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("image logo without upload: got %d %s", rec.Code, rec.Body)
+	}
+
+	rec = do(t, h, "PATCH", "/api/settings", reqOpts{
+		cookie: cookie, origin: "http://example.com", fetchSite: "same-origin",
 		body: map[string]any{
 			"defaultTheme":         "dark",
+			"logoMode":             service.LogoModeTextOnly,
+			"logoText":             "阿蛮导航",
 			"cardDensity":          "compact",
 			"sidebarWidth":         "narrow",
 			"categoryInitialState": "collapsed",
@@ -1657,6 +1675,12 @@ func TestUpdateSettingsAppearanceAPI(t *testing.T) {
 	}](t, rec).Site
 	if site.DefaultTheme != service.ThemeDark || site.CardDensity != service.CardDensityCompact {
 		t.Errorf("外观设置未写入: %+v", site)
+	}
+	if site.LogoMode != service.LogoModeTextOnly {
+		t.Errorf("Logo 展示方式未写入: %q", site.LogoMode)
+	}
+	if site.LogoText != "阿蛮导航" || site.Name != "NextNav" {
+		t.Errorf("标识文字未独立于站点标题: 标题 %q，标识 %q", site.Name, site.LogoText)
 	}
 	if site.SidebarWidth != service.SidebarWidthNarrow {
 		t.Errorf("侧边栏宽度未写入: %q", site.SidebarWidth)
@@ -1688,6 +1712,12 @@ func TestUpdateSettingsAppearanceAPI(t *testing.T) {
 	}
 	if public.CustomHeader == "" || public.CustomFooter == "" {
 		t.Errorf("公开设置未反映自定义页头页脚: %q / %q", public.CustomHeader, public.CustomFooter)
+	}
+	if public.LogoMode != service.LogoModeTextOnly {
+		t.Errorf("公开设置未反映 Logo 展示方式: %q", public.LogoMode)
+	}
+	if public.LogoText != "阿蛮导航" {
+		t.Errorf("公开设置未反映标识文字: %q", public.LogoText)
 	}
 }
 

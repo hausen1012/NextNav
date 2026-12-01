@@ -1,12 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   api,
   type CardDensity,
   type CategoryInitialState,
   type DefaultTheme,
+  type LogoMode,
   type SearchEngineDTO,
   type SidebarWidth,
+  type SiteDTO,
   type SubCategoryLayout,
 } from '@/lib/api'
 import { notifyError, notifySuccess } from '@/lib/toast'
@@ -16,7 +18,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Field } from '@/components/Field'
-import { Check, Plus, Trash2 } from 'lucide-react'
+import { Check, Plus, Trash2, Upload } from 'lucide-react'
+import { SiteBrand } from '@/components/SiteBrand'
+import { useConfirm } from '@/components/ui/confirm-dialog'
 
 const selectClass =
   'flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30'
@@ -25,8 +29,11 @@ export function AdminAppearanceSettingsPage() {
   const { data: settings } = useSettings()
   const qc = useQueryClient()
   const refreshHome = useRefreshHomeData()
+  const confirm = useConfirm()
 
   const [defaultTheme, setDefaultTheme] = useState<DefaultTheme>('system')
+  const [logoMode, setLogoMode] = useState<LogoMode>('text')
+  const [logoText, setLogoText] = useState('')
   const [cardDensity, setCardDensity] = useState<CardDensity>('comfortable')
   const [sidebarWidth, setSidebarWidth] = useState<SidebarWidth>('normal')
   const [subCategoryLayout, setSubCategoryLayout] = useState<SubCategoryLayout>('stack')
@@ -44,10 +51,14 @@ export function AdminAppearanceSettingsPage() {
   const [customHeader, setCustomHeader] = useState('')
   const [customFooter, setCustomFooter] = useState('')
   const [saving, setSaving] = useState(false)
+  const [uploadingLogo, setUploadingLogo] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     if (settings) {
       setDefaultTheme(settings.site.defaultTheme ?? 'system')
+      setLogoMode(settings.site.logoMode ?? 'text')
+      setLogoText(settings.site.logoText ?? '')
       setCardDensity(settings.site.cardDensity ?? 'comfortable')
       setSidebarWidth(settings.site.sidebarWidth ?? 'normal')
       setSubCategoryLayout(settings.site.subCategoryLayout ?? 'stack')
@@ -66,6 +77,55 @@ export function AdminAppearanceSettingsPage() {
       setCustomFooter(settings.site.customFooter ?? '')
     }
   }, [settings])
+
+  async function handleLogoFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setUploadingLogo(true)
+    try {
+      const res = await api.uploadLogo(file)
+      qc.setQueryData<{ site: SiteDTO }>(['settings'], (old) =>
+        old ? { site: { ...old.site, logoUrl: res.logoUrl } } : old,
+      )
+      void refreshHome()
+      notifySuccess('Logo 已成功更新')
+    } catch (err) {
+      notifyError(err, 'Logo 上传失败')
+    } finally {
+      setUploadingLogo(false)
+      if (fileInputRef.current) fileInputRef.current.value = ''
+    }
+  }
+
+  async function handleLogoRemove() {
+    if (!(await confirm({
+      title: '恢复默认 Logo',
+      description: '当前上传的 Logo 将被移除。',
+      confirmText: '确认恢复',
+    }))) return
+    setUploadingLogo(true)
+    try {
+      await api.removeLogo()
+      qc.setQueryData<{ site: SiteDTO }>(['settings'], (old) =>
+        old
+          ? {
+              site: {
+                ...old.site,
+                logoUrl: null,
+                logoMode: old.site.logoMode === 'image' ? 'text' : old.site.logoMode,
+              },
+            }
+          : old,
+      )
+      setLogoMode((prev) => (prev === 'image' ? 'text' : prev))
+      void refreshHome()
+      notifySuccess('已恢复为默认 Logo')
+    } catch (err) {
+      notifyError(err, '清除 Logo 失败')
+    } finally {
+      setUploadingLogo(false)
+    }
+  }
 
   // 仅在当前行填写完整时才允许继续添加，避免保存时出现空引擎。
   const canAddEngine =
@@ -94,6 +154,8 @@ export function AdminAppearanceSettingsPage() {
     try {
       const res = await api.updateSettings({
         defaultTheme,
+        logoMode,
+        logoText,
         cardDensity,
         sidebarWidth,
         subCategoryLayout,
@@ -126,6 +188,112 @@ export function AdminAppearanceSettingsPage() {
       <h2 className='text-lg font-semibold tracking-tight'>外观设置</h2>
 
       <form onSubmit={save} className='space-y-6'>
+        <Card className='shadow-xs'>
+          <CardHeader>
+            <CardTitle>站点标识</CardTitle>
+          </CardHeader>
+          <CardContent className='space-y-4'>
+            <Field label='标识文字' htmlFor='appearance-logo-text' hint='仅用于前台站点标识'>
+              <Input
+                id='appearance-logo-text'
+                value={logoText}
+                onChange={(e) => setLogoText(e.target.value)}
+                maxLength={32}
+                placeholder='NextNav'
+              />
+            </Field>
+
+            <Field label='展示方式' hint='图片 Logo 需先上传图片。'>
+              <div className='flex flex-wrap gap-2'>
+                {([
+                  { value: 'text_only', label: '文字' },
+                  { value: 'text', label: '图标 + 文字' },
+                  { value: 'image', label: '图片 Logo' },
+                ] as const).map((option) => {
+                  const disabled = option.value === 'image' && !settings?.site.logoUrl
+                  return (
+                    <label
+                      key={option.value}
+                      className={`flex min-w-28 items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm transition ${
+                        disabled
+                          ? 'cursor-not-allowed opacity-50'
+                          : logoMode === option.value
+                            ? 'cursor-pointer border-primary bg-primary/5 font-medium'
+                            : 'cursor-pointer border-zinc-200 text-muted-foreground hover:border-zinc-300 dark:border-zinc-800 dark:hover:border-zinc-700'
+                      }`}
+                    >
+                      <input
+                        type='radio'
+                        name='appearance-logo-mode'
+                        value={option.value}
+                        checked={logoMode === option.value}
+                        disabled={disabled}
+                        onChange={() => setLogoMode(option.value)}
+                        className='size-4 accent-primary'
+                      />
+                      {option.label}
+                    </label>
+                  )
+                })}
+              </div>
+            </Field>
+
+            <Field label='Logo 图片' htmlFor='appearance-logo-file'>
+              <div className='rounded-xl border border-dashed border-zinc-200 dark:border-zinc-800'>
+                <div className='flex h-16 items-center justify-center border-b border-zinc-200/60 px-4 dark:border-zinc-800/60'>
+                  <SiteBrand
+                    name={logoText || 'NextNav'}
+                    logoUrl={settings?.site.logoUrl}
+                    logoMode={logoMode}
+                    className='max-w-full'
+                  >
+                    <span className='min-w-0 truncate text-xl font-bold'>{logoText || 'NextNav'}</span>
+                  </SiteBrand>
+                </div>
+                <div className='space-y-2 p-4'>
+                  <div className='flex flex-wrap items-center justify-center gap-2'>
+                    <input
+                      type='file'
+                      ref={fileInputRef}
+                      onChange={handleLogoFileChange}
+                      accept='image/png,image/jpeg,image/webp'
+                      className='hidden'
+                      id='appearance-logo-file'
+                    />
+                    <Button
+                      type='button'
+                      variant='outline'
+                      size='sm'
+                      disabled={uploadingLogo}
+                      onClick={() => fileInputRef.current?.click()}
+                      className='gap-1.5 text-xs'
+                    >
+                      <Upload className='size-3.5' />
+                      <span>{uploadingLogo ? '上传中...' : '上传新 Logo'}</span>
+                    </Button>
+                    {settings?.site.logoUrl && (
+                      <Button
+                        type='button'
+                        variant='ghost'
+                        size='sm'
+                        disabled={uploadingLogo}
+                        onClick={handleLogoRemove}
+                        className='gap-1.5 text-xs text-destructive hover:text-destructive'
+                      >
+                        <Trash2 className='size-3.5' />
+                        <span>恢复默认</span>
+                      </Button>
+                    )}
+                  </div>
+                  <p className='text-center text-xs text-muted-foreground'>
+                    支持 PNG、JPEG、WebP 格式。
+                  </p>
+                </div>
+              </div>
+            </Field>
+          </CardContent>
+        </Card>
+
         <Card className='shadow-xs'>
           <CardHeader>
             <CardTitle>主题与密度</CardTitle>

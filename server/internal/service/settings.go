@@ -32,6 +32,11 @@ const (
 	SidebarWidthNarrow = "narrow"
 	SidebarWidthNormal = "normal"
 	SidebarWidthWide   = "wide"
+
+	// LogoModeIconText 沿用既有设置值 text，表示图标加文字。
+	LogoModeIconText = "text"
+	LogoModeTextOnly = "text_only"
+	LogoModeImage    = "image"
 )
 
 const (
@@ -41,6 +46,7 @@ const (
 	maxSiteSubtitleLen     = 64
 	maxSiteTextLen         = 200
 	maxSiteAnnouncementLen = 500
+	maxSiteLogoTextLen     = 32
 	maxSiteCodeLen         = 32 * 1024
 )
 
@@ -61,6 +67,8 @@ const (
 	settingSiteCustomHeader         = "site.custom_header"
 	settingSiteCustomFooter         = "site.custom_footer"
 	settingSiteRequireLogin         = "site.require_login"
+	settingSiteLogoMode             = "site.logo_mode"
+	settingSiteLogoText             = "site.logo_text"
 )
 
 // SearchEngineDTO 描述前台搜索框可选的搜索引擎，URL 末尾直接拼接关键词。
@@ -84,6 +92,8 @@ type UpdateSettingsInput struct {
 	BackgroundLight      *string
 	BackgroundDark       *string
 	FaviconServiceURL    *string
+	LogoMode             *string
+	LogoText             *string
 	OpenInNewTab         *bool
 	DefaultTheme         *string
 	CardDensity          *string
@@ -130,6 +140,23 @@ func (s *Service) UpdateSettings(input UpdateSettingsInput) (PublicSiteDTO, erro
 	}
 	if input.FaviconServiceURL != nil {
 		values["site.favicon_service_url"] = strings.TrimSpace(*input.FaviconServiceURL)
+	}
+	if input.LogoMode != nil {
+		mode := strings.ToLower(strings.TrimSpace(*input.LogoMode))
+		if !validLogoMode(mode) {
+			return PublicSiteDTO{}, fmt.Errorf("%w: Logo 展示方式无效", ErrInvalidSetting)
+		}
+		if mode == LogoModeImage && s.store.GetSetting("site.logo_path", "") == "" {
+			return PublicSiteDTO{}, fmt.Errorf("%w: 图片 Logo 需先上传图片", ErrInvalidSetting)
+		}
+		values[settingSiteLogoMode] = mode
+	}
+	if input.LogoText != nil {
+		text := strings.TrimSpace(*input.LogoText)
+		if len([]rune(text)) > maxSiteLogoTextLen {
+			return PublicSiteDTO{}, fmt.Errorf("%w: 标识文字需不超过 %d 个字符", ErrInvalidSetting, maxSiteLogoTextLen)
+		}
+		values[settingSiteLogoText] = text
 	}
 	if input.OpenInNewTab != nil {
 		values["link.open_in_new_tab"] = boolSetting(*input.OpenInNewTab)
@@ -293,6 +320,10 @@ func boolSetting(v bool) string {
 
 func validTheme(v string) bool {
 	return v == ThemeSystem || v == ThemeLight || v == ThemeDark
+}
+
+func validLogoMode(v string) bool {
+	return v == LogoModeIconText || v == LogoModeTextOnly || v == LogoModeImage
 }
 
 func validCardDensity(v string) bool {

@@ -365,6 +365,8 @@ func (a *API) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 		BackgroundLight      *string                    `json:"backgroundLight"`
 		BackgroundDark       *string                    `json:"backgroundDark"`
 		FaviconServiceURL    *string                    `json:"faviconServiceUrl"`
+		LogoMode             *string                    `json:"logoMode"`
+		LogoText             *string                    `json:"logoText"`
 		OpenInNewTab         *bool                      `json:"openInNewTab"`
 		DefaultTheme         *string                    `json:"defaultTheme"`
 		CardDensity          *string                    `json:"cardDensity"`
@@ -402,6 +404,8 @@ func (a *API) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 		BackgroundLight:      req.BackgroundLight,
 		BackgroundDark:       req.BackgroundDark,
 		FaviconServiceURL:    req.FaviconServiceURL,
+		LogoMode:             req.LogoMode,
+		LogoText:             req.LogoText,
 		OpenInNewTab:         req.OpenInNewTab,
 		DefaultTheme:         req.DefaultTheme,
 		CardDensity:          req.CardDensity,

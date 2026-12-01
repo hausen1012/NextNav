@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { LayoutDashboard, FolderTree, Link2, Images, SlidersHorizontal, Info } from 'lucide-react'
-import { Logo } from '@/components/Logo'
+import { SiteBrand } from '@/components/SiteBrand'
 import {
   Sidebar,
   SidebarContent,
@@ -17,10 +17,10 @@ import type { NavGroup as NavGroupType } from './types'
 import type { MeResponse } from '@/lib/api'
 
 interface AppSidebarProps {
-  siteName: string
-  logoUrl?: string | null
   me?: MeResponse
 }
+
+const ADMIN_BRAND_NAME = 'NextNav'
 
 const navGroups: NavGroupType[] = [
   {
@@ -41,19 +41,23 @@ const navGroups: NavGroupType[] = [
   },
 ]
 
-export function AppSidebar({ siteName, logoUrl, me }: AppSidebarProps) {
+export function AppSidebar({ me }: AppSidebarProps) {
   return (
     <Sidebar collapsible='icon'>
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton size='lg' asChild tooltip={siteName || 'NextNav'} className='group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-0! group-data-[collapsible=icon]:justify-center'>
-              <Link to='/admin' className='flex items-center gap-2 group-data-[collapsible=icon]:justify-center'>
-                <Logo src={logoUrl} className='size-8' />
-                <div className='grid flex-1 text-start text-sm leading-tight group-data-[collapsible=icon]:hidden'>
-                  <span className='truncate font-semibold'>{siteName || 'NextNav'}</span>
-                  <span className='truncate text-xs text-muted-foreground'>管理控制台</span>
-                </div>
+            <SidebarMenuButton size='lg' asChild tooltip={ADMIN_BRAND_NAME} className='group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-0! group-data-[collapsible=icon]:justify-center'>
+              <Link to='/admin' className='w-full'>
+                <SiteBrand
+                  name={ADMIN_BRAND_NAME}
+                  logoClassName='group-data-[collapsible=icon]:size-8!'
+                >
+                  <div className='grid min-w-0 text-start text-base leading-tight group-data-[collapsible=icon]:hidden'>
+                    <span className='truncate font-semibold'>{ADMIN_BRAND_NAME}</span>
+                    <span className='truncate text-xs text-muted-foreground'>管理控制台</span>
+                  </div>
+                </SiteBrand>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>

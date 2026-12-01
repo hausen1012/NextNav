@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SiteIcon } from './SiteIcon'
 import { CategoryIcon } from './CategoryIcon'
 import { CategoryTreeSelect } from './CategoryTreeSelect'
+import { SiteBrand } from './SiteBrand'
 
 const { cachedImages, failedImages } = vi.hoisted(() => ({
   cachedImages: new Set<string>(),
@@ -219,5 +220,49 @@ describe('CategoryTreeSelect 分类树选择', () => {
     expect(within(screen.getByRole('tree')).getByText('开发')).toBeTruthy()
     fireEvent.keyDown(tree, { key: 'Escape' })
     expect(screen.queryByRole('tree')).toBeNull()
+  })
+})
+
+describe('SiteBrand 展示方式', () => {
+  afterEach(cleanup)
+
+  it('图标加文字模式展示图标与站点文字', () => {
+    render(
+      <SiteBrand name='NextNav' logoUrl='/icons/logo.png' logoMode='text'>
+        <span>管理控制台</span>
+      </SiteBrand>,
+    )
+    expect(screen.getByRole('img', { name: 'NextNav' }).getAttribute('src')).toBe('/icons/logo.png')
+    expect(screen.getByText('管理控制台')).toBeTruthy()
+  })
+
+  it('纯文字模式仅展示站点文字', () => {
+    render(
+      <SiteBrand name='NextNav' logoUrl='/icons/logo.png' logoMode='text_only'>
+        <span>管理控制台</span>
+      </SiteBrand>,
+    )
+    expect(screen.queryByRole('img', { name: 'NextNav' })).toBeNull()
+    expect(screen.getByText('管理控制台')).toBeTruthy()
+  })
+
+  it('图片模式仅展示上传的图片', () => {
+    render(
+      <SiteBrand name='NextNav' logoUrl='/icons/logo.png' logoMode='image'>
+        <span>管理控制台</span>
+      </SiteBrand>,
+    )
+    expect(screen.getByRole('img', { name: 'NextNav' }).getAttribute('src')).toBe('/icons/logo.png')
+    expect(screen.queryByText('管理控制台')).toBeNull()
+  })
+
+  it('图片模式未上传图片时展示默认图标与文字', () => {
+    render(
+      <SiteBrand name='NextNav' logoMode='image'>
+        <span>管理控制台</span>
+      </SiteBrand>,
+    )
+    expect(screen.getByRole('img', { name: 'NextNav' }).getAttribute('src')).toBe('/favicon.svg')
+    expect(screen.getByText('管理控制台')).toBeTruthy()
   })
 })

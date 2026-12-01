@@ -126,6 +126,76 @@ func TestSiteDisplayAndAccessSettings(t *testing.T) {
 	}
 }
 
+func TestSiteLogoModeSetting(t *testing.T) {
+	svc, _ := newTestService(t)
+
+	for _, mode := range []string{
+		service.LogoModeTextOnly,
+		service.LogoModeIconText,
+	} {
+		site, err := svc.UpdateSettings(service.UpdateSettingsInput{LogoMode: &mode})
+		if err != nil {
+			t.Fatalf("更新 Logo 展示方式 %q: %v", mode, err)
+		}
+		if site.LogoMode != mode || svc.GetPublicSite().LogoMode != mode {
+			t.Errorf("模式 %q 未生效: 写入 %q，公开 %q", mode, site.LogoMode, svc.GetPublicSite().LogoMode)
+		}
+	}
+}
+
+func TestImageLogoModeRequiresAndFollowsLogo(t *testing.T) {
+	svc, _ := newTestService(t)
+	image := service.LogoModeImage
+
+	if _, err := svc.UpdateSettings(service.UpdateSettingsInput{LogoMode: &image}); !errors.Is(err, service.ErrInvalidSetting) {
+		t.Fatalf("未上传图片时应拒绝图片模式，实际 %v", err)
+	}
+
+	if _, err := svc.SaveLogo(samplePNG, "logo.png"); err != nil {
+		t.Fatalf("保存 Logo: %v", err)
+	}
+	site, err := svc.UpdateSettings(service.UpdateSettingsInput{LogoMode: &image})
+	if err != nil {
+		t.Fatalf("上传图片后启用图片模式: %v", err)
+	}
+	if site.LogoMode != image {
+		t.Errorf("图片模式 = %q，期望 %q", site.LogoMode, image)
+	}
+
+	if err := svc.RemoveLogo(); err != nil {
+		t.Fatalf("移除 Logo: %v", err)
+	}
+	got := svc.GetPublicSite()
+	if got.LogoMode != service.LogoModeIconText || got.LogoURL != nil {
+		t.Errorf("移除图片后应回退图标加文字: 模式 %q，Logo %v", got.LogoMode, got.LogoURL)
+	}
+}
+
+func TestSiteLogoTextSetting(t *testing.T) {
+	svc, _ := newTestService(t)
+	name := "站点标题"
+	logoText := " 阿蛮导航 "
+
+	site, err := svc.UpdateSettings(service.UpdateSettingsInput{Name: &name, LogoText: &logoText})
+	if err != nil {
+		t.Fatalf("更新标识文字: %v", err)
+	}
+	if site.Name != name || site.LogoText != "阿蛮导航" {
+		t.Errorf("标识文字未与站点标题分离: 标题 %q，标识 %q", site.Name, site.LogoText)
+	}
+	if got := svc.GetPublicSite(); got.LogoText != "阿蛮导航" {
+		t.Errorf("公开标识文字 = %q，期望 %q", got.LogoText, "阿蛮导航")
+	}
+
+	empty := ""
+	if _, err := svc.UpdateSettings(service.UpdateSettingsInput{LogoText: &empty}); err != nil {
+		t.Fatalf("清空标识文字: %v", err)
+	}
+	if got := svc.GetPublicSite().LogoText; got != "NextNav" {
+		t.Errorf("清空后标识文字 = %q，期望 %q", got, "NextNav")
+	}
+}
+
 func TestCardDensityLooseSetting(t *testing.T) {
 	svc, _ := newTestService(t)
 	density := service.CardDensityLoose
@@ -145,6 +215,12 @@ func TestSiteSettingsDefaults(t *testing.T) {
 
 	if site.DefaultTheme != service.ThemeSystem {
 		t.Errorf("默认主题 = %q，期望 %q", site.DefaultTheme, service.ThemeSystem)
+	}
+	if site.LogoMode != service.LogoModeIconText {
+		t.Errorf("Logo 展示方式 = %q，期望 %q", site.LogoMode, service.LogoModeIconText)
+	}
+	if site.LogoText != "NextNav" {
+		t.Errorf("标识文字 = %q，期望 %q", site.LogoText, "NextNav")
 	}
 	if site.CardDensity != service.CardDensityComfortable {
 		t.Errorf("卡片密度 = %q，期望 %q", site.CardDensity, service.CardDensityComfortable)
@@ -173,6 +249,8 @@ func TestSiteSettingsValidation(t *testing.T) {
 	svc, _ := newTestService(t)
 
 	badTheme := "blue"
+	badLogoMode := "banner"
+	longLogoText := strings.Repeat("a", 33)
 	badDensity := "wide"
 	badSidebarWidth := "huge"
 	badSubLayout := "carousel"
@@ -197,6 +275,8 @@ func TestSiteSettingsValidation(t *testing.T) {
 		input service.UpdateSettingsInput
 	}{
 		{"无效主题", service.UpdateSettingsInput{DefaultTheme: &badTheme}},
+		{"无效 Logo 展示方式", service.UpdateSettingsInput{LogoMode: &badLogoMode}},
+		{"标识文字过长", service.UpdateSettingsInput{LogoText: &longLogoText}},
 		{"无效密度", service.UpdateSettingsInput{CardDensity: &badDensity}},
 		{"无效侧边栏宽度", service.UpdateSettingsInput{SidebarWidth: &badSidebarWidth}},
 		{"无效二级分类展示方式", service.UpdateSettingsInput{SubCategoryLayout: &badSubLayout}},

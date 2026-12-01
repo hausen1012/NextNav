@@ -4,7 +4,7 @@ import { Sun, Moon, ArrowLeft } from 'lucide-react'
 import { getTheme, toggleTheme, type Theme } from '@/lib/theme'
 import { useSettings } from '@/lib/query'
 import { LoginForm } from '@/components/login-form'
-import { Logo } from '@/components/Logo'
+import { SiteBrand } from '@/components/SiteBrand'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -20,7 +20,7 @@ export function LoginPage() {
 
   const [theme, setThemeState] = useState<Theme>(getTheme())
 
-  const siteName = data?.site.name || 'NextNav'
+  const logoText = data?.site.logoText || 'NextNav'
   const redirectTo = searchParams.get('redirect') || '/'
 
   const handleToggleTheme = () => {
@@ -56,12 +56,16 @@ export function LoginPage() {
       </div>
 
       <div className='mx-auto flex w-full flex-col justify-center space-y-4 py-8 sm:w-[380px]'>
-        <div className='mb-2 flex items-center justify-center gap-2.5'>
-          <Logo src={data?.site.logoUrl} className='size-8' />
-          <h1 className='text-xl font-medium tracking-tight text-foreground'>
-            {siteName}
+        <SiteBrand
+          name={logoText}
+          logoUrl={data?.site.logoUrl}
+          logoMode={data?.site.logoMode}
+          className='mb-2'
+        >
+          <h1 className='min-w-0 truncate text-2xl font-medium tracking-tight text-foreground'>
+            {logoText}
           </h1>
-        </div>
+        </SiteBrand>
 
         <Card className='max-w-sm gap-4 shadow-sm sm:w-[380px]'>
           <CardHeader className='space-y-1 text-center'>

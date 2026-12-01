@@ -51,11 +51,22 @@ func (s *Service) GetPublicSite() PublicSiteDTO {
 	logo := s.store.GetSetting("site.logo_path", "")
 	openNew := s.store.GetSetting("link.open_in_new_tab", "1") == "1"
 	favService := s.store.GetSetting("site.favicon_service_url", "")
+	logoMode := s.siteSetting(settingSiteLogoMode, LogoModeIconText)
+	if !validLogoMode(logoMode) {
+		logoMode = LogoModeIconText
+	}
+	logoText := s.store.GetSetting(settingSiteLogoText, "")
+	if logoText == "" {
+		logoText = "NextNav"
+	}
 
 	var logoURL *string
 	if logo != "" {
 		u := "/" + strings.TrimPrefix(filepath.ToSlash(logo), "/")
 		logoURL = &u
+	}
+	if logoMode == LogoModeImage && logoURL == nil {
+		logoMode = LogoModeIconText
 	}
 
 	theme := s.siteSetting(settingSiteDefaultTheme, ThemeSystem)
@@ -91,6 +102,8 @@ func (s *Service) GetPublicSite() PublicSiteDTO {
 		BackgroundLight:      bgLight,
 		BackgroundDark:       bgDark,
 		LogoURL:              logoURL,
+		LogoMode:             logoMode,
+		LogoText:             logoText,
 		OpenInNewTab:         openNew,
 		FaviconServiceURL:    favService,
 		DefaultTheme:         theme,

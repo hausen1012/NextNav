@@ -32,5 +32,9 @@ func (s *Service) SaveLogo(data []byte, filename string) (string, error) {
 }
 
 func (s *Service) RemoveLogo() error {
-	return s.store.SetSetting("site.logo_path", "")
+	values := map[string]string{"site.logo_path": ""}
+	if s.siteSetting(settingSiteLogoMode, LogoModeIconText) == LogoModeImage {
+		values[settingSiteLogoMode] = LogoModeIconText
+	}
+	return s.store.SetSettings(values)
 }

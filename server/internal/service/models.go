@@ -49,6 +49,8 @@ type PublicSiteDTO struct {
 	BackgroundLight      string            `json:"backgroundLight"`
 	BackgroundDark       string            `json:"backgroundDark"`
 	LogoURL              *string           `json:"logoUrl"`
+	LogoMode             string            `json:"logoMode"`
+	LogoText             string            `json:"logoText"`
 	OpenInNewTab         bool              `json:"openInNewTab"`
 	FaviconServiceURL    string            `json:"faviconServiceUrl"`
 	DefaultTheme         string            `json:"defaultTheme"`

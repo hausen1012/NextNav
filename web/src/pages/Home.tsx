@@ -40,7 +40,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { useConfirm } from '@/components/ui/confirm-dialog'
 import { useCopyFeedback } from '@/hooks/useCopyFeedback'
-import { Logo } from '@/components/Logo'
+import { SiteBrand } from '@/components/SiteBrand'
 import { LoginDialog } from '@/components/login-dialog'
 import { LinkDialog } from '@/components/LinkDialog'
 import { clearPreferences, loadPreferences, resolveAppearance, savePreference, type VisitorPreferences } from '@/lib/preferences'
@@ -584,17 +584,21 @@ export function HomePage() {
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className='flex h-16 items-center px-4 border-b border-zinc-200/60 dark:border-zinc-800/60'>
-          <div className='flex items-center gap-2.5 truncate'>
-            <Logo src={data.site.logoUrl} alt={data.site.name} className='size-8' />
+        <div className='flex h-16 items-center justify-center border-b border-zinc-200/60 px-4 dark:border-zinc-800/60'>
+          <SiteBrand
+            name={data.site.logoText || 'NextNav'}
+            logoUrl={data.site.logoUrl}
+            logoMode={data.site.logoMode}
+            className='max-w-full'
+          >
             <button
               type='button'
               onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-              className='truncate text-left text-base font-bold text-zinc-900 transition hover:text-zinc-600 dark:text-zinc-100 dark:hover:text-zinc-300'
+              className='min-w-0 truncate text-left text-xl font-bold text-zinc-900 transition hover:text-zinc-600 dark:text-zinc-100 dark:hover:text-zinc-300'
             >
-              {data.site.name || 'NextNav'}
+              {data.site.logoText || 'NextNav'}
             </button>
-          </div>
+          </SiteBrand>
         </div>
 
         <nav className='flex-1 overflow-y-auto px-3 py-4 space-y-1 select-none no-scrollbar hover:scrollbar-thin'>
@@ -740,7 +744,7 @@ export function HomePage() {
             <Menu className='size-5' />
           </button>
           <span className='font-bold text-zinc-900 dark:text-zinc-100'>
-            {data.site.name || 'NextNav'}
+            {data.site.logoText || 'NextNav'}
           </span>
           <div className='w-8' />
         </div>

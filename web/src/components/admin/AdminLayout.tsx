@@ -1,5 +1,5 @@
 import { Outlet, Navigate, useLocation } from 'react-router-dom'
-import { useMe, useSettings } from '@/lib/query'
+import { useMe } from '@/lib/query'
 import { type MeResponse } from '@/lib/api'
 import { getCookie } from '@/lib/cookies'
 import { cn } from '@/lib/utils'
@@ -38,16 +38,11 @@ export function AdminLayout() {
 }
 
 function AdminShell({ me }: { me: MeResponse }) {
-  const { data: settings } = useSettings()
   const defaultOpen = getCookie('sidebar_state') !== 'false'
 
   return (
     <SidebarProvider defaultOpen={defaultOpen}>
-      <AppSidebar
-        siteName={settings?.site.name ?? 'NextNav'}
-        logoUrl={settings?.site.logoUrl}
-        me={me}
-      />
+      <AppSidebar me={me} />
       <SidebarInset
         className={cn(
           '@container/content',

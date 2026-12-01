@@ -48,6 +48,7 @@ export interface GroupDTO {
 export type CardDensity = 'loose' | 'comfortable' | 'compact' | 'dense'
 export type SidebarWidth = 'narrow' | 'normal' | 'wide'
 export type DefaultTheme = 'system' | 'light' | 'dark'
+export type LogoMode = 'text' | 'text_only' | 'image'
 export type SubCategoryLayout = 'stack' | 'tabs'
 export type CategoryInitialState = 'expanded' | 'collapsed'
 
@@ -63,6 +64,8 @@ export interface SiteDTO {
   backgroundLight: string
   backgroundDark: string
   logoUrl: string | null
+  logoMode: LogoMode
+  logoText: string
   openInNewTab: boolean
   faviconServiceUrl?: string
   defaultTheme: DefaultTheme
@@ -308,6 +311,8 @@ export const api = {
     backgroundDark: string
     openInNewTab: boolean
     faviconServiceUrl: string
+    logoMode: LogoMode
+    logoText: string
     defaultTheme: DefaultTheme
     cardDensity: CardDensity
     sidebarWidth: SidebarWidth
