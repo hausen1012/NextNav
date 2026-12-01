@@ -69,7 +69,7 @@ export function AdminSystemMaintenancePage() {
 
   return (
     <div className='max-w-2xl space-y-6'>
-      <h1 className='text-xl font-semibold tracking-tight'>运维维护</h1>
+      <h2 className='text-lg font-semibold tracking-tight'>运维维护</h2>
 
       <Card className='shadow-xs'>
         <CardHeader>

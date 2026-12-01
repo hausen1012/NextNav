@@ -131,7 +131,7 @@ export function AdminAccountSettingsPage() {
 
   return (
     <div className='max-w-3xl space-y-6'>
-      <h1 className='text-xl font-semibold tracking-tight'>账户安全</h1>
+      <h2 className='text-lg font-semibold tracking-tight'>账户安全</h2>
 
       <Card className='shadow-xs'>
         <CardHeader>

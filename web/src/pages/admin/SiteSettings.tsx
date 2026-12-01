@@ -104,7 +104,7 @@ export function AdminSiteSettingsPage() {
 
   return (
     <div className='max-w-2xl space-y-6'>
-      <h1 className='text-xl font-semibold tracking-tight'>基础设置</h1>
+      <h2 className='text-lg font-semibold tracking-tight'>基础设置</h2>
 
       <form onSubmit={save} className='space-y-6'>
         <Card className='shadow-xs'>

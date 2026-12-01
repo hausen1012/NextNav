@@ -80,7 +80,7 @@ export function AdminFetchSettingsPage() {
 
   return (
     <div className='max-w-2xl space-y-6'>
-      <h1 className='text-xl font-semibold tracking-tight'>网络请求</h1>
+      <h2 className='text-lg font-semibold tracking-tight'>网络请求</h2>
 
       <form onSubmit={save} className='space-y-6'>
         <Card className='shadow-xs'>

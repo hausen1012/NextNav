@@ -32,7 +32,7 @@ export function AdminAboutPage() {
 
   return (
     <div className='space-y-6'>
-      <h1 className='text-xl font-bold tracking-tight'>关于项目</h1>
+      <h1 className='text-2xl font-bold tracking-tight'>关于项目</h1>
 
       <Card className='shadow-xs'>
         <CardHeader>

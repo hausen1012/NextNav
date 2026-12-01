@@ -266,7 +266,7 @@ export function AdminLinksPage() {
   return (
     <div className='space-y-4'>
       <div className='flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between'>
-        <h1 className='text-xl font-bold tracking-tight'>链接管理</h1>
+        <h1 className='text-2xl font-bold tracking-tight'>链接管理</h1>
         <div className='flex items-center gap-2'>
           {checkStatus?.running ? (
             <div className='flex items-center gap-2 rounded-lg border border-amber-500/20 bg-amber-500/10 px-3 py-1.5 text-xs text-amber-600 dark:text-amber-400'>
