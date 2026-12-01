@@ -32,6 +32,7 @@ interface AppearanceMenuProps {
 }
 
 const DENSITY_OPTIONS: { value: CardDensity; label: string }[] = [
+  { value: 'loose', label: '宽松' },
   { value: 'comfortable', label: '标准' },
   { value: 'compact', label: '紧凑' },
   { value: 'dense', label: '密集' },

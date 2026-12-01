@@ -116,6 +116,19 @@ func TestSiteDisplayAndAccessSettings(t *testing.T) {
 	}
 }
 
+func TestCardDensityLooseSetting(t *testing.T) {
+	svc, _ := newTestService(t)
+	density := service.CardDensityLoose
+
+	site, err := svc.UpdateSettings(service.UpdateSettingsInput{CardDensity: &density})
+	if err != nil {
+		t.Fatalf("更新宽松密度: %v", err)
+	}
+	if site.CardDensity != density || svc.GetPublicSite().CardDensity != density {
+		t.Errorf("宽松密度未生效: 写入 %q，公开 %q", site.CardDensity, svc.GetPublicSite().CardDensity)
+	}
+}
+
 func TestSiteSettingsDefaults(t *testing.T) {
 	svc, _ := newTestService(t)
 	site := svc.GetPublicSite()

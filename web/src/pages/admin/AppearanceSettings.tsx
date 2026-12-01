@@ -148,6 +148,7 @@ export function AdminAppearanceSettingsPage() {
                 onChange={(e) => setCardDensity(e.target.value as CardDensity)}
                 className={selectClass}
               >
+                <option value='loose'>宽松</option>
                 <option value='comfortable'>标准</option>
                 <option value='compact'>紧凑</option>
                 <option value='dense'>密集</option>

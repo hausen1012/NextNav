@@ -491,6 +491,12 @@ describe('访客外观偏好', () => {
     expect(parsePreferences(JSON.stringify({ sidebarWidth: 'wide' }))).toEqual({ sidebarWidth: 'wide' })
   })
 
+  it('宽松密度偏好可解析并覆盖站点默认', () => {
+    expect(parsePreferences(JSON.stringify({ cardDensity: 'loose' }))).toEqual({ cardDensity: 'loose' })
+    savePreference('cardDensity', 'loose')
+    expect(resolveAppearance(site)).toEqual({ ...site, cardDensity: 'loose' })
+  })
+
   it('覆盖项优先于站点默认，清除后回落默认', () => {
     expect(resolveAppearance(site)).toEqual(site)
     expect(savePreference('cardDensity', 'compact')).toEqual({ cardDensity: 'compact' })

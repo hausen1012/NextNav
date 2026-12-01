@@ -45,7 +45,7 @@ export interface GroupDTO {
   categories: CategoryDTO[]
 }
 
-export type CardDensity = 'comfortable' | 'compact' | 'dense'
+export type CardDensity = 'loose' | 'comfortable' | 'compact' | 'dense'
 export type SidebarWidth = 'narrow' | 'normal' | 'wide'
 export type DefaultTheme = 'system' | 'light' | 'dark'
 export type SubCategoryLayout = 'stack' | 'tabs'

@@ -18,6 +18,7 @@ const (
 	ThemeLight  = "light"
 	ThemeDark   = "dark"
 
+	CardDensityLoose       = "loose"
 	CardDensityComfortable = "comfortable"
 	CardDensityCompact     = "compact"
 	CardDensityDense       = "dense"
@@ -130,7 +131,7 @@ func (s *Service) UpdateSettings(input UpdateSettingsInput) (PublicSiteDTO, erro
 	if input.CardDensity != nil {
 		density := strings.ToLower(strings.TrimSpace(*input.CardDensity))
 		if !validCardDensity(density) {
-			return PublicSiteDTO{}, fmt.Errorf("%w: 卡片密度需为 comfortable、compact 或 dense", ErrInvalidSetting)
+			return PublicSiteDTO{}, fmt.Errorf("%w: 卡片密度需为 loose、comfortable、compact 或 dense", ErrInvalidSetting)
 		}
 		values[settingSiteCardDensity] = density
 	}
@@ -268,7 +269,7 @@ func validTheme(v string) bool {
 }
 
 func validCardDensity(v string) bool {
-	return v == CardDensityComfortable || v == CardDensityCompact || v == CardDensityDense
+	return v == CardDensityLoose || v == CardDensityComfortable || v == CardDensityCompact || v == CardDensityDense
 }
 
 func validSidebarWidth(v string) bool {

@@ -20,7 +20,7 @@ export interface ResolvedAppearance {
 }
 
 const KEY = 'nn-preferences'
-const CARD_DENSITIES: CardDensity[] = ['comfortable', 'compact', 'dense']
+const CARD_DENSITIES: CardDensity[] = ['loose', 'comfortable', 'compact', 'dense']
 const SIDEBAR_WIDTHS: SidebarWidth[] = ['narrow', 'normal', 'wide']
 const SUB_CATEGORY_LAYOUTS: SubCategoryLayout[] = ['stack', 'tabs']
 const CATEGORY_INITIAL_STATES: CategoryInitialState[] = ['expanded', 'collapsed']
