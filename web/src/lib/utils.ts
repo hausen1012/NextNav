@@ -21,6 +21,14 @@ export function initialOf(name: string): string {
   return Array.from(trimmed)[0].toUpperCase()
 }
 
+/** 解析二级分类当前选中项：优先指定项，缺省或失效时回退第一个。 */
+export function resolveActiveSubCategory<T extends { id: number }>(
+  categories: T[],
+  selectedId?: number,
+): T | undefined {
+  return categories.find((c) => c.id === selectedId) ?? categories[0]
+}
+
 /** Host without a leading `www.`; falls back to the raw input. */
 export function hostOf(url: string): string {
   try {

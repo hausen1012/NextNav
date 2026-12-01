@@ -32,7 +32,14 @@ import {
   notifySuccess,
   subscribeToasts,
 } from './toast'
-import { extractDomain, formatFaviconUrl, hashHue, hostOf, initialOf } from './utils'
+import {
+  extractDomain,
+  formatFaviconUrl,
+  hashHue,
+  hostOf,
+  initialOf,
+  resolveActiveSubCategory,
+} from './utils'
 
 function htmlResponse(status: number, statusText: string) {
   return new Response('<!doctype html> <html> <h1>502 Bad Gateway</h1> </html>', {
@@ -385,6 +392,26 @@ describe('hostOf', () => {
 
   it('falls back to the raw input when the URL is invalid', () => {
     expect(hostOf('not a url')).toBe('not a url')
+  })
+})
+
+describe('resolveActiveSubCategory', () => {
+  const categories = [
+    { id: 3, name: '开发环境' },
+    { id: 5, name: '测试环境' },
+  ]
+
+  it('未指定时选中第一个二级分类', () => {
+    expect(resolveActiveSubCategory(categories)?.id).toBe(3)
+  })
+
+  it('保留访客已切换的二级分类', () => {
+    expect(resolveActiveSubCategory(categories, 5)?.id).toBe(5)
+  })
+
+  it('选中项失效或列表为空时回退第一个', () => {
+    expect(resolveActiveSubCategory(categories, 99)?.id).toBe(3)
+    expect(resolveActiveSubCategory([], 3)).toBeUndefined()
   })
 })
 

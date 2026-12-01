@@ -20,7 +20,7 @@ import { Logo } from '@/components/Logo'
 import { LoginDialog } from '@/components/login-dialog'
 import { LinkDialog } from '@/components/LinkDialog'
 import { getTheme, toggleTheme, type Theme } from '@/lib/theme'
-import { hostOf } from '@/lib/utils'
+import { hostOf, resolveActiveSubCategory } from '@/lib/utils'
 import {
   Search,
   X,
@@ -80,6 +80,7 @@ export function HomePage() {
 
   const [activeId, setActiveId] = useState<string>('')
   const [openGroupIds, setOpenGroupIds] = useState<Record<number, boolean>>({})
+  const [activeSubIds, setActiveSubIds] = useState<Record<number, number>>({})
   const [sidebarOpen, setSidebarOpen] = useState(false)
 
   const [theme, setThemeState] = useState<Theme>(getTheme())
@@ -253,6 +254,13 @@ export function HomePage() {
     )
   }, [qrModal.open, qrModal.url])
 
+  // 二级分类到一级分类的映射，供标签页模式下侧边栏跳转定位。
+  const subGroupMap = useMemo(() => {
+    const map = new Map<number, number>()
+    data?.groups.forEach((g) => g.categories.forEach((c) => map.set(c.id, g.id)))
+    return map
+  }, [data?.groups])
+
   // 展开所有分类选项用于表单下拉 (扁平化)
   const { flatCategoryOptions, rootCategoryOptions } = useMemo(() => {
     const flat: { id: number; name: string }[] = []
@@ -329,13 +337,24 @@ export function HomePage() {
     return { filteredGroups: groups, totalMatched: matchCount }
   }, [data?.groups, keyword])
 
+  // 标签页模式下二级分类折叠为标签；检索时恢复堆叠以展示全部命中项。
+  const tabsLayout = data?.site.subCategoryLayout === 'tabs' && !keyword.trim()
+
+  // 当前选中的二级分类，缺省取第一个。
+  const activeSubOf = (group: GroupDTO) => resolveActiveSubCategory(group.categories, activeSubIds[group.id])
+
   const scrollToCategory = (targetId: string) => {
-    setActiveId(targetId)
     setSidebarOpen(false)
-    const element = document.getElementById(targetId)
-    if (element) {
-      element.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    let scrollTarget = targetId
+    const subId = targetId.startsWith('cat-') ? Number(targetId.slice(4)) : 0
+    const groupId = subId ? subGroupMap.get(subId) : undefined
+    // 标签页模式下先切换到目标二级分类，再定位到所属一级分类。
+    if (tabsLayout && groupId) {
+      setActiveSubIds((prev) => ({ ...prev, [groupId]: subId }))
+      scrollTarget = `group-${groupId}`
     }
+    setActiveId(scrollTarget)
+    document.getElementById(scrollTarget)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
   const handleSearchSubmit = (e?: React.FormEvent) => {
@@ -593,6 +612,8 @@ export function HomePage() {
             const hasSub = group.categories && group.categories.length > 0
             const isGroupOpen = !!openGroupIds[group.id]
             const isGroupActive = activeId === `group-${group.id}`
+            // 标签页模式下高亮当前选中的标签，堆叠模式下按滚动定位高亮。
+            const activeSubId = tabsLayout ? activeSubOf(group)?.id : undefined
 
             return (
               <div key={group.id} className='space-y-0.5'>
@@ -673,7 +694,9 @@ export function HomePage() {
                 {hasSub && isGroupOpen && (
                   <div className='pl-6 space-y-0.5 pt-0.5'>
                     {group.categories.map((sub) => {
-                      const isSubActive = activeId === `cat-${sub.id}`
+                      const isSubActive = tabsLayout
+                        ? isGroupActive && sub.id === activeSubId
+                        : activeId === `cat-${sub.id}`
                       return isAdmin ? (
                         <CategoryContextMenu
                           key={sub.id}
@@ -827,7 +850,7 @@ export function HomePage() {
             )}
           </div>
 
-          <div className='space-y-10'>
+          <div className='space-y-6'>
           {isInitialEmpty ? (
             <div className='rounded-2xl border border-dashed border-zinc-300 p-12 text-center dark:border-zinc-800'>
               <p className='text-sm text-zinc-500 dark:text-zinc-400'>暂无导航链接数据。</p>
@@ -878,6 +901,7 @@ export function HomePage() {
                 ...group.links,
                 ...group.categories.flatMap((c) => c.links),
               ]
+              const groupActiveSub = tabsLayout ? activeSubOf(group) : undefined
 
               return (
                 <div
@@ -946,56 +970,98 @@ export function HomePage() {
                     </div>
                   )}
 
+                  {tabsLayout && group.categories.length > 0 && (
+                    <div className='flex flex-wrap items-center gap-1.5'>
+                      {group.categories.map((sub) => {
+                        const selected = sub.id === groupActiveSub?.id
+                        return (
+                          <button
+                            key={sub.id}
+                            type='button'
+                            aria-pressed={selected}
+                            onClick={() => setActiveSubIds((prev) => ({ ...prev, [group.id]: sub.id }))}
+                            className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
+                              selected
+                                ? 'bg-zinc-900 text-white shadow-xs dark:bg-zinc-100 dark:text-zinc-900'
+                                : 'text-zinc-500 hover:bg-zinc-200/60 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800/60 dark:hover:text-zinc-100'
+                            }`}
+                          >
+                            {sub.name}
+                          </button>
+                        )
+                      })}
+
+                      {groupActiveSub?.description && (
+                        <span className='text-xs font-normal text-zinc-400 dark:text-zinc-500'>
+                          {groupActiveSub.description}
+                        </span>
+                      )}
+
+                      {isAdmin && groupActiveSub && (
+                        <button
+                          type='button'
+                          onClick={() => openEditCategoryModal({ ...groupActiveSub, parentId: group.id })}
+                          className='ml-1 opacity-0 group-hover/root:opacity-100 focus-visible:opacity-100 flex size-6 items-center justify-center rounded-md border border-black/[0.06] bg-white text-zinc-400 hover:border-black/20 hover:text-zinc-900 dark:border-white/[0.08] dark:bg-zinc-800/80 dark:hover:text-white dark:hover:border-white/20 transition'
+                          title='编辑此二级分类'
+                        >
+                          <SquarePen className='size-3' />
+                        </button>
+                      )}
+                    </div>
+                  )}
+
                   {group.categories.map((sub) => {
-                    if (sub.links.length === 0) return null
+                    // 标签页模式仅渲染选中的二级分类，堆叠模式跳过空分类。
+                    if (tabsLayout ? sub.id !== groupActiveSub?.id : sub.links.length === 0) return null
                     return (
                       <div
                         key={sub.id}
-                        id={`cat-${sub.id}`}
-                        data-nav-section
-                        className='group/sub scroll-mt-6 space-y-3 pt-2'
+                        {...(tabsLayout ? {} : { id: `cat-${sub.id}`, 'data-nav-section': true })}
+                        className={`group/sub scroll-mt-6 space-y-3 ${tabsLayout ? '' : 'pt-2'}`}
                       >
-                        <div className='flex items-center justify-between'>
-                          <div className='flex items-center gap-2'>
-                            <CategoryIcon
-                              icon={sub.icon || sub.iconUrl}
-                              isRoot={false}
-                              className='size-3.5 text-zinc-400 dark:text-zinc-500'
-                            />
-                            <h3 className='text-sm font-semibold text-zinc-800 dark:text-zinc-200'>
-                              {sub.name}
-                            </h3>
-                            {sub.description && (
-                              <span className='text-xs text-zinc-400 dark:text-zinc-500 font-normal'>
-                                - {sub.description}
-                              </span>
-                            )}
-                          </div>
+                        {!tabsLayout && (
+                          <div className='flex items-center justify-between'>
+                            <div className='flex items-center gap-2'>
+                              <CategoryIcon
+                                icon={sub.icon || sub.iconUrl}
+                                isRoot={false}
+                                className='size-3.5 text-zinc-400 dark:text-zinc-500'
+                              />
+                              <h3 className='text-sm font-semibold text-zinc-800 dark:text-zinc-200'>
+                                {sub.name}
+                              </h3>
+                              {sub.description && (
+                                <span className='text-xs text-zinc-400 dark:text-zinc-500 font-normal'>
+                                  - {sub.description}
+                                </span>
+                              )}
+                            </div>
 
-                          <div className='flex items-center gap-1.5'>
-                            {isAdmin && (
-                              <button
-                                type='button'
-                                onClick={() => openEditCategoryModal({ ...sub, parentId: group.id })}
-                                className='opacity-0 group-hover/sub:opacity-100 focus-visible:opacity-100 flex size-6 items-center justify-center rounded-md border border-black/[0.06] bg-white text-zinc-400 hover:border-black/20 hover:text-zinc-900 dark:border-white/[0.08] dark:bg-zinc-800/80 dark:hover:text-white dark:hover:border-white/20 transition'
-                                title='编辑子分类'
-                              >
-                                <SquarePen className='size-3' />
-                              </button>
-                            )}
-                            {sub.links.length > 0 && (
-                              <button
-                                type='button'
-                                onClick={() => handleOpenAll(sub.name, sub.links)}
-                                className='opacity-0 group-hover/sub:opacity-100 focus-visible:opacity-100 flex size-6 items-center justify-center rounded-md text-zinc-400 hover:text-zinc-700 dark:text-zinc-500 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition'
-                                title={`一键打开子分类下全部 ${sub.links.length} 个链接`}
-                                aria-label={`一键打开子分类下全部 ${sub.links.length} 个链接`}
-                              >
-                                <ExternalLink className='size-3' />
-                              </button>
-                            )}
+                            <div className='flex items-center gap-1.5'>
+                              {isAdmin && (
+                                <button
+                                  type='button'
+                                  onClick={() => openEditCategoryModal({ ...sub, parentId: group.id })}
+                                  className='opacity-0 group-hover/sub:opacity-100 focus-visible:opacity-100 flex size-6 items-center justify-center rounded-md border border-black/[0.06] bg-white text-zinc-400 hover:border-black/20 hover:text-zinc-900 dark:border-white/[0.08] dark:bg-zinc-800/80 dark:hover:text-white dark:hover:border-white/20 transition'
+                                  title='编辑子分类'
+                                >
+                                  <SquarePen className='size-3' />
+                                </button>
+                              )}
+                              {sub.links.length > 0 && (
+                                <button
+                                  type='button'
+                                  onClick={() => handleOpenAll(sub.name, sub.links)}
+                                  className='opacity-0 group-hover/sub:opacity-100 focus-visible:opacity-100 flex size-6 items-center justify-center rounded-md text-zinc-400 hover:text-zinc-700 dark:text-zinc-500 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition'
+                                  title={`一键打开子分类下全部 ${sub.links.length} 个链接`}
+                                  aria-label={`一键打开子分类下全部 ${sub.links.length} 个链接`}
+                                >
+                                  <ExternalLink className='size-3' />
+                                </button>
+                              )}
+                            </div>
                           </div>
-                        </div>
+                        )}
 
                         {sub.links.length > 0 ? (
                           <div className={`grid ${cardGrid}`}>

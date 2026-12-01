@@ -66,6 +66,10 @@ func (s *Service) GetPublicSite() PublicSiteDTO {
 	if !validCardDensity(density) {
 		density = CardDensityComfortable
 	}
+	subLayout := s.siteSetting(settingSiteSubCategoryLayout, SubCategoryLayoutStack)
+	if !validSubCategoryLayout(subLayout) {
+		subLayout = SubCategoryLayoutStack
+	}
 	engines := s.searchEngines()
 	engineIndex := s.settingInt(settingSiteSearchEngine, 0)
 	if engineIndex < 0 || engineIndex > len(engines) {
@@ -83,6 +87,7 @@ func (s *Service) GetPublicSite() PublicSiteDTO {
 		FaviconServiceURL: favService,
 		DefaultTheme:      theme,
 		CardDensity:       density,
+		SubCategoryLayout: subLayout,
 		SearchEnabled:     s.siteBool(settingSiteSearchEnabled, true),
 		SearchEngines:     engines,
 		SearchEngine:      engineIndex,

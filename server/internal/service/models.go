@@ -53,6 +53,7 @@ type PublicSiteDTO struct {
 	FaviconServiceURL string            `json:"faviconServiceUrl"`
 	DefaultTheme      string            `json:"defaultTheme"`
 	CardDensity       string            `json:"cardDensity"`
+	SubCategoryLayout string            `json:"subCategoryLayout"`
 	SearchEnabled     bool              `json:"searchEnabled"`
 	SearchEngines     []SearchEngineDTO `json:"searchEngines"`
 	SearchEngine      int               `json:"searchEngine"`

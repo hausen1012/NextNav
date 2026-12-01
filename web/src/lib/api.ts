@@ -47,6 +47,7 @@ export interface GroupDTO {
 
 export type CardDensity = 'comfortable' | 'compact' | 'dense'
 export type DefaultTheme = 'system' | 'light' | 'dark'
+export type SubCategoryLayout = 'stack' | 'tabs'
 
 export interface SearchEngineDTO {
   name: string
@@ -64,6 +65,7 @@ export interface SiteDTO {
   faviconServiceUrl?: string
   defaultTheme: DefaultTheme
   cardDensity: CardDensity
+  subCategoryLayout: SubCategoryLayout
   searchEnabled: boolean
   searchEngines: SearchEngineDTO[]
   searchEngine: number
@@ -301,6 +303,7 @@ export const api = {
     faviconServiceUrl: string
     defaultTheme: DefaultTheme
     cardDensity: CardDensity
+    subCategoryLayout: SubCategoryLayout
     searchEnabled: boolean
     searchEngines: SearchEngineDTO[]
     searchEngine: number

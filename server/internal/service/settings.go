@@ -21,6 +21,9 @@ const (
 	CardDensityComfortable = "comfortable"
 	CardDensityCompact     = "compact"
 	CardDensityDense       = "dense"
+
+	SubCategoryLayoutStack = "stack"
+	SubCategoryLayoutTabs  = "tabs"
 )
 
 const (
@@ -33,16 +36,17 @@ const (
 )
 
 const (
-	settingSiteDefaultTheme  = "site.default_theme"
-	settingSiteCardDensity   = "site.card_density"
-	settingSiteSearchEnabled = "site.search_enabled"
-	settingSiteSearchEngines = "site.search_engines"
-	settingSiteSearchEngine  = "site.search_engine"
-	settingSiteAnnouncement  = "site.announcement"
-	settingSiteFooterText    = "site.footer_text"
-	settingSiteCustomCSS     = "site.custom_css"
-	settingSiteCustomJS      = "site.custom_js"
-	settingSiteRequireLogin  = "site.require_login"
+	settingSiteDefaultTheme      = "site.default_theme"
+	settingSiteCardDensity       = "site.card_density"
+	settingSiteSubCategoryLayout = "site.sub_category_layout"
+	settingSiteSearchEnabled     = "site.search_enabled"
+	settingSiteSearchEngines     = "site.search_engines"
+	settingSiteSearchEngine      = "site.search_engine"
+	settingSiteAnnouncement      = "site.announcement"
+	settingSiteFooterText        = "site.footer_text"
+	settingSiteCustomCSS         = "site.custom_css"
+	settingSiteCustomJS          = "site.custom_js"
+	settingSiteRequireLogin      = "site.require_login"
 )
 
 // SearchEngineDTO 描述前台搜索框可选的搜索引擎，URL 末尾直接拼接关键词。
@@ -69,6 +73,7 @@ type UpdateSettingsInput struct {
 	OpenInNewTab      *bool
 	DefaultTheme      *string
 	CardDensity       *string
+	SubCategoryLayout *string
 	SearchEnabled     *bool
 	SearchEngines     *[]SearchEngineDTO
 	SearchEngine      *int
@@ -115,6 +120,13 @@ func (s *Service) UpdateSettings(input UpdateSettingsInput) (PublicSiteDTO, erro
 			return PublicSiteDTO{}, fmt.Errorf("%w: 卡片密度需为 comfortable、compact 或 dense", ErrInvalidSetting)
 		}
 		values[settingSiteCardDensity] = density
+	}
+	if input.SubCategoryLayout != nil {
+		layout := strings.ToLower(strings.TrimSpace(*input.SubCategoryLayout))
+		if !validSubCategoryLayout(layout) {
+			return PublicSiteDTO{}, fmt.Errorf("%w: 二级分类展示方式需为 stack 或 tabs", ErrInvalidSetting)
+		}
+		values[settingSiteSubCategoryLayout] = layout
 	}
 	if input.SearchEnabled != nil {
 		values[settingSiteSearchEnabled] = boolSetting(*input.SearchEnabled)
@@ -227,6 +239,10 @@ func validTheme(v string) bool {
 
 func validCardDensity(v string) bool {
 	return v == CardDensityComfortable || v == CardDensityCompact || v == CardDensityDense
+}
+
+func validSubCategoryLayout(v string) bool {
+	return v == SubCategoryLayoutStack || v == SubCategoryLayoutTabs
 }
 
 // normalizeSearchEngines 校验并归一化搜索引擎列表，返回去除首尾空格后的副本。

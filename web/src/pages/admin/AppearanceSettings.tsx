@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { api, type CardDensity, type DefaultTheme, type SearchEngineDTO } from '@/lib/api'
+import { api, type CardDensity, type DefaultTheme, type SearchEngineDTO, type SubCategoryLayout } from '@/lib/api'
 import { notifyError, notifySuccess } from '@/lib/toast'
 import { useRefreshHomeData, useSettings } from '@/lib/query'
 import { Button } from '@/components/ui/button'
@@ -20,6 +20,7 @@ export function AdminAppearanceSettingsPage() {
 
   const [defaultTheme, setDefaultTheme] = useState<DefaultTheme>('system')
   const [cardDensity, setCardDensity] = useState<CardDensity>('comfortable')
+  const [subCategoryLayout, setSubCategoryLayout] = useState<SubCategoryLayout>('stack')
   const [backgroundLight, setBackgroundLight] = useState('')
   const [backgroundDark, setBackgroundDark] = useState('')
   const [searchEnabled, setSearchEnabled] = useState(true)
@@ -35,6 +36,7 @@ export function AdminAppearanceSettingsPage() {
     if (settings) {
       setDefaultTheme(settings.site.defaultTheme ?? 'system')
       setCardDensity(settings.site.cardDensity ?? 'comfortable')
+      setSubCategoryLayout(settings.site.subCategoryLayout ?? 'stack')
       setBackgroundLight(settings.site.backgroundLight ?? '')
       setBackgroundDark(settings.site.backgroundDark ?? '')
       setSearchEnabled(settings.site.searchEnabled ?? true)
@@ -75,6 +77,7 @@ export function AdminAppearanceSettingsPage() {
       const res = await api.updateSettings({
         defaultTheme,
         cardDensity,
+        subCategoryLayout,
         backgroundLight,
         backgroundDark,
         searchEnabled,
@@ -100,7 +103,7 @@ export function AdminAppearanceSettingsPage() {
       <div>
         <h1 className='text-xl font-semibold tracking-tight'>外观设置</h1>
         <p className='text-sm text-muted-foreground'>
-          配置首页的主题、卡片密度、背景色彩、搜索框、公告与自定义代码。
+          配置首页的主题、卡片密度、分类展示、背景色彩、搜索框、公告与自定义代码。
         </p>
       </div>
 
@@ -138,6 +141,30 @@ export function AdminAppearanceSettingsPage() {
                 <option value='comfortable'>标准</option>
                 <option value='compact'>紧凑</option>
                 <option value='dense'>密集</option>
+              </select>
+            </Field>
+          </CardContent>
+        </Card>
+
+        <Card className='shadow-xs'>
+          <CardHeader>
+            <CardTitle>分类展示</CardTitle>
+            <CardDescription>一级分类下二级分类的呈现方式。</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Field
+              label='二级分类'
+              htmlFor='appearance-sub-category-layout'
+              hint='标签页模式默认选中第一个二级分类，点选标签切换内容。'
+            >
+              <select
+                id='appearance-sub-category-layout'
+                value={subCategoryLayout}
+                onChange={(e) => setSubCategoryLayout(e.target.value as SubCategoryLayout)}
+                className={selectClass}
+              >
+                <option value='stack'>堆叠展开全部</option>
+                <option value='tabs'>标签页切换</option>
               </select>
             </Field>
           </CardContent>
