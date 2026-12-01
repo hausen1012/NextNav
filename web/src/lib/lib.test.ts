@@ -460,6 +460,7 @@ function memoryStorage(): Storage {
 describe('访客外观偏好', () => {
   const site = {
     cardDensity: 'comfortable' as const,
+    sidebarWidth: 'normal' as const,
     subCategoryLayout: 'stack' as const,
     categoryInitialState: 'expanded' as const,
     categoryAccordion: false,
@@ -480,12 +481,14 @@ describe('访客外观偏好', () => {
     expect(parsePreferences('[]')).toEqual({})
     expect(parsePreferences(JSON.stringify({
       cardDensity: 'huge',
+      sidebarWidth: 'huge',
       subCategoryLayout: 'tabs',
       categoryInitialState: 'hidden',
       categoryAccordion: true,
       searchEnabled: 'yes',
     }))).toEqual({ subCategoryLayout: 'tabs', categoryAccordion: true })
     expect(parsePreferences(JSON.stringify({ searchEnabled: false }))).toEqual({ searchEnabled: false })
+    expect(parsePreferences(JSON.stringify({ sidebarWidth: 'wide' }))).toEqual({ sidebarWidth: 'wide' })
   })
 
   it('覆盖项优先于站点默认，清除后回落默认', () => {
@@ -516,6 +519,7 @@ describe('访客外观偏好', () => {
     })
     expect(resolveAppearance(site)).toEqual({
       cardDensity: 'compact',
+      sidebarWidth: 'normal',
       subCategoryLayout: 'tabs',
       categoryInitialState: 'collapsed',
       categoryAccordion: true,
@@ -536,6 +540,16 @@ describe('访客外观偏好', () => {
       categoryInitialState: 'expanded',
       categoryAccordion: false,
     })
+  })
+
+  it('侧栏宽度偏好可覆盖站点默认', () => {
+    expect(resolveAppearance(site)).toEqual(site)
+    savePreference('sidebarWidth', 'wide')
+    expect(resolveAppearance(site)).toEqual({ ...site, sidebarWidth: 'wide' })
+    savePreference('sidebarWidth', 'narrow')
+    expect(resolveAppearance(site)).toEqual({ ...site, sidebarWidth: 'narrow' })
+    clearPreferences()
+    expect(resolveAppearance(site)).toEqual(site)
   })
 
   it('存储不可用时回退空偏好且不抛错', () => {

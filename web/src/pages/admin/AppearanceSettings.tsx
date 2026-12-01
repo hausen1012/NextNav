@@ -6,6 +6,7 @@ import {
   type CategoryInitialState,
   type DefaultTheme,
   type SearchEngineDTO,
+  type SidebarWidth,
   type SubCategoryLayout,
 } from '@/lib/api'
 import { notifyError, notifySuccess } from '@/lib/toast'
@@ -27,6 +28,7 @@ export function AdminAppearanceSettingsPage() {
 
   const [defaultTheme, setDefaultTheme] = useState<DefaultTheme>('system')
   const [cardDensity, setCardDensity] = useState<CardDensity>('comfortable')
+  const [sidebarWidth, setSidebarWidth] = useState<SidebarWidth>('normal')
   const [subCategoryLayout, setSubCategoryLayout] = useState<SubCategoryLayout>('stack')
   const [categoryInitialState, setCategoryInitialState] = useState<CategoryInitialState>('expanded')
   const [categoryAccordion, setCategoryAccordion] = useState(false)
@@ -45,6 +47,7 @@ export function AdminAppearanceSettingsPage() {
     if (settings) {
       setDefaultTheme(settings.site.defaultTheme ?? 'system')
       setCardDensity(settings.site.cardDensity ?? 'comfortable')
+      setSidebarWidth(settings.site.sidebarWidth ?? 'normal')
       setSubCategoryLayout(settings.site.subCategoryLayout ?? 'stack')
       setCategoryInitialState(settings.site.categoryInitialState ?? 'expanded')
       setCategoryAccordion(settings.site.categoryAccordion ?? false)
@@ -88,6 +91,7 @@ export function AdminAppearanceSettingsPage() {
       const res = await api.updateSettings({
         defaultTheme,
         cardDensity,
+        sidebarWidth,
         subCategoryLayout,
         categoryInitialState,
         categoryAccordion,
@@ -169,6 +173,19 @@ export function AdminAppearanceSettingsPage() {
               >
                 <option value='stack'>堆叠展开全部</option>
                 <option value='tabs'>标签页切换</option>
+              </select>
+            </Field>
+
+            <Field label='侧边栏宽度' htmlFor='appearance-sidebar-width'>
+              <select
+                id='appearance-sidebar-width'
+                value={sidebarWidth}
+                onChange={(e) => setSidebarWidth(e.target.value as SidebarWidth)}
+                className={selectClass}
+              >
+                <option value='narrow'>窄</option>
+                <option value='normal'>标准</option>
+                <option value='wide'>宽</option>
               </select>
             </Field>
 

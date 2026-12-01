@@ -368,6 +368,7 @@ func (a *API) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 		OpenInNewTab         *bool                      `json:"openInNewTab"`
 		DefaultTheme         *string                    `json:"defaultTheme"`
 		CardDensity          *string                    `json:"cardDensity"`
+		SidebarWidth         *string                    `json:"sidebarWidth"`
 		SubCategoryLayout    *string                    `json:"subCategoryLayout"`
 		CategoryInitialState *string                    `json:"categoryInitialState"`
 		CategoryAccordion    *bool                      `json:"categoryAccordion"`
@@ -407,6 +408,7 @@ func (a *API) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 		OpenInNewTab:         req.OpenInNewTab,
 		DefaultTheme:         req.DefaultTheme,
 		CardDensity:          req.CardDensity,
+		SidebarWidth:         req.SidebarWidth,
 		SubCategoryLayout:    req.SubCategoryLayout,
 		CategoryInitialState: req.CategoryInitialState,
 		CategoryAccordion:    req.CategoryAccordion,

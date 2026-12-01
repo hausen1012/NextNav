@@ -1,8 +1,9 @@
-import type { CardDensity, CategoryInitialState, SubCategoryLayout } from './api'
+import type { CardDensity, CategoryInitialState, SidebarWidth, SubCategoryLayout } from './api'
 
 // 访客在本机覆盖的展示偏好；缺省字段表示沿用站点默认。
 export interface VisitorPreferences {
   cardDensity?: CardDensity
+  sidebarWidth?: SidebarWidth
   subCategoryLayout?: SubCategoryLayout
   categoryInitialState?: CategoryInitialState
   categoryAccordion?: boolean
@@ -11,6 +12,7 @@ export interface VisitorPreferences {
 
 export interface ResolvedAppearance {
   cardDensity: CardDensity
+  sidebarWidth: SidebarWidth
   subCategoryLayout: SubCategoryLayout
   categoryInitialState: CategoryInitialState
   categoryAccordion: boolean
@@ -19,6 +21,7 @@ export interface ResolvedAppearance {
 
 const KEY = 'nn-preferences'
 const CARD_DENSITIES: CardDensity[] = ['comfortable', 'compact', 'dense']
+const SIDEBAR_WIDTHS: SidebarWidth[] = ['narrow', 'normal', 'wide']
 const SUB_CATEGORY_LAYOUTS: SubCategoryLayout[] = ['stack', 'tabs']
 const CATEGORY_INITIAL_STATES: CategoryInitialState[] = ['expanded', 'collapsed']
 
@@ -40,6 +43,9 @@ export function parsePreferences(raw: string | null): VisitorPreferences {
   const result: VisitorPreferences = {}
   if (CARD_DENSITIES.includes(value.cardDensity as CardDensity)) {
     result.cardDensity = value.cardDensity as CardDensity
+  }
+  if (SIDEBAR_WIDTHS.includes(value.sidebarWidth as SidebarWidth)) {
+    result.sidebarWidth = value.sidebarWidth as SidebarWidth
   }
   if (SUB_CATEGORY_LAYOUTS.includes(value.subCategoryLayout as SubCategoryLayout)) {
     result.subCategoryLayout = value.subCategoryLayout as SubCategoryLayout
@@ -95,6 +101,7 @@ export function resolveAppearance(
 ): ResolvedAppearance {
   return {
     cardDensity: preferences.cardDensity ?? site.cardDensity,
+    sidebarWidth: preferences.sidebarWidth ?? site.sidebarWidth,
     subCategoryLayout: preferences.subCategoryLayout ?? site.subCategoryLayout,
     categoryInitialState: preferences.categoryInitialState ?? site.categoryInitialState,
     categoryAccordion: preferences.categoryAccordion ?? site.categoryAccordion,

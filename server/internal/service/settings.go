@@ -27,6 +27,10 @@ const (
 
 	CategoryInitialStateExpanded  = "expanded"
 	CategoryInitialStateCollapsed = "collapsed"
+
+	SidebarWidthNarrow = "narrow"
+	SidebarWidthNormal = "normal"
+	SidebarWidthWide   = "wide"
 )
 
 const (
@@ -41,6 +45,7 @@ const (
 const (
 	settingSiteDefaultTheme         = "site.default_theme"
 	settingSiteCardDensity          = "site.card_density"
+	settingSiteSidebarWidth         = "site.sidebar_width"
 	settingSiteSubCategoryLayout    = "site.sub_category_layout"
 	settingSiteCategoryInitialState = "site.category_initial_state"
 	settingSiteCategoryAccordion    = "site.category_accordion"
@@ -78,6 +83,7 @@ type UpdateSettingsInput struct {
 	OpenInNewTab         *bool
 	DefaultTheme         *string
 	CardDensity          *string
+	SidebarWidth         *string
 	SubCategoryLayout    *string
 	CategoryInitialState *string
 	CategoryAccordion    *bool
@@ -127,6 +133,13 @@ func (s *Service) UpdateSettings(input UpdateSettingsInput) (PublicSiteDTO, erro
 			return PublicSiteDTO{}, fmt.Errorf("%w: 卡片密度需为 comfortable、compact 或 dense", ErrInvalidSetting)
 		}
 		values[settingSiteCardDensity] = density
+	}
+	if input.SidebarWidth != nil {
+		width := strings.ToLower(strings.TrimSpace(*input.SidebarWidth))
+		if !validSidebarWidth(width) {
+			return PublicSiteDTO{}, fmt.Errorf("%w: 侧边栏宽度需为 narrow、normal 或 wide", ErrInvalidSetting)
+		}
+		values[settingSiteSidebarWidth] = width
 	}
 	if input.SubCategoryLayout != nil {
 		layout := strings.ToLower(strings.TrimSpace(*input.SubCategoryLayout))
@@ -256,6 +269,10 @@ func validTheme(v string) bool {
 
 func validCardDensity(v string) bool {
 	return v == CardDensityComfortable || v == CardDensityCompact || v == CardDensityDense
+}
+
+func validSidebarWidth(v string) bool {
+	return v == SidebarWidthNarrow || v == SidebarWidthNormal || v == SidebarWidthWide
 }
 
 func validSubCategoryLayout(v string) bool {

@@ -53,6 +53,7 @@ type PublicSiteDTO struct {
 	FaviconServiceURL    string            `json:"faviconServiceUrl"`
 	DefaultTheme         string            `json:"defaultTheme"`
 	CardDensity          string            `json:"cardDensity"`
+	SidebarWidth         string            `json:"sidebarWidth"`
 	SubCategoryLayout    string            `json:"subCategoryLayout"`
 	CategoryInitialState string            `json:"categoryInitialState"`
 	CategoryAccordion    bool              `json:"categoryAccordion"`

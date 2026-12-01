@@ -66,6 +66,10 @@ func (s *Service) GetPublicSite() PublicSiteDTO {
 	if !validCardDensity(density) {
 		density = CardDensityComfortable
 	}
+	sidebarWidth := s.siteSetting(settingSiteSidebarWidth, SidebarWidthNormal)
+	if !validSidebarWidth(sidebarWidth) {
+		sidebarWidth = SidebarWidthNormal
+	}
 	subLayout := s.siteSetting(settingSiteSubCategoryLayout, SubCategoryLayoutStack)
 	if !validSubCategoryLayout(subLayout) {
 		subLayout = SubCategoryLayoutStack
@@ -91,6 +95,7 @@ func (s *Service) GetPublicSite() PublicSiteDTO {
 		FaviconServiceURL:    favService,
 		DefaultTheme:         theme,
 		CardDensity:          density,
+		SidebarWidth:         sidebarWidth,
 		SubCategoryLayout:    subLayout,
 		CategoryInitialState: categoryInitialState,
 		CategoryAccordion:    s.siteBool(settingSiteCategoryAccordion, false),

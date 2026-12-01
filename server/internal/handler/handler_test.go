@@ -1633,6 +1633,7 @@ func TestUpdateSettingsAppearanceAPI(t *testing.T) {
 		body: map[string]any{
 			"defaultTheme":         "dark",
 			"cardDensity":          "compact",
+			"sidebarWidth":         "narrow",
 			"categoryInitialState": "collapsed",
 			"categoryAccordion":    true,
 			"searchEnabled":        false,
@@ -1655,6 +1656,9 @@ func TestUpdateSettingsAppearanceAPI(t *testing.T) {
 	if site.DefaultTheme != service.ThemeDark || site.CardDensity != service.CardDensityCompact {
 		t.Errorf("外观设置未写入: %+v", site)
 	}
+	if site.SidebarWidth != service.SidebarWidthNarrow {
+		t.Errorf("侧边栏宽度未写入: %q", site.SidebarWidth)
+	}
 	if site.CategoryInitialState != service.CategoryInitialStateCollapsed || !site.CategoryAccordion {
 		t.Errorf("分类展开配置未写入: %+v", site)
 	}
@@ -1673,6 +1677,9 @@ func TestUpdateSettingsAppearanceAPI(t *testing.T) {
 	}](t, do(t, h, "GET", "/api/settings", reqOpts{})).Site
 	if public.DefaultTheme != service.ThemeDark || public.CardDensity != service.CardDensityCompact {
 		t.Errorf("公开设置未反映外观: %+v", public)
+	}
+	if public.SidebarWidth != service.SidebarWidthNarrow {
+		t.Errorf("公开设置未反映侧边栏宽度: %q", public.SidebarWidth)
 	}
 }
 

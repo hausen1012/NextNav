@@ -17,6 +17,7 @@ import {
   type CategoryInitialState,
   type GroupDTO,
   type LinkDTO,
+  type SidebarWidth,
   type SiteDTO,
   type SubCategoryLayout,
 } from '@/lib/api'
@@ -72,6 +73,13 @@ const CARD_GRID: Record<SiteDTO['cardDensity'], string> = {
   comfortable: 'grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3.5',
   compact: 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3',
   dense: 'grid-cols-2 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-2.5',
+}
+
+// 侧边栏宽度映射到侧栏与主内容区的响应式类名。
+const SIDEBAR_WIDTH: Record<SiteDTO['sidebarWidth'], { aside: string; main: string }> = {
+  narrow: { aside: 'w-52', main: 'md:ml-52' },
+  normal: { aside: 'w-60', main: 'md:ml-60' },
+  wide: { aside: 'w-72', main: 'md:ml-72' },
 }
 
 export function HomePage() {
@@ -366,6 +374,10 @@ export function HomePage() {
     setPreferences(savePreference('cardDensity', value))
   }
 
+  const handleSidebarWidthChange = (value: SidebarWidth) => {
+    setPreferences(savePreference('sidebarWidth', value))
+  }
+
   const handleSubCategoryLayoutChange = (value: SubCategoryLayout) => {
     setPreferences(savePreference('subCategoryLayout', value))
   }
@@ -549,6 +561,7 @@ export function HomePage() {
     (g) => g.links.length === 0 && g.categories.every((c) => c.links.length === 0),
   )
   const cardGrid = CARD_GRID[appearance?.cardDensity ?? 'comfortable'] ?? CARD_GRID.comfortable
+  const sidebarWidth = SIDEBAR_WIDTH[appearance?.sidebarWidth ?? data.site.sidebarWidth] ?? SIDEBAR_WIDTH.normal
   const searchEnabled = appearance?.searchEnabled ?? data.site.searchEnabled
 
   return (
@@ -566,7 +579,7 @@ export function HomePage() {
       )}
 
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-50 flex w-60 flex-col border-r border-zinc-200/80 bg-[#fafafa] transition-transform duration-300 ease-in-out dark:border-zinc-800/80 dark:bg-[#15171a] md:translate-x-0 ${
+        className={`fixed top-0 bottom-0 left-0 z-50 flex ${sidebarWidth.aside} flex-col border-r border-zinc-200/80 bg-[#fafafa] transition-transform duration-300 ease-in-out dark:border-zinc-800/80 dark:bg-[#15171a] md:translate-x-0 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -715,7 +728,7 @@ export function HomePage() {
         </nav>
       </aside>
 
-      <main className='min-h-screen flex flex-col md:ml-60 transition-all'>
+      <main className={`min-h-screen flex flex-col ${sidebarWidth.main} transition-all`}>
         <div className='sticky top-0 z-30 flex h-14 items-center justify-between border-b border-zinc-200/80 bg-white/90 px-4 backdrop-blur-md dark:border-zinc-800/80 dark:bg-[#15171a]/90 md:hidden'>
           <button
             type='button'
@@ -1089,12 +1102,14 @@ export function HomePage() {
           <AppearanceMenu
             theme={theme}
             cardDensity={appearance?.cardDensity ?? 'comfortable'}
+            sidebarWidth={appearance?.sidebarWidth ?? 'normal'}
             subCategoryLayout={appearance?.subCategoryLayout ?? 'stack'}
             categoryInitialState={categoryInitialState}
             categoryAccordion={categoryAccordion}
             searchEnabled={searchEnabled}
             onThemeChange={handleThemeChange}
             onCardDensityChange={handleCardDensityChange}
+            onSidebarWidthChange={handleSidebarWidthChange}
             onSubCategoryLayoutChange={handleSubCategoryLayoutChange}
             onCategoryInitialStateChange={handleCategoryInitialStateChange}
             onCategoryAccordionChange={handleCategoryAccordionChange}

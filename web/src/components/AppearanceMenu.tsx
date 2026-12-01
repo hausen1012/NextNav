@@ -1,5 +1,5 @@
 import { Paintbrush, RotateCcw } from 'lucide-react'
-import type { CardDensity, CategoryInitialState, SubCategoryLayout } from '@/lib/api'
+import type { CardDensity, CategoryInitialState, SidebarWidth, SubCategoryLayout } from '@/lib/api'
 import type { Theme } from '@/lib/theme'
 import { cn } from '@/lib/utils'
 import {
@@ -16,12 +16,14 @@ import {
 interface AppearanceMenuProps {
   theme: Theme
   cardDensity: CardDensity
+  sidebarWidth: SidebarWidth
   subCategoryLayout: SubCategoryLayout
   categoryInitialState: CategoryInitialState
   categoryAccordion: boolean
   searchEnabled: boolean
   onThemeChange: (theme: Theme) => void
   onCardDensityChange: (density: CardDensity) => void
+  onSidebarWidthChange: (width: SidebarWidth) => void
   onSubCategoryLayoutChange: (layout: SubCategoryLayout) => void
   onCategoryInitialStateChange: (state: CategoryInitialState) => void
   onCategoryAccordionChange: (enabled: boolean) => void
@@ -33,6 +35,12 @@ const DENSITY_OPTIONS: { value: CardDensity; label: string }[] = [
   { value: 'comfortable', label: '标准' },
   { value: 'compact', label: '紧凑' },
   { value: 'dense', label: '密集' },
+]
+
+const SIDEBAR_WIDTH_OPTIONS: { value: SidebarWidth; label: string }[] = [
+  { value: 'narrow', label: '窄' },
+  { value: 'normal', label: '标准' },
+  { value: 'wide', label: '宽' },
 ]
 
 const LAYOUT_OPTIONS: { value: SubCategoryLayout; label: string }[] = [
@@ -94,12 +102,14 @@ function ToggleItem({
 export function AppearanceMenu({
   theme,
   cardDensity,
+  sidebarWidth,
   subCategoryLayout,
   categoryInitialState,
   categoryAccordion,
   searchEnabled,
   onThemeChange,
   onCardDensityChange,
+  onSidebarWidthChange,
   onSubCategoryLayoutChange,
   onCategoryInitialStateChange,
   onCategoryAccordionChange,
@@ -157,6 +167,26 @@ export function AppearanceMenu({
           </div>
 
           <div className='flex items-center gap-3 px-2'>
+            <span className={rowLabelClass}>侧栏宽度</span>
+            <DropdownMenuRadioGroup
+              value={sidebarWidth}
+              onValueChange={(value) => onSidebarWidthChange(value as SidebarWidth)}
+              className={trackClass}
+            >
+              {SIDEBAR_WIDTH_OPTIONS.map((option) => (
+                <DropdownMenuRadioItem
+                  key={option.value}
+                  value={option.value}
+                  onSelect={keepMenuOpen}
+                  className={segmentClass}
+                >
+                  {option.label}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </div>
+
+          <div className='flex items-center gap-3 px-2'>
             <span className={rowLabelClass}>二级分类</span>
             <DropdownMenuRadioGroup
               value={subCategoryLayout}
@@ -177,7 +207,7 @@ export function AppearanceMenu({
           </div>
 
           <div className='flex items-center gap-3 px-2'>
-            <span className={rowLabelClass}>侧边栏</span>
+            <span className={rowLabelClass}>分类展开</span>
             <DropdownMenuRadioGroup
               value={categoryInitialState}
               onValueChange={(value) => onCategoryInitialStateChange(value as CategoryInitialState)}

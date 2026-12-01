@@ -50,6 +50,7 @@ func TestSiteDisplayAndAccessSettings(t *testing.T) {
 
 	theme := service.ThemeDark
 	density := service.CardDensityDense
+	sidebarWidth := service.SidebarWidthWide
 	subLayout := service.SubCategoryLayoutTabs
 	categoryState := service.CategoryInitialStateCollapsed
 	categoryAccordion := true
@@ -68,6 +69,7 @@ func TestSiteDisplayAndAccessSettings(t *testing.T) {
 	site, err := svc.UpdateSettings(service.UpdateSettingsInput{
 		DefaultTheme:         &theme,
 		CardDensity:          &density,
+		SidebarWidth:         &sidebarWidth,
 		SubCategoryLayout:    &subLayout,
 		CategoryInitialState: &categoryState,
 		CategoryAccordion:    &categoryAccordion,
@@ -86,6 +88,9 @@ func TestSiteDisplayAndAccessSettings(t *testing.T) {
 
 	if site.DefaultTheme != service.ThemeDark || site.CardDensity != service.CardDensityDense {
 		t.Errorf("外观设置未生效: %+v", site)
+	}
+	if site.SidebarWidth != service.SidebarWidthWide {
+		t.Errorf("侧边栏宽度 = %q，期望 %q", site.SidebarWidth, service.SidebarWidthWide)
 	}
 	if site.SubCategoryLayout != service.SubCategoryLayoutTabs {
 		t.Errorf("二级分类展示方式 = %q，期望 %q", site.SubCategoryLayout, service.SubCategoryLayoutTabs)
@@ -121,6 +126,9 @@ func TestSiteSettingsDefaults(t *testing.T) {
 	if site.CardDensity != service.CardDensityComfortable {
 		t.Errorf("卡片密度 = %q，期望 %q", site.CardDensity, service.CardDensityComfortable)
 	}
+	if site.SidebarWidth != service.SidebarWidthNormal {
+		t.Errorf("侧边栏宽度 = %q，期望 %q", site.SidebarWidth, service.SidebarWidthNormal)
+	}
 	if site.SubCategoryLayout != service.SubCategoryLayoutStack {
 		t.Errorf("二级分类展示方式 = %q，期望 %q", site.SubCategoryLayout, service.SubCategoryLayoutStack)
 	}
@@ -143,6 +151,7 @@ func TestSiteSettingsValidation(t *testing.T) {
 
 	badTheme := "blue"
 	badDensity := "wide"
+	badSidebarWidth := "huge"
 	badSubLayout := "carousel"
 	badCategoryState := "hidden"
 	tooMany := make([]service.SearchEngineDTO, 9)
@@ -165,6 +174,7 @@ func TestSiteSettingsValidation(t *testing.T) {
 	}{
 		{"无效主题", service.UpdateSettingsInput{DefaultTheme: &badTheme}},
 		{"无效密度", service.UpdateSettingsInput{CardDensity: &badDensity}},
+		{"无效侧边栏宽度", service.UpdateSettingsInput{SidebarWidth: &badSidebarWidth}},
 		{"无效二级分类展示方式", service.UpdateSettingsInput{SubCategoryLayout: &badSubLayout}},
 		{"无效分类初始状态", service.UpdateSettingsInput{CategoryInitialState: &badCategoryState}},
 		{"引擎过多", service.UpdateSettingsInput{SearchEngines: &tooMany}},
