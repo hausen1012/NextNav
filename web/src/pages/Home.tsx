@@ -751,13 +751,13 @@ export function HomePage() {
             <Menu className='size-5' />
           </button>
           <span
-            className={`font-bold text-zinc-900 dark:text-zinc-100 ${
+            className={`min-w-0 truncate font-bold text-zinc-900 dark:text-zinc-100 ${
               data.site.logoMode === 'text_only' ? 'text-lg' : ''
             }`}
           >
             {data.site.logoText || 'NextNav'}
           </span>
-          <div className='w-8' />
+          <div className='w-8 shrink-0' />
         </div>
 
         <div className='w-full max-w-6xl mx-auto px-6 sm:px-10 lg:px-12 py-8 space-y-10'>
@@ -1295,17 +1295,22 @@ export function HomePage() {
       )}
 
       <Dialog open={qrModal.open} onOpenChange={(open) => setQrModal((prev) => ({ ...prev, open }))}>
-        <DialogContent className='max-w-xs text-center'>
-          <DialogHeader>
+        <DialogContent className='text-center sm:max-w-xs'>
+          <DialogHeader className='min-w-0'>
             <DialogTitle className='truncate text-sm'>{qrModal.title || '链接二维码'}</DialogTitle>
             <DialogDescription className='sr-only'>扫码或复制链接以分享</DialogDescription>
           </DialogHeader>
 
-          <div className='flex flex-col items-center justify-center'>
-            <div className='rounded-xl border border-zinc-100 bg-white p-2.5 shadow-inner'>
-              <canvas ref={attachQrCanvas} width={200} height={200} className='block' />
+          <div className='flex w-full min-w-0 flex-col items-center justify-center'>
+            <div className='max-w-full rounded-xl border border-zinc-100 bg-white p-2.5 shadow-inner'>
+              <canvas
+                ref={attachQrCanvas}
+                width={200}
+                height={200}
+                className='block h-auto max-w-full'
+              />
             </div>
-            <p className='mt-3 max-w-full truncate px-2 text-xs text-muted-foreground' title={qrModal.url}>
+            <p className='mt-3 w-full min-w-0 truncate px-2 text-xs text-muted-foreground' title={qrModal.url}>
               {qrModal.url}
             </p>
           </div>

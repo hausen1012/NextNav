@@ -134,7 +134,7 @@ export function LinkCard({
             </div>
           </a>
         </TooltipTrigger>
-        <TooltipContent side='top' sideOffset={8} className='max-w-[280px] space-y-1 text-left'>
+        <TooltipContent side='top' sideOffset={8} className='max-w-[280px] space-y-1 break-words text-left'>
           <span className='block font-medium'>{linkHost(link.url)}</span>
           {descriptionTruncated && link.description ? (
             <span className='block text-primary-foreground/70'>{link.description}</span>
