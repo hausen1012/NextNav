@@ -12,6 +12,7 @@ type LinkDTO struct {
 	CategoryID    int64   `json:"categoryId"`
 	CategoryName  string  `json:"categoryName,omitempty"`
 	IsPrivate     bool    `json:"isPrivate"`
+	OpenInNewTab  *bool   `json:"openInNewTab"`
 	Status        string  `json:"status"`
 	Sort          int64   `json:"sort"`
 	LastCheckedAt *int64  `json:"lastCheckedAt"`

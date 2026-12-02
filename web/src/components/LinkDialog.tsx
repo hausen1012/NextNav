@@ -45,7 +45,11 @@ export interface LinkDialogData {
   customIconUrl?: string | null
   sort?: number
   isPrivate?: boolean
+  openInNewTab?: boolean | null
 }
+
+// 链接打开方式：inherit 跟随站点全局设置，blank 新标签页，self 当前标签页。
+type OpenMode = 'inherit' | 'blank' | 'self'
 
 interface LinkDialogProps {
   open: boolean
@@ -80,6 +84,7 @@ export function LinkDialog({
   const [previewTargetUrl, setPreviewTargetUrl] = useState('')
   const [sortWeight, setSortWeight] = useState('10')
   const [isPrivate, setIsPrivate] = useState(false)
+  const [openMode, setOpenMode] = useState<OpenMode>('inherit')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isFetchingMeta, setIsFetchingMeta] = useState(false)
   const [uploadingIcon, setUploadingIcon] = useState(false)
@@ -204,6 +209,7 @@ export function LinkDialog({
         setPreviewTargetUrl(link.url || '')
         setSortWeight(String(link.sort ?? 10))
         setIsPrivate(link.isPrivate ?? false)
+        setOpenMode(link.openInNewTab == null ? 'inherit' : link.openInNewTab ? 'blank' : 'self')
       } else {
         setTitle('')
         setUrl('')
@@ -215,6 +221,7 @@ export function LinkDialog({
         setPreviewTargetUrl('')
         setSortWeight('10')
         setIsPrivate(false)
+        setOpenMode('inherit')
       }
     }
   }, [open, link?.id])
@@ -243,6 +250,8 @@ export function LinkDialog({
 
     setIsSubmitting(true)
 
+    const openInNewTab = openMode === 'inherit' ? null : openMode === 'blank'
+
     try {
       if (isEdit && link?.id) {
         await api.updateLink(link.id, {
@@ -255,6 +264,7 @@ export function LinkDialog({
           iconUrl: iconLink.trim() || null,
           sort: sortWeight.trim() !== '' ? Number(sortWeight) : 10,
           isPrivate,
+          openInNewTab,
         })
       } else {
         const created = await api.createLink({
@@ -267,6 +277,7 @@ export function LinkDialog({
           iconUrl: iconLink.trim() || null,
           sort: sortWeight.trim() !== '' ? Number(sortWeight) : 10,
           isPrivate,
+          openInNewTab,
         })
         if (pendingIconFile) {
           // A staged upload needs the new link id, so attach it after create.
@@ -473,16 +484,29 @@ export function LinkDialog({
               />
             </Field>
 
-            <Field label='备用网址' htmlFor='link-form-backup'>
-              <Input
-                id='link-form-backup'
-                type='url'
-                value={backupUrl}
-                onChange={(e) => setBackupUrl(e.target.value)}
-                placeholder='可选镜像或内网地址'
-              />
+            <Field label='打开方式' htmlFor='link-form-open-mode'>
+              <select
+                id='link-form-open-mode'
+                value={openMode}
+                onChange={(e) => setOpenMode(e.target.value as OpenMode)}
+                className='flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30'
+              >
+                <option value='inherit'>跟随全局设置</option>
+                <option value='blank'>新标签页</option>
+                <option value='self'>当前标签页</option>
+              </select>
             </Field>
           </div>
+
+          <Field label='备用网址' htmlFor='link-form-backup'>
+            <Input
+              id='link-form-backup'
+              type='url'
+              value={backupUrl}
+              onChange={(e) => setBackupUrl(e.target.value)}
+              placeholder='可选镜像或内网地址'
+            />
+          </Field>
 
           <label htmlFor='link-form-private' className='flex cursor-pointer items-center gap-2 text-sm select-none'>
             <input

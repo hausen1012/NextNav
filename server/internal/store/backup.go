@@ -16,17 +16,18 @@ type BackupCategory struct {
 }
 
 type BackupLink struct {
-	ID          int64   `json:"id"`
-	CategoryID  int64   `json:"categoryId"`
-	Title       string  `json:"title"`
-	URL         string  `json:"url"`
-	BackupURL   *string `json:"backupUrl,omitempty"`
-	Description *string `json:"description,omitempty"`
-	IconPath    *string `json:"iconPath,omitempty"`
-	IconSource  *string `json:"iconSource,omitempty"`
-	IconURL     *string `json:"iconUrl,omitempty"`
-	Sort        int64   `json:"sort"`
-	IsPrivate   bool    `json:"isPrivate"`
+	ID           int64   `json:"id"`
+	CategoryID   int64   `json:"categoryId"`
+	Title        string  `json:"title"`
+	URL          string  `json:"url"`
+	BackupURL    *string `json:"backupUrl,omitempty"`
+	Description  *string `json:"description,omitempty"`
+	IconPath     *string `json:"iconPath,omitempty"`
+	IconSource   *string `json:"iconSource,omitempty"`
+	IconURL      *string `json:"iconUrl,omitempty"`
+	Sort         int64   `json:"sort"`
+	IsPrivate    bool    `json:"isPrivate"`
+	OpenInNewTab *bool   `json:"openInNewTab,omitempty"`
 }
 
 type BackupData struct {
@@ -108,17 +109,18 @@ func (s *Store) ExportData() (*BackupData, error) {
 	}
 	for _, l := range links {
 		data.Links = append(data.Links, BackupLink{
-			ID:          l.ID,
-			CategoryID:  l.CategoryID,
-			Title:       l.Title,
-			URL:         l.URL,
-			BackupURL:   l.BackupURL,
-			Description: l.Description,
-			IconPath:    l.IconPath,
-			IconSource:  l.IconSource,
-			IconURL:     l.IconURL,
-			Sort:        l.Sort,
-			IsPrivate:   l.IsPrivate,
+			ID:           l.ID,
+			CategoryID:   l.CategoryID,
+			Title:        l.Title,
+			URL:          l.URL,
+			BackupURL:    l.BackupURL,
+			Description:  l.Description,
+			IconPath:     l.IconPath,
+			IconSource:   l.IconSource,
+			IconURL:      l.IconURL,
+			Sort:         l.Sort,
+			IsPrivate:    l.IsPrivate,
+			OpenInNewTab: l.OpenInNewTab,
 		})
 	}
 
@@ -269,11 +271,11 @@ func (s *Store) ImportData(data *BackupData, mode string) (*ImportResult, error)
 
 		if _, err := tx.Exec(
 			`INSERT INTO link(category_id, title, url, backup_url, description, icon_path, icon_source, icon_url,
-			                  sort, is_private, last_status, host, created_at, updated_at)
-			 VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'unknown', ?, ?, ?)`,
+			                  sort, is_private, open_in_new_tab, last_status, host, created_at, updated_at)
+			 VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'unknown', ?, ?, ?)`,
 			mappedCatID, l.Title, l.URL, nullableString(l.BackupURL), nullableString(l.Description),
 			nullableString(iconPath), nullableString(iconSource), nullableString(iconURL),
-			l.Sort, priv, host, now, now,
+			l.Sort, priv, nullableBool(l.OpenInNewTab), host, now, now,
 		); err != nil {
 			if strings.Contains(err.Error(), "UNIQUE constraint failed") {
 				continue

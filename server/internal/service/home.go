@@ -182,6 +182,7 @@ func (s *Service) BuildCategoryTree(admin, withLinks bool) ([]GroupDTO, error) {
 				CustomIconURL: l.IconURL,
 				CategoryID:    l.CategoryID,
 				IsPrivate:     l.IsPrivate,
+				OpenInNewTab:  l.OpenInNewTab,
 				Status:        l.LastStatus,
 				Sort:          l.Sort,
 				LastCheckedAt: l.LastCheckedAt,

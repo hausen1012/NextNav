@@ -33,7 +33,7 @@ func TestOpenAppliesSchemaIdempotently(t *testing.T) {
 			t.Fatalf("table %s missing", table)
 		}
 	}
-	for _, column := range []string{"description", "icon_url", "http_status", "latency_ms", "error_type", "host"} {
+	for _, column := range []string{"description", "icon_url", "http_status", "latency_ms", "error_type", "host", "open_in_new_tab"} {
 		var n int
 		if err := st.DB.QueryRow(`SELECT COUNT(*) FROM pragma_table_info('link') WHERE name = ?`, column).Scan(&n); err != nil {
 			t.Fatalf("query link column %s: %v", column, err)
@@ -48,6 +48,54 @@ func TestOpenAppliesSchemaIdempotently(t *testing.T) {
 	}
 	if legacy != 0 {
 		t.Fatalf("legacy tables still exist: %d", legacy)
+	}
+
+	migrations, err := loadMigrations()
+	if err != nil {
+		t.Fatalf("load migrations: %v", err)
+	}
+	var version int
+	if err := st.DB.QueryRow(`PRAGMA user_version`).Scan(&version); err != nil {
+		t.Fatalf("read user_version: %v", err)
+	}
+	if want := migrations[len(migrations)-1].version; version != want {
+		t.Fatalf("user_version = %d, want %d", version, want)
+	}
+}
+
+func TestMigrateAlreadyPatchedDatabase(t *testing.T) {
+	dir := t.TempDir()
+	st, err := Open(dir)
+	if err != nil {
+		t.Fatalf("open store: %v", err)
+	}
+	// 模拟历史库：未记录版本号，但列已由旧版补列逻辑添加。
+	if _, err := st.DB.Exec(`PRAGMA user_version = 0`); err != nil {
+		t.Fatalf("reset user_version: %v", err)
+	}
+	if err := st.Close(); err != nil {
+		t.Fatalf("close store: %v", err)
+	}
+
+	st, err = Open(dir)
+	if err != nil {
+		t.Fatalf("reopen store: %v", err)
+	}
+	defer st.Close()
+
+	var version int
+	if err := st.DB.QueryRow(`PRAGMA user_version`).Scan(&version); err != nil {
+		t.Fatalf("read user_version: %v", err)
+	}
+	if version == 0 {
+		t.Fatal("迁移未推进 user_version")
+	}
+	var n int
+	if err := st.DB.QueryRow(`SELECT COUNT(*) FROM pragma_table_info('link') WHERE name = 'open_in_new_tab'`).Scan(&n); err != nil {
+		t.Fatalf("query link column: %v", err)
+	}
+	if n != 1 {
+		t.Fatalf("open_in_new_tab 列数量 = %d，期望 1", n)
 	}
 }
 
@@ -65,15 +113,17 @@ func TestBackupRoundTripPreservesLinkIcons(t *testing.T) {
 	iconPath := "icons/asset/ab/cd/0000000000000000.png"
 	iconSource := "upload"
 	iconURL := "https://cdn.test/icon.png"
+	openInNewTab := false
 	if _, err := st.CreateLink(&Link{
-		CategoryID: catID,
-		Title:      "L",
-		URL:        "https://a.test",
-		IconPath:   &iconPath,
-		IconSource: &iconSource,
-		IconURL:    &iconURL,
-		Sort:       10,
-		Host:       "a.test",
+		CategoryID:   catID,
+		Title:        "L",
+		URL:          "https://a.test",
+		IconPath:     &iconPath,
+		IconSource:   &iconSource,
+		IconURL:      &iconURL,
+		Sort:         10,
+		Host:         "a.test",
+		OpenInNewTab: &openInNewTab,
 	}); err != nil {
 		t.Fatalf("create link: %v", err)
 	}
@@ -90,6 +140,9 @@ func TestBackupRoundTripPreservesLinkIcons(t *testing.T) {
 		exported.IconSource == nil || *exported.IconSource != iconSource ||
 		exported.IconURL == nil || *exported.IconURL != iconURL {
 		t.Fatalf("export lost link icons: %+v", exported)
+	}
+	if exported.OpenInNewTab == nil || *exported.OpenInNewTab {
+		t.Fatalf("export lost openInNewTab: %#v", exported.OpenInNewTab)
 	}
 
 	if _, err := st.DB.Exec(`DELETE FROM link`); err != nil {
@@ -110,6 +163,9 @@ func TestBackupRoundTripPreservesLinkIcons(t *testing.T) {
 		restored.IconSource == nil || *restored.IconSource != iconSource ||
 		restored.IconURL == nil || *restored.IconURL != iconURL {
 		t.Fatalf("import lost link icons: path=%v source=%v url=%v", restored.IconPath, restored.IconSource, restored.IconURL)
+	}
+	if restored.OpenInNewTab == nil || *restored.OpenInNewTab {
+		t.Fatalf("import lost openInNewTab: %#v", restored.OpenInNewTab)
 	}
 }
 

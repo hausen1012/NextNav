@@ -27,15 +27,16 @@ func validURL(raw string) bool {
 // --- links ---
 
 type linkReq struct {
-	CategoryID  int64   `json:"categoryId"`
-	Title       string  `json:"title"`
-	URL         string  `json:"url"`
-	BackupURL   *string `json:"backupUrl"`
-	Description *string `json:"description"`
-	IconPath    *string `json:"iconPath"`
-	IconURL     *string `json:"iconUrl"`
-	Sort        *int64  `json:"sort"`
-	IsPrivate   *bool   `json:"isPrivate"`
+	CategoryID   int64   `json:"categoryId"`
+	Title        string  `json:"title"`
+	URL          string  `json:"url"`
+	BackupURL    *string `json:"backupUrl"`
+	Description  *string `json:"description"`
+	IconPath     *string `json:"iconPath"`
+	IconURL      *string `json:"iconUrl"`
+	Sort         *int64  `json:"sort"`
+	IsPrivate    *bool   `json:"isPrivate"`
+	OpenInNewTab *bool   `json:"openInNewTab"`
 }
 
 func (a *API) CreateLink(w http.ResponseWriter, r *http.Request) {
@@ -64,15 +65,16 @@ func (a *API) CreateLink(w http.ResponseWriter, r *http.Request) {
 	}
 
 	d, err := a.Service.CreateLink(service.CreateLinkInput{
-		CategoryID:  req.CategoryID,
-		Title:       req.Title,
-		URL:         req.URL,
-		BackupURL:   req.BackupURL,
-		Description: req.Description,
-		IconPath:    req.IconPath,
-		IconURL:     req.IconURL,
-		Sort:        req.Sort,
-		IsPrivate:   req.IsPrivate,
+		CategoryID:   req.CategoryID,
+		Title:        req.Title,
+		URL:          req.URL,
+		BackupURL:    req.BackupURL,
+		Description:  req.Description,
+		IconPath:     req.IconPath,
+		IconURL:      req.IconURL,
+		Sort:         req.Sort,
+		IsPrivate:    req.IsPrivate,
+		OpenInNewTab: req.OpenInNewTab,
 	})
 	if errors.Is(err, service.ErrNotFound) {
 		httpx.FailField(w, http.StatusBadRequest, "bad_request", "分类不存在", "categoryId")
@@ -102,15 +104,16 @@ func (a *API) UpdateLink(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct {
-		CategoryID  *int64                 `json:"categoryId"`
-		Title       *string                `json:"title"`
-		URL         *string                `json:"url"`
-		BackupURL   httpx.Optional[string] `json:"backupUrl"`
-		Description httpx.Optional[string] `json:"description"`
-		IconPath    httpx.Optional[string] `json:"iconPath"`
-		IconURL     httpx.Optional[string] `json:"iconUrl"`
-		Sort        *int64                 `json:"sort"`
-		IsPrivate   *bool                  `json:"isPrivate"`
+		CategoryID   *int64                 `json:"categoryId"`
+		Title        *string                `json:"title"`
+		URL          *string                `json:"url"`
+		BackupURL    httpx.Optional[string] `json:"backupUrl"`
+		Description  httpx.Optional[string] `json:"description"`
+		IconPath     httpx.Optional[string] `json:"iconPath"`
+		IconURL      httpx.Optional[string] `json:"iconUrl"`
+		Sort         *int64                 `json:"sort"`
+		IsPrivate    *bool                  `json:"isPrivate"`
+		OpenInNewTab httpx.Optional[bool]   `json:"openInNewTab"`
 	}
 	if err := httpx.DecodeJSON(r, &req); err != nil {
 		httpx.Fail(w, http.StatusBadRequest, "bad_request", "请求格式不正确")
@@ -140,15 +143,17 @@ func (a *API) UpdateLink(w http.ResponseWriter, r *http.Request) {
 
 	// 显式 null 表示清空；空串由 service 统一归一化为 nil。
 	d, err := a.Service.UpdateLink(id, service.UpdateLinkInput{
-		CategoryID:  req.CategoryID,
-		Title:       req.Title,
-		URL:         req.URL,
-		BackupURL:   req.BackupURL.ValueOrEmpty(),
-		Description: req.Description.ValueOrEmpty(),
-		IconPath:    req.IconPath.ValueOrEmpty(),
-		IconURL:     req.IconURL.ValueOrEmpty(),
-		Sort:        req.Sort,
-		IsPrivate:   req.IsPrivate,
+		CategoryID:      req.CategoryID,
+		Title:           req.Title,
+		URL:             req.URL,
+		BackupURL:       req.BackupURL.ValueOrEmpty(),
+		Description:     req.Description.ValueOrEmpty(),
+		IconPath:        req.IconPath.ValueOrEmpty(),
+		IconURL:         req.IconURL.ValueOrEmpty(),
+		Sort:            req.Sort,
+		IsPrivate:       req.IsPrivate,
+		OpenInNewTab:    req.OpenInNewTab.Value,
+		OpenInNewTabSet: req.OpenInNewTab.Set,
 	})
 	if errors.Is(err, service.ErrNotFound) {
 		httpx.FailField(w, http.StatusBadRequest, "bad_request", "分类不存在", "categoryId")

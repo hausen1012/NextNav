@@ -1612,6 +1612,77 @@ func TestPatchLinkNullableFields(t *testing.T) {
 	}
 }
 
+func TestLinkOpenInNewTab(t *testing.T) {
+	api, h := newTestAPI(t)
+	cookie := setupAdmin(t, api, true)
+
+	// 不指定时跟随站点全局设置。
+	rec := do(t, h, "POST", "/api/links", reqOpts{
+		cookie: cookie, origin: "http://example.com",
+		body: map[string]any{
+			"categoryId": 1,
+			"title":      "打开方式测试",
+			"url":        "https://example.com/open-mode",
+		},
+	})
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("create link: %d %s", rec.Code, rec.Body)
+	}
+	created := decode[service.LinkDTO](t, rec)
+	if created.OpenInNewTab != nil {
+		t.Fatalf("未指定 openInNewTab 时应为 nil，实际 %#v", created.OpenInNewTab)
+	}
+	patchPath := fmt.Sprintf("/api/links/%d", created.ID)
+
+	// 设为当前标签页。
+	rec = do(t, h, "PATCH", patchPath, reqOpts{
+		cookie: cookie, origin: "http://example.com",
+		body: map[string]any{"openInNewTab": false},
+	})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("patch false: %d %s", rec.Code, rec.Body)
+	}
+	if got := decode[service.LinkDTO](t, rec).OpenInNewTab; got == nil || *got {
+		t.Fatalf("openInNewTab 应为 false，实际 %#v", got)
+	}
+
+	// 字段缺失时保留原值。
+	rec = do(t, h, "PATCH", patchPath, reqOpts{
+		cookie: cookie, origin: "http://example.com",
+		body: map[string]any{"title": "改名"},
+	})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("patch title: %d %s", rec.Code, rec.Body)
+	}
+	if got := decode[service.LinkDTO](t, rec).OpenInNewTab; got == nil || *got {
+		t.Fatalf("省略 openInNewTab 时应保留 false，实际 %#v", got)
+	}
+
+	// 设为新标签页。
+	rec = do(t, h, "PATCH", patchPath, reqOpts{
+		cookie: cookie, origin: "http://example.com",
+		body: map[string]any{"openInNewTab": true},
+	})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("patch true: %d %s", rec.Code, rec.Body)
+	}
+	if got := decode[service.LinkDTO](t, rec).OpenInNewTab; got == nil || !*got {
+		t.Fatalf("openInNewTab 应为 true，实际 %#v", got)
+	}
+
+	// 显式 null 恢复为跟随全局设置。
+	rec = do(t, h, "PATCH", patchPath, reqOpts{
+		cookie: cookie, origin: "http://example.com",
+		body: map[string]any{"openInNewTab": nil},
+	})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("patch null: %d %s", rec.Code, rec.Body)
+	}
+	if got := decode[service.LinkDTO](t, rec).OpenInNewTab; got != nil {
+		t.Fatalf("openInNewTab 应恢复为 nil，实际 %#v", got)
+	}
+}
+
 func TestHomeCacheScopeHeaders(t *testing.T) {
 	api, h := newTestAPI(t)
 	if err := api.Service.InitAdmin("admin", "nextnav123", false); err != nil {

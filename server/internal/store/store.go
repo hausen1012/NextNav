@@ -2,17 +2,24 @@ package store
 
 import (
 	"database/sql"
-	_ "embed"
+	"embed"
 	"fmt"
+	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
+	"sort"
+	"strconv"
+	"strings"
 	"time"
 
 	_ "modernc.org/sqlite"
 )
 
-//go:embed migrations/0001_init.sql
-var initSchema string
+//go:embed migrations/*.sql
+var migrationFS embed.FS
+
+const migrationDir = "migrations"
 
 // Store wraps the SQLite connection plus the data directory layout.
 type Store struct {
@@ -53,17 +60,106 @@ func Open(dataDir string) (*Store, error) {
 		return nil, fmt.Errorf("ping sqlite: %w", err)
 	}
 
-	if _, err := db.Exec(initSchema); err != nil {
-		return nil, fmt.Errorf("apply schema: %w", err)
-	}
-	if _, err := db.Exec(`UPDATE link SET last_status = 'dead' WHERE last_status = 'warn'`); err != nil {
-		return nil, fmt.Errorf("migrate warn status: %w", err)
+	if err := applyMigrations(db); err != nil {
+		return nil, err
 	}
 
 	return &Store{DB: db, DataDir: dataDir}, nil
 }
 
 func (s *Store) Close() error { return s.DB.Close() }
+
+// migration 是 migrations 目录下按文件名数字前缀排序的单个变更脚本。
+type migration struct {
+	version int
+	name    string
+	sql     string
+}
+
+// loadMigrations 读取全部迁移脚本并按版本升序排列。
+func loadMigrations() ([]migration, error) {
+	entries, err := fs.ReadDir(migrationFS, migrationDir)
+	if err != nil {
+		return nil, fmt.Errorf("read migrations: %w", err)
+	}
+	list := make([]migration, 0, len(entries))
+	for _, entry := range entries {
+		name := entry.Name()
+		if entry.IsDir() || !strings.HasSuffix(name, ".sql") {
+			continue
+		}
+		version, err := migrationVersion(name)
+		if err != nil {
+			return nil, err
+		}
+		script, err := migrationFS.ReadFile(path.Join(migrationDir, name))
+		if err != nil {
+			return nil, fmt.Errorf("read migration %s: %w", name, err)
+		}
+		list = append(list, migration{version: version, name: name, sql: string(script)})
+	}
+	sort.Slice(list, func(i, j int) bool { return list[i].version < list[j].version })
+	for i := 1; i < len(list); i++ {
+		if list[i].version == list[i-1].version {
+			return nil, fmt.Errorf("duplicate migration version %d: %s", list[i].version, list[i].name)
+		}
+	}
+	return list, nil
+}
+
+// migrationVersion 从 0002_link_open_in_new_tab.sql 形式的文件名解析版本号。
+func migrationVersion(name string) (int, error) {
+	idx := strings.IndexByte(name, '_')
+	if idx <= 0 {
+		return 0, fmt.Errorf("invalid migration name %q", name)
+	}
+	version, err := strconv.Atoi(name[:idx])
+	if err != nil || version <= 0 {
+		return 0, fmt.Errorf("invalid migration version in %q", name)
+	}
+	return version, nil
+}
+
+// applyMigrations 依次执行版本号高于 PRAGMA user_version 的脚本。
+func applyMigrations(db *sql.DB) error {
+	migrations, err := loadMigrations()
+	if err != nil {
+		return err
+	}
+	var current int
+	if err := db.QueryRow(`PRAGMA user_version`).Scan(&current); err != nil {
+		return fmt.Errorf("read schema version: %w", err)
+	}
+	for _, m := range migrations {
+		if m.version <= current {
+			continue
+		}
+		if err := applyMigration(db, m); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// applyMigration 在事务内执行单个脚本并推进版本号。
+// 列已存在时 SQLite 报 duplicate column name，说明该变更已由历史版本补齐，按已应用处理。
+func applyMigration(db *sql.DB, m migration) error {
+	tx, err := db.Begin()
+	if err != nil {
+		return fmt.Errorf("begin migration %s: %w", m.name, err)
+	}
+	defer tx.Rollback()
+
+	if _, err := tx.Exec(m.sql); err != nil {
+		if !strings.Contains(err.Error(), "duplicate column name") {
+			return fmt.Errorf("apply migration %s: %w", m.name, err)
+		}
+	}
+	if _, err := tx.Exec(fmt.Sprintf(`PRAGMA user_version = %d`, m.version)); err != nil {
+		return fmt.Errorf("set schema version %d: %w", m.version, err)
+	}
+	return tx.Commit()
+}
 
 // moveLegacyDB moves a database created before data/db existed into its new
 // location, including the WAL sidecar files. It does nothing when the new

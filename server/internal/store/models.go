@@ -37,6 +37,7 @@ type Link struct {
 	IconURL       *string
 	Sort          int64
 	IsPrivate     bool
+	OpenInNewTab  *bool // nil 表示跟随站点全局设置
 	LastStatus    string
 	LastCheckedAt *int64
 	Host          string
@@ -65,6 +66,24 @@ func nullableString(s *string) any {
 		return nil
 	}
 	return *s
+}
+
+func nilIfNullBool(b sql.NullInt64) *bool {
+	if !b.Valid {
+		return nil
+	}
+	v := b.Int64 == 1
+	return &v
+}
+
+func nullableBool(b *bool) any {
+	if b == nil {
+		return nil
+	}
+	if *b {
+		return 1
+	}
+	return 0
 }
 
 func nullableInt64(i *int64) any {

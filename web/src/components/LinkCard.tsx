@@ -54,8 +54,11 @@ export function LinkCard({
     return () => observer.disconnect()
   }, [link.description])
 
+  // 链接级设置优先，未设置时跟随站点全局配置。
+  const openInNewTab = link.openInNewTab ?? newTab
+
   const openURL = (url: string) => {
-    window.open(url, newTab ? '_blank' : '_self', newTab ? 'noopener,noreferrer' : undefined)
+    window.open(url, openInNewTab ? '_blank' : '_self', openInNewTab ? 'noopener,noreferrer' : undefined)
     setMenuPos(null)
   }
 
@@ -96,8 +99,8 @@ export function LinkCard({
         <TooltipTrigger asChild>
           <a
             href={link.url}
-            target={newTab ? '_blank' : undefined}
-            rel={newTab ? 'noopener noreferrer' : undefined}
+            target={openInNewTab ? '_blank' : undefined}
+            rel={openInNewTab ? 'noopener noreferrer' : undefined}
             onContextMenu={handleContextMenu}
             onClick={(e) => {
               if (consumeLongPress()) e.preventDefault()

@@ -9,27 +9,30 @@ import (
 )
 
 type CreateLinkInput struct {
-	CategoryID  int64
-	Title       string
-	URL         string
-	BackupURL   *string
-	Description *string
-	IconPath    *string
-	IconURL     *string
-	Sort        *int64
-	IsPrivate   *bool
+	CategoryID   int64
+	Title        string
+	URL          string
+	BackupURL    *string
+	Description  *string
+	IconPath     *string
+	IconURL      *string
+	Sort         *int64
+	IsPrivate    *bool
+	OpenInNewTab *bool
 }
 
 type UpdateLinkInput struct {
-	CategoryID  *int64
-	Title       *string
-	URL         *string
-	BackupURL   *string
-	Description *string
-	IconPath    *string
-	IconURL     *string
-	Sort        *int64
-	IsPrivate   *bool
+	CategoryID      *int64
+	Title           *string
+	URL             *string
+	BackupURL       *string
+	Description     *string
+	IconPath        *string
+	IconURL         *string
+	Sort            *int64
+	IsPrivate       *bool
+	OpenInNewTab    *bool // nil 表示跟随站点全局设置
+	OpenInNewTabSet bool  // 为 true 时才写入 OpenInNewTab
 }
 
 func cleanIconURL(raw *string) *string {
@@ -92,18 +95,19 @@ func (s *Service) CreateLink(input CreateLinkInput) (*LinkDTO, error) {
 	}
 
 	l := &store.Link{
-		CategoryID:  input.CategoryID,
-		Title:       input.Title,
-		URL:         input.URL,
-		BackupURL:   input.BackupURL,
-		Description: input.Description,
-		IconPath:    iconPath,
-		IconSource:  iconSource,
-		IconURL:     cleanIconURL(input.IconURL),
-		Sort:        sortVal,
-		IsPrivate:   priv,
-		LastStatus:  "unknown",
-		Host:        host,
+		CategoryID:   input.CategoryID,
+		Title:        input.Title,
+		URL:          input.URL,
+		BackupURL:    input.BackupURL,
+		Description:  input.Description,
+		IconPath:     iconPath,
+		IconSource:   iconSource,
+		IconURL:      cleanIconURL(input.IconURL),
+		Sort:         sortVal,
+		IsPrivate:    priv,
+		OpenInNewTab: input.OpenInNewTab,
+		LastStatus:   "unknown",
+		Host:         host,
 	}
 
 	id, err := s.store.CreateLink(l)
@@ -168,6 +172,11 @@ func (s *Service) UpdateLink(id int64, input UpdateLinkInput) (*LinkDTO, error) 
 		sortVal = *input.Sort
 	}
 
+	openInNewTab := cur.OpenInNewTab
+	if input.OpenInNewTabSet {
+		openInNewTab = input.OpenInNewTab
+	}
+
 	host := hostOf(linkURL)
 
 	iconPath := cur.IconPath
@@ -190,18 +199,19 @@ func (s *Service) UpdateLink(id int64, input UpdateLinkInput) (*LinkDTO, error) 
 	}
 
 	l := &store.Link{
-		ID:          id,
-		CategoryID:  catID,
-		Title:       title,
-		URL:         linkURL,
-		BackupURL:   backupURL,
-		Description: desc,
-		IconPath:    iconPath,
-		IconSource:  iconSource,
-		IconURL:     iconURL,
-		Sort:        sortVal,
-		IsPrivate:   priv,
-		Host:        host,
+		ID:           id,
+		CategoryID:   catID,
+		Title:        title,
+		URL:          linkURL,
+		BackupURL:    backupURL,
+		Description:  desc,
+		IconPath:     iconPath,
+		IconSource:   iconSource,
+		IconURL:      iconURL,
+		Sort:         sortVal,
+		IsPrivate:    priv,
+		OpenInNewTab: openInNewTab,
+		Host:         host,
 	}
 
 	if err := s.store.UpdateLink(l); err != nil {
@@ -255,6 +265,7 @@ func (s *Service) toLinkDTOWith(l *store.Link, catName, faviconService string) *
 		CategoryID:    l.CategoryID,
 		CategoryName:  catName,
 		IsPrivate:     l.IsPrivate,
+		OpenInNewTab:  l.OpenInNewTab,
 		Status:        l.LastStatus,
 		Sort:          l.Sort,
 		LastCheckedAt: l.LastCheckedAt,

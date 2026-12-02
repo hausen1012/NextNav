@@ -1,6 +1,6 @@
 # 数据模型
 
-数据存储在 SQLite 中，表结构由 `server/internal/store/migrations/0001_init.sql` 定义，启动时幂等创建。
+数据存储在 SQLite 中，表结构由 `server/internal/store/migrations/` 下的 SQL 脚本定义，文件名数字前缀即版本号；启动时读取 `PRAGMA user_version`，按顺序执行尚未应用的脚本。结构调整一律新增迁移文件，不修改已发布的脚本。
 
 ## 当前表
 
@@ -53,6 +53,7 @@
 | `icon_path` / `icon_source` / `icon_url` | 图标路径、来源与原始地址 |
 | `sort` | 排序值 |
 | `is_private` | 是否私有 |
+| `open_in_new_tab` | 打开方式：`1` 新标签页，`0` 当前标签页，`NULL` 跟随站点全局设置 |
 | `last_status` | 最近检测状态 |
 | `last_checked_at` | 最近检测时间 |
 | `http_status` / `latency_ms` / `error_type` | 最近检测的 HTTP 状态、耗时与错误类型 |
