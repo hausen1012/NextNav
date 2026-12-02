@@ -123,9 +123,10 @@ export function AdminAccountSettingsPage() {
     }
   }
 
-  const copyToken = async (text: string) => {
-    if (!(await tokenCopy.copy(text))) {
-      notifyError('复制令牌失败，请重试')
+  // 复制「服务地址 + 令牌」两行，浏览器插件一次粘贴即可连接。
+  const copyConnection = async (token: string) => {
+    if (!(await tokenCopy.copy(`${window.location.origin}\n${token}`))) {
+      notifyError('复制失败，请重试')
     }
   }
 
@@ -253,8 +254,8 @@ export function AdminAccountSettingsPage() {
                 variant='ghost'
                 size='icon'
                 className='size-7 shrink-0'
-                onClick={() => copyToken(token)}
-                title='复制令牌'
+                onClick={() => copyConnection(token)}
+                title='复制服务地址与令牌'
               >
                 {tokenCopy.state === 'copied' ? <Check className='size-3.5 text-emerald-600' /> : <Copy className='size-3.5' />}
               </Button>
