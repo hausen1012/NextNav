@@ -2,6 +2,8 @@
 node_modules/
 web/dist/
 web/dev-dist/
+extension/.output/
+extension/.wxt/
 server/cmd/nextnav/web/*
 !server/cmd/nextnav/web/.gitkeep
 bin/

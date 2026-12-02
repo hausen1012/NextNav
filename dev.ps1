@@ -241,6 +241,15 @@ function Invoke-Test {
         if ($LASTEXITCODE -ne 0) { throw 'typecheck failed' }
         npm run test
     } finally { Pop-Location }
+
+    Write-Banner 'Extension typecheck and tests'
+    Push-Location (Join-Path $Root 'extension')
+    try {
+        if (-not (Test-Path 'node_modules')) { npm ci --no-audit --no-fund }
+        npm run typecheck
+        if ($LASTEXITCODE -ne 0) { throw 'extension typecheck failed' }
+        npm run test
+    } finally { Pop-Location }
 }
 
 switch ($Mode) {

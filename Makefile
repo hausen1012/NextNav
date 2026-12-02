@@ -1,4 +1,4 @@
-.PHONY: dev build embed test docker
+.PHONY: dev build embed test ext docker
 
 # Prefer ./dev.ps1 or ./dev.sh — they handle dependency installation and
 # process supervision. These targets remain for CI or manual use.
@@ -23,6 +23,11 @@ embed:
 test:
 	cd server && go test ./...
 	cd web && npm run test
+	cd extension && npm test
+
+# Browser extension bundle; output in extension/.output.
+ext:
+	cd extension && npm ci --no-audit --no-fund && npm run build
 
 docker:
 	docker compose up --build

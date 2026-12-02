@@ -61,3 +61,33 @@ jobs:
       - name: Test
         working-directory: web
         run: npm test
+
+  extension:
+    name: Extension typecheck, test & build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: extension/package-lock.json
+
+      - name: Install dependencies
+        working-directory: extension
+        run: npm ci --no-audit --no-fund
+
+      - name: Typecheck
+        working-directory: extension
+        run: npm run typecheck
+
+      - name: Test
+        working-directory: extension
+        run: npm test
+
+      - name: Build
+        working-directory: extension
+        run: npm run build

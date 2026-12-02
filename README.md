@@ -45,6 +45,21 @@ make build      # 前端构建 → 内嵌 → bin/nextnav
 make test       # Go + 前端测试
 ```
 
+## 浏览器扩展
+
+`extension/` 是 Chrome / Edge / Firefox 扩展，通过 API 令牌连接自建站点，支持收藏当前页、工具栏搜索与右键收藏。
+
+```bash
+cd extension
+npm install
+npm run dev      # 启动带热更新的调试浏览器
+npm run build    # 产物在 .output/chrome-mv3
+```
+
+安装：打开 `chrome://extensions`，开启开发者模式，选择「加载已解压的扩展程序」并指向 `.output/chrome-mv3`。
+
+配置：管理端「设置 → 账户安全」生成 API 访问令牌，填入扩展设置页的服务地址与令牌后保存；保存时浏览器会申请该域名的访问权限。
+
 ## 部署
 
 ### Docker Compose 本地构建
