@@ -27,10 +27,12 @@ jobs:
         working-directory: extension
         run: npm ci --no-audit --no-fund
 
-      # 打包产物为可直接上传扩展商店的 zip。
+      # 同时产出 Chrome 与 Firefox 包，Firefox 构建附带上架用源码包。
       - name: Build bundle
         working-directory: extension
-        run: npm run zip
+        run: |
+          npm run zip
+          npx wxt zip -b firefox
 
       - name: Upload release asset
         env:
