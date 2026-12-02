@@ -352,12 +352,12 @@ export function AdminAppearanceSettingsPage() {
                 onChange={(e) => setSubCategoryLayout(e.target.value as SubCategoryLayout)}
                 className={selectClass}
               >
-                <option value='stack'>堆叠展开全部</option>
-                <option value='tabs'>标签页切换</option>
+                <option value='stack'>堆叠</option>
+                <option value='tabs'>标签页</option>
               </select>
             </Field>
 
-            <Field label='侧边栏宽度' htmlFor='appearance-sidebar-width'>
+            <Field label='侧栏宽度' htmlFor='appearance-sidebar-width'>
               <select
                 id='appearance-sidebar-width'
                 value={sidebarWidth}
@@ -370,15 +370,19 @@ export function AdminAppearanceSettingsPage() {
               </select>
             </Field>
 
-            <Field label='侧边栏初始状态' htmlFor='appearance-category-initial-state'>
+            <Field
+              label='分类展开'
+              htmlFor='appearance-category-initial-state'
+              hint='分类侧栏的默认展开状态'
+            >
               <select
                 id='appearance-category-initial-state'
                 value={categoryInitialState}
                 onChange={(e) => setCategoryInitialState(e.target.value as CategoryInitialState)}
                 className={selectClass}
               >
-                <option value='expanded'>全部展开</option>
-                <option value='collapsed'>全部收缩</option>
+                <option value='expanded'>全展开</option>
+                <option value='collapsed'>全收缩</option>
               </select>
             </Field>
 
@@ -395,7 +399,7 @@ export function AdminAppearanceSettingsPage() {
                   htmlFor='appearance-category-accordion'
                   className='text-sm text-foreground select-none cursor-pointer'
                 >
-                  展开一个分类时收缩其他分类
+                  展开时收缩其他分类
                 </label>
               </div>
             )}
@@ -447,7 +451,7 @@ export function AdminAppearanceSettingsPage() {
 
         <Card className='shadow-xs'>
           <CardHeader>
-            <CardTitle>搜索框</CardTitle>
+            <CardTitle>搜索栏</CardTitle>
           </CardHeader>
           <CardContent className='space-y-4'>
             <div className='flex items-center gap-2'>
@@ -459,7 +463,7 @@ export function AdminAppearanceSettingsPage() {
                 className='size-4 rounded border-input text-primary focus:ring-ring'
               />
               <label htmlFor='appearance-search-enabled' className='text-sm text-foreground select-none cursor-pointer'>
-                显示搜索框
+                显示搜索栏
               </label>
             </div>
 
