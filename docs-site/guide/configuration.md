@@ -8,7 +8,7 @@
 |---|---|---|
 | `HOST` | 空 | 后端监听地址 |
 | `PORT` | `8787`（容器内 `3000`） | 后端监听端口 |
-| `DATA_DIR` | `./data` | 数据目录 |
+| `DATA_DIR` | `./data` | 数据目录，数据库在 `db/`、图标在 `icons/` |
 | `ADMIN_USERNAME` | `admin` | 初始管理员用户名（1–32 字符） |
 | `ADMIN_PASSWORD` | `admin123` | 初始管理员密码（至少 8 位） |
 | `IMPORT_SAMPLE_DATA` | `false` | 首次启动是否导入示例数据，`1` / `true` / `yes` 为真 |

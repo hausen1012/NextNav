@@ -1,6 +1,10 @@
 package store
 
-import "testing"
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
 
 func TestOpenAppliesSchemaIdempotently(t *testing.T) {
 	dir := t.TempDir()
@@ -176,6 +180,51 @@ func TestBackupExcludesAPIToken(t *testing.T) {
 	}
 	if got := st.GetSetting("site.title", ""); got != "Imported" {
 		t.Fatalf("regular setting not imported: %q", got)
+	}
+}
+
+func TestOpenKeepsDBUnderDataDbDir(t *testing.T) {
+	dir := t.TempDir()
+	st, err := Open(dir)
+	if err != nil {
+		t.Fatalf("open store: %v", err)
+	}
+	defer st.Close()
+
+	if _, err := os.Stat(filepath.Join(dir, "db", "nextnav.db")); err != nil {
+		t.Fatalf("db file not in data/db: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "nextnav.db")); !os.IsNotExist(err) {
+		t.Fatalf("db file should not stay in data root, stat err = %v", err)
+	}
+}
+
+func TestMoveLegacyDBMovesSidecars(t *testing.T) {
+	dir := t.TempDir()
+	dbDir := filepath.Join(dir, "db")
+	if err := os.MkdirAll(dbDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"nextnav.db", "nextnav.db-wal", "nextnav.db-shm"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(name), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if err := moveLegacyDB(dir, filepath.Join(dbDir, "nextnav.db")); err != nil {
+		t.Fatalf("move legacy db: %v", err)
+	}
+	for _, name := range []string{"nextnav.db", "nextnav.db-wal", "nextnav.db-shm"} {
+		data, err := os.ReadFile(filepath.Join(dbDir, name))
+		if err != nil {
+			t.Fatalf("read moved %s: %v", name, err)
+		}
+		if string(data) != name {
+			t.Fatalf("moved %s content = %q", name, data)
+		}
+		if _, err := os.Stat(filepath.Join(dir, name)); !os.IsNotExist(err) {
+			t.Fatalf("legacy %s still in data root, stat err = %v", name, err)
+		}
 	}
 }
 

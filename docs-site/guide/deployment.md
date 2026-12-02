@@ -33,6 +33,6 @@ docker run -d \
 
 ## 数据目录
 
-SQLite 数据库与上传图标保存在 `DATA_DIR`（默认 `./data`，容器内 `/app/data`）。备份与恢复通过管理端的导出、导入完成。日志只写 stdout，由 Docker 日志驱动收集。
+数据库位于 `DATA_DIR/db`，上传图标位于 `DATA_DIR/icons`（`DATA_DIR` 默认 `./data`，容器内 `/app/data`）。备份与恢复通过管理端的导出、导入完成。日志只写 stdout，由 Docker 日志驱动收集。
 
 反向代理与 HTTPS 不在项目范围内，按需在容器前自行配置。

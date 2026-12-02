@@ -20,14 +20,20 @@ type Store struct {
 	DataDir string
 }
 
-// Open creates the data directory, opens (or creates) the database and applies
-// the schema idempotently.
+// Open creates the data directory layout, opens (or creates) the database and
+// applies the schema idempotently. The database lives in data/db, icons in data/icons.
 func Open(dataDir string) (*Store, error) {
 	if err := os.MkdirAll(filepath.Join(dataDir, "icons"), 0o755); err != nil {
 		return nil, fmt.Errorf("create data dir: %w", err)
 	}
+	dbPath := filepath.Join(dataDir, "db", "nextnav.db")
+	if err := os.MkdirAll(filepath.Dir(dbPath), 0o755); err != nil {
+		return nil, fmt.Errorf("create db dir: %w", err)
+	}
+	if err := moveLegacyDB(dataDir, dbPath); err != nil {
+		return nil, err
+	}
 
-	dbPath := filepath.Join(dataDir, "nextnav.db")
 	dsn := "file:" + filepath.ToSlash(dbPath) +
 		"?_pragma=foreign_keys(1)" +
 		"&_pragma=journal_mode(WAL)" +
@@ -58,6 +64,35 @@ func Open(dataDir string) (*Store, error) {
 }
 
 func (s *Store) Close() error { return s.DB.Close() }
+
+// moveLegacyDB moves a database created before data/db existed into its new
+// location, including the WAL sidecar files. It does nothing when the new
+// database already exists; the caller guarantees the connection is not open yet.
+func moveLegacyDB(dataDir, dbPath string) error {
+	if _, err := os.Stat(dbPath); err == nil {
+		return nil
+	} else if !os.IsNotExist(err) {
+		return fmt.Errorf("stat db: %w", err)
+	}
+
+	legacy := filepath.Join(dataDir, "nextnav.db")
+	if _, err := os.Stat(legacy); err != nil {
+		if os.IsNotExist(err) {
+			return nil
+		}
+		return fmt.Errorf("stat legacy db: %w", err)
+	}
+	for _, suffix := range []string{"", "-wal", "-shm"} {
+		from := legacy + suffix
+		if _, err := os.Stat(from); err != nil {
+			continue
+		}
+		if err := os.Rename(from, dbPath+suffix); err != nil {
+			return fmt.Errorf("move legacy db %s: %w", from, err)
+		}
+	}
+	return nil
+}
 
 // DeleteSetting removes a setting key.
 func (s *Store) DeleteSetting(key string) error {

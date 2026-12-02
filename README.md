@@ -68,7 +68,7 @@ docker run -d \
 
 镜像同时提供 `vX.Y.Z` 与 `X.Y` 版本标签，生产环境建议固定版本号。
 
-数据（SQLite 与上传图标）保存在 `./data`，日志只写 stdout，由 Docker 日志驱动收集。
+数据保存在 `./data`：数据库在 `./data/db`，上传图标在 `./data/icons`。日志只写 stdout，由 Docker 日志驱动收集。
 
 反向代理与 HTTPS 不在本项目范围内；需要的话在容器前面自行加一层。
 
