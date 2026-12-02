@@ -1,8 +1,8 @@
-import { Loader2, X } from 'lucide-react'
+import { Link2, Loader2, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { errorText } from '../lib/api'
 import { createAuthorizedApi } from '../lib/client'
-import { categoryOptions, groupCategoryOptions } from '../lib/nav'
+import { categoryOptions, groupCategoryOptions, isSavableUrl } from '../lib/nav'
 import type { ExtensionSettings } from '../lib/settings'
 import type { GroupDTO, LinkDTO } from '../lib/types'
 import { Button, Input, Textarea } from './ui'
@@ -15,9 +15,10 @@ interface LinkSheetProps {
   onChanged: () => void
 }
 
-// 首页链接的编辑面板：标题、描述、所属分类、私有与删除。
+// 首页链接的编辑面板：名称、网址、描述、所属分类、私有与删除。
 export function LinkSheet({ link, groups, settings, onClose, onChanged }: LinkSheetProps) {
   const [title, setTitle] = useState('')
+  const [url, setUrl] = useState('')
   const [description, setDescription] = useState('')
   const [categoryId, setCategoryId] = useState<number | null>(null)
   const [isPrivate, setIsPrivate] = useState(false)
@@ -30,6 +31,7 @@ export function LinkSheet({ link, groups, settings, onClose, onChanged }: LinkSh
   useEffect(() => {
     if (!link) return
     setTitle(link.title)
+    setUrl(link.url)
     setDescription(link.description ?? '')
     setCategoryId(link.categoryId)
     setIsPrivate(link.isPrivate)
@@ -46,6 +48,11 @@ export function LinkSheet({ link, groups, settings, onClose, onChanged }: LinkSh
       setError('链接名称不能为空')
       return
     }
+    const target = url.trim()
+    if (!isSavableUrl(target)) {
+      setError('请填写 http 或 https 网址')
+      return
+    }
     if (!categoryId) {
       setError('请选择所属分类')
       return
@@ -56,6 +63,7 @@ export function LinkSheet({ link, groups, settings, onClose, onChanged }: LinkSh
       const api = await createAuthorizedApi(settings)
       await api.updateLink(link.id, {
         title: trimmed,
+        url: target,
         description: description.trim() || null,
         categoryId,
         isPrivate,
@@ -133,6 +141,21 @@ export function LinkSheet({ link, groups, settings, onClose, onChanged }: LinkSh
                 onChange={event => setTitle(event.target.value)}
                 placeholder='链接名称'
                 autoComplete='off'
+              />
+            </div>
+
+            <div className='space-y-1.5'>
+              <label htmlFor='link-url' className='text-sm font-medium leading-none'>
+                网址
+              </label>
+              <Input
+                id='link-url'
+                icon={<Link2 className='size-3.5' />}
+                value={url}
+                onChange={event => setUrl(event.target.value)}
+                placeholder='https://'
+                autoComplete='off'
+                spellCheck={false}
               />
             </div>
 

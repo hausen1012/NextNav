@@ -91,7 +91,7 @@ export function createApi(config: ApiConfig) {
       request<MetaResult>('/api/meta', { method: 'POST', body: { url } }),
     updateLink: (
       id: number,
-      body: { title?: string; description?: string | null; categoryId?: number; isPrivate?: boolean },
+      body: { title?: string; url?: string; description?: string | null; categoryId?: number; isPrivate?: boolean },
     ) => request<LinkDTO>(`/api/links/${id}`, { method: 'PATCH', body }),
     deleteLink: (id: number) => request<void>(`/api/links/${id}`, { method: 'DELETE' }),
     updateCategory: (id: number, body: { name?: string; isPrivate?: boolean }) =>
