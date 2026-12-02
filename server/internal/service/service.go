@@ -30,6 +30,8 @@ type Service struct {
 	fetchSettings FetchSettingsDTO
 	fetchPolicy   FetchPolicy
 	fetchClient   *http.Client
+	faviconMu     sync.Mutex
+	faviconFetch  map[string]*faviconFetch
 	checkMu       sync.Mutex
 	checkSpec     string
 	checkDur      time.Duration
@@ -39,7 +41,11 @@ type Service struct {
 }
 
 func New(st *store.Store) *Service {
-	svc := &Service{store: st, checkReload: make(chan struct{}, 1)}
+	svc := &Service{
+		store:        st,
+		checkReload:  make(chan struct{}, 1),
+		faviconFetch: make(map[string]*faviconFetch),
+	}
 	svc.applyFetchSettings()
 	svc.initCookieKey()
 	return svc

@@ -254,6 +254,8 @@ func (a *API) ServeFavicon(w http.ResponseWriter, r *http.Request) {
 	iconPath, err := a.Service.GetOrFetchFavicon(r.Context(), domain)
 	if err != nil {
 		slogx.Warn("获取网站图标未找到", "domain", domain, "err", err)
+		// 失败结果同样缓存到冷却期结束，避免刷新时重跑整条抓取链路。
+		w.Header().Set("Cache-Control", "private, max-age="+strconv.Itoa(int(service.FaviconRetryDelay.Seconds())))
 		http.NotFound(w, r)
 		return
 	}

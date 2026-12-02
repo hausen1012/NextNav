@@ -1483,6 +1483,25 @@ func TestServeFaviconAPI(t *testing.T) {
 	}
 }
 
+func TestServeFaviconMissIsCachedForRetryDelay(t *testing.T) {
+	_, h := newTestAPI(t)
+
+	// 已取消的 context 让抓取立即失败，覆盖未命中时的响应头且不触发外网请求。
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	req := httptest.NewRequest(http.MethodGet, "/api/favicon/unknown.example.png", nil).WithContext(ctx)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("expected 404 for unfetchable favicon, got %d", rec.Code)
+	}
+	want := "private, max-age=" + strconv.Itoa(int(service.FaviconRetryDelay.Seconds()))
+	if got := rec.Header().Get("Cache-Control"); got != want {
+		t.Fatalf("miss Cache-Control = %q, want %q", got, want)
+	}
+}
+
 func TestCreateLinkWithCustomIconURLAPI(t *testing.T) {
 	api, h := newTestAPI(t)
 	cookie := setupAdmin(t, api, true)

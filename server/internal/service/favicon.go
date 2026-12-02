@@ -12,6 +12,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
+	"time"
 
 	"nextnav/internal/slogx"
 )
@@ -23,7 +25,18 @@ var (
 
 const maxFaviconCandidates = 6
 
+// FaviconRetryDelay 是抓取失败后不再回源的冷却时长，避免每次刷新都重跑完整抓取链路。
+const FaviconRetryDelay = 10 * time.Minute
+
 var faviconCacheExts = []string{".ico", ".png", ".jpg", ".webp", ".svg"}
+
+// faviconFetch 记录在途抓取或失败冷却；成功结果以磁盘缓存为准，不在此记录。
+type faviconFetch struct {
+	done       chan struct{}
+	stateMu    sync.Mutex
+	finished   bool
+	failedTime time.Time
+}
 
 // CleanDomain normalizes a domain string, stripping protocols and paths.
 func CleanDomain(raw string) (string, error) {
@@ -116,6 +129,7 @@ func FormatFaviconURL(template, domain string) string {
 }
 
 // GetOrFetchFavicon retrieves a cached favicon or fetches it from the remote site.
+// 同一域名的并发请求共享一次抓取；失败结果在冷却期内直接返回，不再回源。
 func (s *Service) GetOrFetchFavicon(ctx context.Context, domain string) (string, error) {
 	dom, err := CleanDomain(domain)
 	if err != nil {
@@ -129,13 +143,92 @@ func (s *Service) GetOrFetchFavicon(ctx context.Context, domain string) (string,
 		return iconPath, nil
 	}
 
-	// 2. Fetch from remote and persist under the domain key
-	iconPath, err := s.fetchFaviconForDomain(ctx, dom)
-	if err != nil {
-		slogx.Warn("获取网站图标失败: 未能从远端获取图标", "domain", dom, "err", err)
-		return "", err
+	// 2. Share one in-flight fetch per domain
+	flight, leader := s.beginFaviconFetch(dom)
+	if !leader {
+		if failedAt, cooling := flight.failed(); cooling {
+			slogx.Debug("网站图标处于失败冷却期", "domain", dom, "failedAt", failedAt)
+			return "", ErrFaviconNotFound
+		}
+		select {
+		case <-flight.done:
+		case <-ctx.Done():
+			return "", ctx.Err()
+		}
+		// 磁盘缓存由发起方写入，后续请求直接命中。
+		if iconPath, ok := s.findCachedFavicon(dom); ok {
+			return iconPath, nil
+		}
+		return "", ErrFaviconNotFound
+	}
+	defer s.endFaviconFetch(dom, flight)
+
+	// 3. Fetch from remote and persist under the domain key
+	iconPath, fetchErr := s.fetchFaviconForDomain(ctx, dom)
+	if fetchErr != nil {
+		flight.markFailed()
+		slogx.Warn("获取网站图标失败: 未能从远端获取图标", "domain", dom, "err", fetchErr)
+		return "", fetchErr
 	}
 	return iconPath, nil
+}
+
+// beginFaviconFetch 返回域名对应的在途抓取；leader 为 true 时由调用方执行抓取。
+// 已结束且冷却期已过的记录视为过期，直接替换为新的抓取。
+func (s *Service) beginFaviconFetch(dom string) (*faviconFetch, bool) {
+	s.faviconMu.Lock()
+	defer s.faviconMu.Unlock()
+	if flight, ok := s.faviconFetch[dom]; ok {
+		if !flight.stale() {
+			return flight, false
+		}
+		delete(s.faviconFetch, dom)
+	}
+	flight := &faviconFetch{done: make(chan struct{})}
+	s.faviconFetch[dom] = flight
+	return flight, true
+}
+
+// endFaviconFetch 结束在途标记；抓取失败时保留记录以承载冷却窗口，成功后立即移除。
+func (s *Service) endFaviconFetch(dom string, flight *faviconFetch) {
+	flight.finish()
+	close(flight.done)
+
+	s.faviconMu.Lock()
+	defer s.faviconMu.Unlock()
+	if current, ok := s.faviconFetch[dom]; ok && current == flight && flight.stale() {
+		delete(s.faviconFetch, dom)
+	}
+}
+
+func (f *faviconFetch) finish() {
+	f.stateMu.Lock()
+	f.finished = true
+	f.stateMu.Unlock()
+}
+
+func (f *faviconFetch) markFailed() {
+	f.stateMu.Lock()
+	f.failedTime = time.Now()
+	f.stateMu.Unlock()
+}
+
+// failed 在冷却窗口内返回最近一次失败时间。
+func (f *faviconFetch) failed() (time.Time, bool) {
+	f.stateMu.Lock()
+	defer f.stateMu.Unlock()
+	return f.failedTime, !f.failedTime.IsZero() && time.Since(f.failedTime) < FaviconRetryDelay
+}
+
+// stale 判断已结束的记录是否可移除：成功（无失败时间）或冷却期已过。
+// 仍在途的记录恒为 false，保证并发请求共享同一次抓取。
+func (f *faviconFetch) stale() bool {
+	f.stateMu.Lock()
+	defer f.stateMu.Unlock()
+	if !f.finished {
+		return false
+	}
+	return f.failedTime.IsZero() || time.Since(f.failedTime) >= FaviconRetryDelay
 }
 
 func (s *Service) fetchFaviconForDomain(ctx context.Context, dom string) (string, error) {

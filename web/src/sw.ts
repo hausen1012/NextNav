@@ -389,6 +389,7 @@ registerRoute(
   new CacheFirst({
     cacheName: CACHE_NAMES.icons,
     plugins: [
+      // 图标缓存只保留成功结果；失败响应的缓存期由服务端 Cache-Control 决定。
       new CacheableResponsePlugin({ statuses: [200] }),
       new ExpirationPlugin({ maxEntries: 500, maxAgeSeconds: PUBLIC_CACHE_TTL_MS / 1000 }),
     ],

@@ -5,12 +5,14 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
+	"errors"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -268,5 +270,160 @@ func TestPurgeOrphanIconsKeepsFaviconCache(t *testing.T) {
 	}
 	if _, err := os.Stat(cacheFilePath(st, rel)); err != nil {
 		t.Fatalf("favicon cache file should remain: %v", err)
+	}
+}
+
+// newToggleFaviconService 返回一个可切换投稿成功与否的远端站点：serving 为 true 时返回有效图标。
+// 公共图标兜底已关闭且拨号固定指向该站点，结果不受外网影响。
+func newToggleFaviconService(t *testing.T) (*Service, *atomic.Int32, string, func(bool)) {
+	t.Helper()
+	var hits atomic.Int32
+	var serving atomic.Bool
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		if !serving.Load() {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		if r.URL.Path == "/" {
+			_, _ = w.Write([]byte(`<html><head><link rel="icon" href="/icon.png"></head></html>`))
+			return
+		}
+		w.Header().Set("Content-Type", "image/png")
+		_, _ = w.Write(cacheTestPNG)
+	}))
+	t.Cleanup(ts.Close)
+
+	svc, _ := newCacheTestService(t)
+	policy, _ := svc.fetchRuntime()
+	policy.FaviconFallbacks = nil
+	svc.fetchPolicy = policy
+
+	dial := func(ctx context.Context, network, address string) (net.Conn, error) {
+		return (&net.Dialer{}).DialContext(ctx, network, ts.Listener.Addr().String())
+	}
+	svc.fetchClient = newSafeHTTPClientWith(2*time.Second, fakeOutboundResolver{
+		"toggle.test": {net.ParseIP("8.8.8.8")},
+	}, dial)
+	return svc, &hits, "toggle.test", serving.Store
+}
+
+func TestGetOrFetchFaviconCoolsDownAfterFailure(t *testing.T) {
+	svc, hits, domain, setServing := newToggleFaviconService(t)
+
+	if _, err := svc.GetOrFetchFavicon(context.Background(), domain); !errors.Is(err, ErrFaviconNotFound) {
+		t.Fatalf("first request err = %v, want ErrFaviconNotFound", err)
+	}
+	firstHits := hits.Load()
+	if firstHits == 0 {
+		t.Fatal("first request should reach the remote site")
+	}
+
+	// 远端已恢复可抓取，但冷却期内仍不应回源，也不能拿到图标。
+	setServing(true)
+	if _, err := svc.GetOrFetchFavicon(context.Background(), domain); !errors.Is(err, ErrFaviconNotFound) {
+		t.Fatalf("cooldown request err = %v, want ErrFaviconNotFound", err)
+	}
+	if hits.Load() != firstHits {
+		t.Fatalf("cooldown should skip remote fetch, hits %d -> %d", firstHits, hits.Load())
+	}
+}
+
+func TestGetOrFetchFaviconRetriesAfterCooldown(t *testing.T) {
+	svc, hits, domain, setServing := newToggleFaviconService(t)
+
+	if _, err := svc.GetOrFetchFavicon(context.Background(), domain); !errors.Is(err, ErrFaviconNotFound) {
+		t.Fatalf("first request err = %v, want ErrFaviconNotFound", err)
+	}
+	firstHits := hits.Load()
+
+	// 把失败时间推到冷却窗口之外，远端已恢复，下一次请求应重新回源并成功。
+	svc.faviconMu.Lock()
+	flight := svc.faviconFetch[domain]
+	svc.faviconMu.Unlock()
+	if flight == nil {
+		t.Fatal("failed fetch should be remembered during cooldown")
+	}
+	flight.stateMu.Lock()
+	flight.failedTime = time.Now().Add(-2 * FaviconRetryDelay)
+	flight.stateMu.Unlock()
+	setServing(true)
+
+	path, err := svc.GetOrFetchFavicon(context.Background(), domain)
+	if err != nil {
+		t.Fatalf("retry after cooldown err = %v, want success", err)
+	}
+	if !strings.HasPrefix(path, "icons/favicon/") {
+		t.Fatalf("retry cache path = %q, want icons/favicon prefix", path)
+	}
+	if hits.Load() <= firstHits {
+		t.Fatal("expired cooldown should fetch the remote site again")
+	}
+}
+
+func TestGetOrFetchFaviconSharesInFlightFetch(t *testing.T) {
+	var hits atomic.Int32
+	// 首个首页请求阻塞在远端，直到全部调用者都已进入 GetOrFetchFavicon。
+	reached := make(chan struct{})
+	release := make(chan struct{})
+	var once sync.Once
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		if r.URL.Path == "/" {
+			once.Do(func() { close(reached) })
+			<-release
+			_, _ = w.Write([]byte(`<html><head><link rel="icon" href="/icon.png"></head></html>`))
+			return
+		}
+		w.Header().Set("Content-Type", "image/png")
+		_, _ = w.Write(cacheTestPNG)
+	}))
+	defer ts.Close()
+
+	svc, _ := newCacheTestService(t)
+	policy, _ := svc.fetchRuntime()
+	policy.FaviconFallbacks = nil
+	svc.fetchPolicy = policy
+
+	dial := func(ctx context.Context, network, address string) (net.Conn, error) {
+		return (&net.Dialer{}).DialContext(ctx, network, ts.Listener.Addr().String())
+	}
+	svc.fetchClient = newSafeHTTPClientWith(30*time.Second, fakeOutboundResolver{
+		"shared.test": {net.ParseIP("8.8.8.8")},
+	}, dial)
+
+	const callers = 5
+	results := make(chan string, callers)
+	errs := make(chan error, callers)
+	for range callers {
+		go func() {
+			path, err := svc.GetOrFetchFavicon(context.Background(), "shared.test")
+			results <- path
+			errs <- err
+		}()
+	}
+
+	// 首个请求已进入远端抓取，此时剩余调用者必然看到在途记录。
+	<-reached
+	time.Sleep(200 * time.Millisecond)
+	close(release)
+
+	var want string
+	for i := range callers {
+		path := <-results
+		if err := <-errs; err != nil {
+			t.Fatalf("caller %d err = %v", i, err)
+		}
+		if i == 0 {
+			want = path
+		}
+		if path != want {
+			t.Fatalf("caller %d path = %q, want %q", i, path, want)
+		}
+	}
+
+	// 一个首页请求 + 一个图标请求，并发请求共享同一次抓取。
+	if got := hits.Load(); got != 2 {
+		t.Fatalf("remote hits = %d, want 2 (shared fetch)", got)
 	}
 }
