@@ -47,7 +47,6 @@ export function AdminAppearanceSettingsPage() {
   const [announcement, setAnnouncement] = useState('')
   const [footerText, setFooterText] = useState('')
   const [customCss, setCustomCss] = useState('')
-  const [customJs, setCustomJs] = useState('')
   const [customHeader, setCustomHeader] = useState('')
   const [customFooter, setCustomFooter] = useState('')
   const [saving, setSaving] = useState(false)
@@ -72,7 +71,6 @@ export function AdminAppearanceSettingsPage() {
       setAnnouncement(settings.site.announcement ?? '')
       setFooterText(settings.site.footerText ?? '')
       setCustomCss(settings.site.customCss ?? '')
-      setCustomJs(settings.site.customJs ?? '')
       setCustomHeader(settings.site.customHeader ?? '')
       setCustomFooter(settings.site.customFooter ?? '')
     }
@@ -169,7 +167,6 @@ export function AdminAppearanceSettingsPage() {
         announcement,
         footerText,
         customCss,
-        customJs,
         customHeader,
         customFooter,
       })
@@ -302,13 +299,10 @@ export function AdminAppearanceSettingsPage() {
 
         <Card className='shadow-xs'>
           <CardHeader>
-            <CardTitle>主题与密度</CardTitle>
+            <CardTitle>主题</CardTitle>
           </CardHeader>
-          <CardContent className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
-            <Field
-              label='默认主题'
-              htmlFor='appearance-default-theme'
-            >
+          <CardContent className='space-y-4'>
+            <Field label='默认主题' htmlFor='appearance-default-theme'>
               <select
                 id='appearance-default-theme'
                 value={defaultTheme}
@@ -321,70 +315,128 @@ export function AdminAppearanceSettingsPage() {
               </select>
             </Field>
 
-            <Field label='卡片密度' htmlFor='appearance-card-density'>
-              <select
-                id='appearance-card-density'
-                value={cardDensity}
-                onChange={(e) => setCardDensity(e.target.value as CardDensity)}
-                className={selectClass}
-              >
-                <option value='loose'>宽松</option>
-                <option value='comfortable'>标准</option>
-                <option value='compact'>紧凑</option>
-                <option value='dense'>密集</option>
-              </select>
+            <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
+              <Field label='亮色背景' htmlFor='appearance-bg-light' hint='支持 HEX 或 CSS 颜色值'>
+                <div className='flex items-center gap-3'>
+                  <Input
+                    id='appearance-bg-light'
+                    value={backgroundLight}
+                    onChange={(e) => setBackgroundLight(e.target.value)}
+                    placeholder='#f4f5f7'
+                  />
+                  {backgroundLight && (
+                    <div
+                      className='size-9 shrink-0 rounded-md border shadow-2xs'
+                      style={{ backgroundColor: backgroundLight }}
+                      title='颜色预览'
+                    />
+                  )}
+                </div>
+              </Field>
+
+              <Field label='暗色背景' htmlFor='appearance-bg-dark' hint='支持 HEX 或 CSS 颜色值'>
+                <div className='flex items-center gap-3'>
+                  <Input
+                    id='appearance-bg-dark'
+                    value={backgroundDark}
+                    onChange={(e) => setBackgroundDark(e.target.value)}
+                    placeholder='#0f1114'
+                  />
+                  {backgroundDark && (
+                    <div
+                      className='size-9 shrink-0 rounded-md border shadow-2xs'
+                      style={{ backgroundColor: backgroundDark }}
+                      title='颜色预览'
+                    />
+                  )}
+                </div>
+              </Field>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className='shadow-xs'>
+          <CardHeader>
+            <CardTitle>布局样式</CardTitle>
+          </CardHeader>
+          <CardContent className='space-y-4'>
+            <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
+              <Field label='卡片排列' htmlFor='appearance-card-density'>
+                <select
+                  id='appearance-card-density'
+                  value={cardDensity}
+                  onChange={(e) => setCardDensity(e.target.value as CardDensity)}
+                  className={selectClass}
+                >
+                  <option value='loose'>宽松</option>
+                  <option value='comfortable'>标准</option>
+                  <option value='compact'>紧凑</option>
+                  <option value='dense'>密集</option>
+                </select>
+              </Field>
+
+              <Field label='侧栏宽度' htmlFor='appearance-sidebar-width'>
+                <select
+                  id='appearance-sidebar-width'
+                  value={sidebarWidth}
+                  onChange={(e) => setSidebarWidth(e.target.value as SidebarWidth)}
+                  className={selectClass}
+                >
+                  <option value='narrow'>窄</option>
+                  <option value='normal'>标准</option>
+                  <option value='wide'>宽</option>
+                </select>
+              </Field>
+            </div>
+
+            <Field
+              label='自定义 CSS'
+              htmlFor='appearance-custom-css'
+              hint='全站生效，管理端不注入'
+            >
+              <Textarea
+                id='appearance-custom-css'
+                rows={4}
+                className='font-mono text-xs'
+                maxLength={32768}
+                placeholder='.nav-card { border-radius: 16px; }'
+                value={customCss}
+                onChange={(e) => setCustomCss(e.target.value)}
+              />
             </Field>
           </CardContent>
         </Card>
 
         <Card className='shadow-xs'>
           <CardHeader>
-            <CardTitle>分类展示</CardTitle>
+            <CardTitle>分类侧栏</CardTitle>
           </CardHeader>
           <CardContent className='space-y-4'>
-            <Field
-              label='二级分类'
-              htmlFor='appearance-sub-category-layout'
-            >
-              <select
-                id='appearance-sub-category-layout'
-                value={subCategoryLayout}
-                onChange={(e) => setSubCategoryLayout(e.target.value as SubCategoryLayout)}
-                className={selectClass}
-              >
-                <option value='stack'>堆叠</option>
-                <option value='tabs'>标签页</option>
-              </select>
-            </Field>
+            <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
+              <Field label='二级分类' htmlFor='appearance-sub-category-layout'>
+                <select
+                  id='appearance-sub-category-layout'
+                  value={subCategoryLayout}
+                  onChange={(e) => setSubCategoryLayout(e.target.value as SubCategoryLayout)}
+                  className={selectClass}
+                >
+                  <option value='stack'>堆叠</option>
+                  <option value='tabs'>标签页</option>
+                </select>
+              </Field>
 
-            <Field label='侧栏宽度' htmlFor='appearance-sidebar-width'>
-              <select
-                id='appearance-sidebar-width'
-                value={sidebarWidth}
-                onChange={(e) => setSidebarWidth(e.target.value as SidebarWidth)}
-                className={selectClass}
-              >
-                <option value='narrow'>窄</option>
-                <option value='normal'>标准</option>
-                <option value='wide'>宽</option>
-              </select>
-            </Field>
-
-            <Field
-              label='分类展开'
-              htmlFor='appearance-category-initial-state'
-              hint='分类侧栏的默认展开状态'
-            >
-              <select
-                id='appearance-category-initial-state'
-                value={categoryInitialState}
-                onChange={(e) => setCategoryInitialState(e.target.value as CategoryInitialState)}
-                className={selectClass}
-              >
-                <option value='expanded'>全展开</option>
-                <option value='collapsed'>全收缩</option>
-              </select>
-            </Field>
+              <Field label='分类展开' htmlFor='appearance-category-initial-state'>
+                <select
+                  id='appearance-category-initial-state'
+                  value={categoryInitialState}
+                  onChange={(e) => setCategoryInitialState(e.target.value as CategoryInitialState)}
+                  className={selectClass}
+                >
+                  <option value='expanded'>全展开</option>
+                  <option value='collapsed'>全收缩</option>
+                </select>
+              </Field>
+            </div>
 
             {categoryInitialState === 'collapsed' && (
               <div className='flex items-center gap-2'>
@@ -403,49 +455,6 @@ export function AdminAppearanceSettingsPage() {
                 </label>
               </div>
             )}
-          </CardContent>
-        </Card>
-
-        <Card className='shadow-xs'>
-          <CardHeader>
-            <CardTitle>背景色彩</CardTitle>
-          </CardHeader>
-          <CardContent className='space-y-4'>
-            <Field label='亮色背景' htmlFor='appearance-bg-light' hint='支持 HEX 或 CSS 颜色值'>
-              <div className='flex items-center gap-3'>
-                <Input
-                  id='appearance-bg-light'
-                  value={backgroundLight}
-                  onChange={(e) => setBackgroundLight(e.target.value)}
-                  placeholder='#f4f5f7'
-                />
-                {backgroundLight && (
-                  <div
-                    className='size-9 shrink-0 rounded-md border shadow-2xs'
-                    style={{ backgroundColor: backgroundLight }}
-                    title='颜色预览'
-                  />
-                )}
-              </div>
-            </Field>
-
-            <Field label='暗色背景' htmlFor='appearance-bg-dark' hint='支持 HEX 或 CSS 颜色值'>
-              <div className='flex items-center gap-3'>
-                <Input
-                  id='appearance-bg-dark'
-                  value={backgroundDark}
-                  onChange={(e) => setBackgroundDark(e.target.value)}
-                  placeholder='#0f1114'
-                />
-                {backgroundDark && (
-                  <div
-                    className='size-9 shrink-0 rounded-md border shadow-2xs'
-                    style={{ backgroundColor: backgroundDark }}
-                    title='颜色预览'
-                  />
-                )}
-              </div>
-            </Field>
           </CardContent>
         </Card>
 
@@ -527,44 +536,13 @@ export function AdminAppearanceSettingsPage() {
 
         <Card className='shadow-xs'>
           <CardHeader>
-            <CardTitle>公告与页脚</CardTitle>
+            <CardTitle>页面内容</CardTitle>
           </CardHeader>
           <CardContent className='space-y-4'>
             <Field
-              label='公告'
-              htmlFor='appearance-announcement'
-              hint='超出可视宽度时横向滚动，悬停暂停'
-            >
-              <Input
-                id='appearance-announcement'
-                value={announcement}
-                maxLength={500}
-                placeholder='例如：内部导航，仅限办公网访问'
-                onChange={(e) => setAnnouncement(e.target.value)}
-              />
-            </Field>
-
-            <Field label='页脚文案' htmlFor='appearance-footer-text'>
-              <Input
-                id='appearance-footer-text'
-                value={footerText}
-                maxLength={200}
-                placeholder='例如：© 2026 某某团队'
-                onChange={(e) => setFooterText(e.target.value)}
-              />
-            </Field>
-          </CardContent>
-        </Card>
-
-        <Card className='shadow-xs'>
-          <CardHeader>
-            <CardTitle>自定义代码</CardTitle>
-          </CardHeader>
-          <CardContent className='space-y-4'>
-            <Field
-              label='自定义 Header（HTML）'
+              label='顶部内容（HTML）'
               htmlFor='appearance-custom-header'
-              hint='显示在首页搜索框上方，仅填写可信 HTML'
+              hint='显示在搜索栏上方，仅填写可信 HTML'
             >
               <Textarea
                 id='appearance-custom-header'
@@ -578,9 +556,33 @@ export function AdminAppearanceSettingsPage() {
             </Field>
 
             <Field
-              label='自定义 Footer（HTML）'
+              label='公告'
+              htmlFor='appearance-announcement'
+              hint='显示在搜索栏上方，超出可视宽度时横向滚动、悬停暂停'
+            >
+              <Input
+                id='appearance-announcement'
+                value={announcement}
+                maxLength={500}
+                placeholder='例如：内部导航，仅限办公网访问'
+                onChange={(e) => setAnnouncement(e.target.value)}
+              />
+            </Field>
+
+            <Field label='页脚文案' htmlFor='appearance-footer-text' hint='显示在页面底部'>
+              <Input
+                id='appearance-footer-text'
+                value={footerText}
+                maxLength={200}
+                placeholder='例如：© 2026 某某团队'
+                onChange={(e) => setFooterText(e.target.value)}
+              />
+            </Field>
+
+            <Field
+              label='底部内容（HTML）'
               htmlFor='appearance-custom-footer'
-              hint='显示在首页页脚下方，仅填写可信 HTML'
+              hint='显示在页脚文案下方，仅填写可信 HTML'
             >
               <Textarea
                 id='appearance-custom-footer'
@@ -590,30 +592,6 @@ export function AdminAppearanceSettingsPage() {
                 placeholder='<div class="...">底部内容</div>'
                 value={customFooter}
                 onChange={(e) => setCustomFooter(e.target.value)}
-              />
-            </Field>
-
-            <Field label='自定义 CSS' htmlFor='appearance-custom-css'>
-              <Textarea
-                id='appearance-custom-css'
-                rows={4}
-                className='font-mono text-xs'
-                maxLength={32768}
-                placeholder='.nav-card { border-radius: 16px; }'
-                value={customCss}
-                onChange={(e) => setCustomCss(e.target.value)}
-              />
-            </Field>
-
-            <Field label='自定义脚本' htmlFor='appearance-custom-js' hint='仅填写可信代码'>
-              <Textarea
-                id='appearance-custom-js'
-                rows={4}
-                className='font-mono text-xs'
-                maxLength={32768}
-                placeholder="document.documentElement.lang = 'zh-CN'"
-                value={customJs}
-                onChange={(e) => setCustomJs(e.target.value)}
               />
             </Field>
           </CardContent>

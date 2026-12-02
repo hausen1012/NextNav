@@ -148,7 +148,7 @@ export function AppearanceMenu({
           </div>
 
           <div className='flex items-center gap-3 px-2'>
-            <span className={rowLabelClass}>卡片密度</span>
+            <span className={rowLabelClass}>卡片排列</span>
             <DropdownMenuRadioGroup
               value={cardDensity}
               onValueChange={(value) => onCardDensityChange(value as CardDensity)}

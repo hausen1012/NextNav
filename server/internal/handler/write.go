@@ -380,7 +380,6 @@ func (a *API) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 		Announcement         *string                    `json:"announcement"`
 		FooterText           *string                    `json:"footerText"`
 		CustomCSS            *string                    `json:"customCss"`
-		CustomJS             *string                    `json:"customJs"`
 		CustomHeader         *string                    `json:"customHeader"`
 		CustomFooter         *string                    `json:"customFooter"`
 		RequireLogin         *bool                      `json:"requireLogin"`
@@ -419,7 +418,6 @@ func (a *API) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 		Announcement:         req.Announcement,
 		FooterText:           req.FooterText,
 		CustomCSS:            req.CustomCSS,
-		CustomJS:             req.CustomJS,
 		CustomHeader:         req.CustomHeader,
 		CustomFooter:         req.CustomFooter,
 		RequireLogin:         req.RequireLogin,

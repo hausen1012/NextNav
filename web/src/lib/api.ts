@@ -80,7 +80,6 @@ export interface SiteDTO {
   announcement: string
   footerText: string
   customCss: string
-  customJs: string
   customHeader: string
   customFooter: string
   requireLogin: boolean
@@ -326,7 +325,6 @@ export const api = {
     announcement: string
     footerText: string
     customCss: string
-    customJs: string
     customHeader: string
     customFooter: string
     requireLogin: boolean

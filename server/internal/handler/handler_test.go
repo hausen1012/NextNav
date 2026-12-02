@@ -1727,7 +1727,6 @@ func TestUpdateSettingsAppearanceAPI(t *testing.T) {
 			"announcement": " 内部导航  仅限办公网访问 ",
 			"footerText":   "版权所有",
 			"customCss":    ".nav-card { opacity: 0.9; }",
-			"customJs":     "console.log('custom')",
 			"customHeader": "<div class=\"banner\">顶部</div>",
 			"customFooter": "<p>底部</p>",
 		},
@@ -1759,8 +1758,8 @@ func TestUpdateSettingsAppearanceAPI(t *testing.T) {
 	if site.Announcement != "内部导航 仅限办公网访问" || site.FooterText != "版权所有" {
 		t.Errorf("公告与页脚未写入: %q / %q", site.Announcement, site.FooterText)
 	}
-	if site.CustomCSS == "" || site.CustomJS == "" {
-		t.Errorf("自定义代码未写入: %q / %q", site.CustomCSS, site.CustomJS)
+	if site.CustomCSS == "" {
+		t.Errorf("自定义样式未写入: %q", site.CustomCSS)
 	}
 	if site.CustomHeader == "" || site.CustomFooter == "" {
 		t.Errorf("自定义页头页脚未写入: %q / %q", site.CustomHeader, site.CustomFooter)

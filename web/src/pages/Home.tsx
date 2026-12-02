@@ -68,7 +68,7 @@ import {
   ExternalLink,
 } from 'lucide-react'
 
-// 卡片密度映射到响应式列数与间距。
+// 卡片排列映射到响应式列数与间距。
 const CARD_GRID: Record<SiteDTO['cardDensity'], string> = {
   loose: 'grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4',
   comfortable: 'grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3.5',

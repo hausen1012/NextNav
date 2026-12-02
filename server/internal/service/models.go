@@ -65,7 +65,6 @@ type PublicSiteDTO struct {
 	Announcement         string            `json:"announcement"`
 	FooterText           string            `json:"footerText"`
 	CustomCSS            string            `json:"customCss"`
-	CustomJS             string            `json:"customJs"`
 	CustomHeader         string            `json:"customHeader"`
 	CustomFooter         string            `json:"customFooter"`
 	RequireLogin         bool              `json:"requireLogin"`

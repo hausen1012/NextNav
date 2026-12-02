@@ -63,7 +63,6 @@ const (
 	settingSiteAnnouncement         = "site.announcement"
 	settingSiteFooterText           = "site.footer_text"
 	settingSiteCustomCSS            = "site.custom_css"
-	settingSiteCustomJS             = "site.custom_js"
 	settingSiteCustomHeader         = "site.custom_header"
 	settingSiteCustomFooter         = "site.custom_footer"
 	settingSiteRequireLogin         = "site.require_login"
@@ -107,7 +106,6 @@ type UpdateSettingsInput struct {
 	Announcement         *string
 	FooterText           *string
 	CustomCSS            *string
-	CustomJS             *string
 	CustomHeader         *string
 	CustomFooter         *string
 	RequireLogin         *bool
@@ -171,7 +169,7 @@ func (s *Service) UpdateSettings(input UpdateSettingsInput) (PublicSiteDTO, erro
 	if input.CardDensity != nil {
 		density := strings.ToLower(strings.TrimSpace(*input.CardDensity))
 		if !validCardDensity(density) {
-			return PublicSiteDTO{}, fmt.Errorf("%w: 卡片密度需为 loose、comfortable、compact 或 dense", ErrInvalidSetting)
+			return PublicSiteDTO{}, fmt.Errorf("%w: 卡片间距需为 loose、comfortable、compact 或 dense", ErrInvalidSetting)
 		}
 		values[settingSiteCardDensity] = density
 	}
@@ -244,13 +242,6 @@ func (s *Service) UpdateSettings(input UpdateSettingsInput) (PublicSiteDTO, erro
 			return PublicSiteDTO{}, fmt.Errorf("%w: 自定义 CSS 需不超过 %d KB", ErrInvalidSetting, maxSiteCodeLen/1024)
 		}
 		values[settingSiteCustomCSS] = code
-	}
-	if input.CustomJS != nil {
-		code := strings.TrimSpace(*input.CustomJS)
-		if len(code) > maxSiteCodeLen {
-			return PublicSiteDTO{}, fmt.Errorf("%w: 自定义脚本需不超过 %d KB", ErrInvalidSetting, maxSiteCodeLen/1024)
-		}
-		values[settingSiteCustomJS] = code
 	}
 	if input.CustomHeader != nil {
 		code := strings.TrimSpace(*input.CustomHeader)

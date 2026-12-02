@@ -62,7 +62,6 @@ func TestSiteDisplayAndAccessSettings(t *testing.T) {
 	announcement := "内部导航  仅限\n办公网访问"
 	footer := "© 2026 某某团队"
 	customCSS := ".nav-card { opacity: 0.9; }"
-	customJS := "console.log('custom')"
 	customHeader := "<div class=\"banner\">顶部</div>"
 	customFooter := "<p>底部</p>"
 	requireLogin := true
@@ -84,7 +83,6 @@ func TestSiteDisplayAndAccessSettings(t *testing.T) {
 		Announcement:         &announcement,
 		FooterText:           &footer,
 		CustomCSS:            &customCSS,
-		CustomJS:             &customJS,
 		CustomHeader:         &customHeader,
 		CustomFooter:         &customFooter,
 		RequireLogin:         &requireLogin,
@@ -118,8 +116,8 @@ func TestSiteDisplayAndAccessSettings(t *testing.T) {
 	if site.Announcement != "内部导航 仅限 办公网访问" || site.FooterText != footer {
 		t.Errorf("公告与页脚文案未生效: %q / %q", site.Announcement, site.FooterText)
 	}
-	if site.CustomCSS != customCSS || site.CustomJS != customJS {
-		t.Errorf("自定义代码未生效: %q / %q", site.CustomCSS, site.CustomJS)
+	if site.CustomCSS != customCSS {
+		t.Errorf("自定义样式未生效: %q", site.CustomCSS)
 	}
 	if site.CustomHeader != customHeader || site.CustomFooter != customFooter {
 		t.Errorf("自定义页头页脚未生效: %q / %q", site.CustomHeader, site.CustomFooter)
@@ -223,7 +221,7 @@ func TestSiteSettingsDefaults(t *testing.T) {
 		t.Errorf("标识文字 = %q，期望 %q", site.LogoText, "NextNav")
 	}
 	if site.CardDensity != service.CardDensityComfortable {
-		t.Errorf("卡片密度 = %q，期望 %q", site.CardDensity, service.CardDensityComfortable)
+		t.Errorf("卡片间距 = %q，期望 %q", site.CardDensity, service.CardDensityComfortable)
 	}
 	if site.SidebarWidth != service.SidebarWidthNormal {
 		t.Errorf("侧边栏宽度 = %q，期望 %q", site.SidebarWidth, service.SidebarWidthNormal)
@@ -290,7 +288,6 @@ func TestSiteSettingsValidation(t *testing.T) {
 		{"公告过长", service.UpdateSettingsInput{Announcement: &longAnnouncement}},
 		{"页脚过长", service.UpdateSettingsInput{FooterText: &longText}},
 		{"CSS 过大", service.UpdateSettingsInput{CustomCSS: &oversizedCode}},
-		{"脚本过大", service.UpdateSettingsInput{CustomJS: &oversizedCode}},
 		{"页头 HTML 过大", service.UpdateSettingsInput{CustomHeader: &oversizedCode}},
 		{"页脚 HTML 过大", service.UpdateSettingsInput{CustomFooter: &oversizedCode}},
 	}
