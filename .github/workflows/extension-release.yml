@@ -41,6 +41,7 @@ jobs:
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             echo "Release $GITHUB_REF_NAME already exists"
           else
-            gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --generate-notes
+            # 管理端更新检查读取 releases/latest，扩展版本不能抢占。
+            gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --latest=false --generate-notes
           fi
           gh release upload "$GITHUB_REF_NAME" extension/.output/*.zip --clobber
