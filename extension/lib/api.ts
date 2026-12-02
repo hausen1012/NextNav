@@ -109,7 +109,7 @@ export function createApi(config: ApiConfig) {
 
 function errorMessage(status: number): string {
   if (status === 401) return '令牌无效或已失效，请在扩展设置中更新'
-  if (status === 403) return '没有写入权限'
+  if (status === 403) return '没有管理权限'
   if (status === 404) return '接口不存在，请确认服务地址是否正确'
   return '请求失败，请稍后重试'
 }

@@ -1,7 +1,8 @@
 import { KeyRound, Link2, Loader2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { browser } from 'wxt/browser'
-import { ApiError, createApi, errorText } from '../lib/api'
+import { ApiError, errorText } from '../lib/api'
+import { createAuthorizedApi } from '../lib/client'
 import { categoryOptions, groupCategoryOptions, type CategoryOption } from '../lib/nav'
 import {
   isConfigured,
@@ -20,7 +21,7 @@ import {
 import { Button, Card, Field, Input, Select } from './ui'
 
 type Feedback = { kind: 'ok' | 'error'; text: string }
-type Busy = 'paste' | 'test' | 'save' | null
+type Busy = 'paste' | 'test' | 'save' | 'reset' | null
 
 interface SettingsPanelProps {
   onSaved?: (settings: ExtensionSettings) => void
@@ -70,12 +71,22 @@ export function SettingsPanel({ onSaved }: SettingsPanelProps) {
     setDefaultCategoryId(current.defaultCategoryId)
   }
 
-  // 站点域名因部署而异，权限在使用时按需申请。
+  // 站点域名因部署而异，权限在使用时按需申请；已授权时 request 会直接返回 true。
   async function requestSiteAccess(normalized: string): Promise<boolean> {
     const origin = permissionOrigin(normalized)
     if (!origin) return false
-    if (await browser.permissions.contains({ origins: [origin] })) return true
     return browser.permissions.request({ origins: [origin] })
+  }
+
+  // 切换站点后回收旧主机权限，避免长期保留不再使用的访问权。
+  async function dropStaleOrigin(previousBaseUrl: string, nextBaseUrl: string): Promise<void> {
+    const previousOrigin = permissionOrigin(previousBaseUrl)
+    if (!previousOrigin || previousOrigin === permissionOrigin(nextBaseUrl)) return
+    try {
+      await browser.permissions.remove({ origins: [previousOrigin] })
+    } catch {
+      // 权限回收失败不影响配置保存。
+    }
   }
 
   async function handlePaste() {
@@ -158,8 +169,10 @@ export function SettingsPanel({ onSaved }: SettingsPanelProps) {
         token: token.trim(),
         defaultCategoryId: preferred,
       }
+      const previous = await readSettings()
       await saveSettings(next)
       await clearSettingsDraft()
+      await dropStaleOrigin(previous.baseUrl, next.baseUrl)
       fillForm(next)
       setOptions(items)
       setFeedback({ kind: 'ok', text: '已保存' })
@@ -172,10 +185,23 @@ export function SettingsPanel({ onSaved }: SettingsPanelProps) {
   }
 
   async function handleReset() {
-    const stored = await readSettings()
-    fillForm(stored)
-    await clearSettingsDraft()
-    setFeedback({ kind: 'ok', text: '已恢复为保存的配置' })
+    setBusy('reset')
+    setFeedback(null)
+    try {
+      const stored = await readSettings()
+      fillForm(stored)
+      await clearSettingsDraft()
+      // 分类列表与已保存的站点保持一致，避免显示上一站点的分类。
+      setOptions([])
+      if (isConfigured(stored)) {
+        setOptions(await loadCategories(stored.baseUrl, stored.token))
+      }
+      setFeedback({ kind: 'ok', text: '已恢复为保存的配置' })
+    } catch (error) {
+      setFeedback({ kind: 'error', text: errorText(error) })
+    } finally {
+      setBusy(null)
+    }
   }
 
   const optionGroups = groupCategoryOptions(options)
@@ -222,7 +248,7 @@ export function SettingsPanel({ onSaved }: SettingsPanelProps) {
         >
           {optionGroups.length ? null : <option value=''>测试连接后可选</option>}
           {optionGroups.map(group => (
-            <optgroup key={group.name} label={group.name}>
+            <optgroup key={group.id} label={group.name}>
               {group.items.map(option => (
                 <option key={option.id} value={option.id}>
                   {option.name}
@@ -247,6 +273,7 @@ export function SettingsPanel({ onSaved }: SettingsPanelProps) {
           保存
         </Button>
         <Button className='flex-1' size='sm' variant='ghost' onClick={handleReset} disabled={disabled}>
+          {busy === 'reset' ? <Loader2 className='size-3.5 animate-spin' /> : null}
           重置
         </Button>
       </div>
@@ -267,10 +294,10 @@ export function SettingsPanel({ onSaved }: SettingsPanelProps) {
 }
 
 async function loadCategories(baseUrl: string, token: string): Promise<CategoryOption[]> {
-  const api = createApi({ baseUrl, token })
+  const api = await createAuthorizedApi({ baseUrl, token })
   const me = await api.me()
   if (me.auth !== 'admin') {
-    throw new ApiError(401, 'not_admin', '该令牌没有管理权限，请重新生成')
+    throw new ApiError(403, 'not_admin', '该令牌没有管理权限，请重新生成')
   }
   const home = await api.home()
   return categoryOptions(home.groups)

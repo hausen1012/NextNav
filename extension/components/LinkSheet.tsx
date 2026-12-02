@@ -1,6 +1,7 @@
 import { Loader2, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { createApi, errorText } from '../lib/api'
+import { errorText } from '../lib/api'
+import { createAuthorizedApi } from '../lib/client'
 import { categoryOptions, groupCategoryOptions } from '../lib/nav'
 import type { ExtensionSettings } from '../lib/settings'
 import type { GroupDTO, LinkDTO } from '../lib/types'
@@ -52,7 +53,8 @@ export function LinkSheet({ link, groups, settings, onClose, onChanged }: LinkSh
     setBusy(true)
     setError('')
     try {
-      await createApi({ baseUrl: settings.baseUrl, token: settings.token }).updateLink(link.id, {
+      const api = await createAuthorizedApi(settings)
+      await api.updateLink(link.id, {
         title: trimmed,
         description: description.trim() || null,
         categoryId,
@@ -71,7 +73,8 @@ export function LinkSheet({ link, groups, settings, onClose, onChanged }: LinkSh
     setBusy(true)
     setError('')
     try {
-      await createApi({ baseUrl: settings.baseUrl, token: settings.token }).deleteLink(link.id)
+      const api = await createAuthorizedApi(settings)
+      await api.deleteLink(link.id)
       onChanged()
       onClose()
     } catch (err) {
@@ -157,7 +160,7 @@ export function LinkSheet({ link, groups, settings, onClose, onChanged }: LinkSh
                 className='h-9 w-full rounded-md border border-input bg-transparent px-2 text-sm shadow-xs outline-none dark:bg-input/30'
               >
                 {optionGroups.map(group => (
-                  <optgroup key={group.name} label={group.name}>
+                  <optgroup key={group.id} label={group.name}>
                     {group.items.map(item => (
                       <option key={item.id} value={item.id}>
                         {item.name}

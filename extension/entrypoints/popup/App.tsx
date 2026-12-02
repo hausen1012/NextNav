@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from 'react'
 import { browser } from 'wxt/browser'
 import { SettingsPanel } from '../../components/SettingsPanel'
 import { cn } from '../../lib/cn'
-import { createApi, errorText } from '../../lib/api'
+import { errorText } from '../../lib/api'
+import { createAuthorizedApi } from '../../lib/client'
 import { isConfigured, type ExtensionSettings } from '../../lib/settings'
 import { readActiveTab, readHomeCache, readSettings, writeActiveTab, writeHomeCache } from '../../lib/storage'
 import type { GroupDTO, HomeResponse } from '../../lib/types'
@@ -72,11 +73,11 @@ export function App() {
         return
       }
 
-      const cache = await readHomeCache()
+      const cache = await readHomeCache(stored.baseUrl)
       if (cancelled) return
-      // 先用缓存渲染，再静默刷新，避免每次打开都等网络。
+      // 先用当前站点的缓存渲染，再静默刷新，避免每次打开都等网络。
       if (cache) {
-        setGroups(cache.data.groups)
+        setGroups(cache.groups)
         setStatus('ready')
       }
       await loadHome(stored, { hasCache: Boolean(cache) })
@@ -85,17 +86,20 @@ export function App() {
       cancelled = true
     }
     // 弹窗只在打开时初始化一次。
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   async function loadHome(current: ExtensionSettings, options: { hasCache?: boolean } = {}) {
     try {
-      const api = createApi({ baseUrl: current.baseUrl, token: current.token })
+      const api = await createAuthorizedApi(current)
       const home: HomeResponse = await api.home()
       setGroups(home.groups)
       setStatus('ready')
       setLoadError('')
-      await writeHomeCache(home)
+      try {
+        await writeHomeCache(current.baseUrl, home.groups)
+      } catch {
+        // 缓存写入失败不影响本次展示。
+      }
     } catch (error) {
       setLoadError(errorText(error))
       setStatus(options.hasCache ? 'ready' : 'error')
@@ -111,6 +115,8 @@ export function App() {
 
   async function handleSettingsSaved(next: ExtensionSettings) {
     setSettings(next)
+    // 站点已更换，先清空旧站数据，避免请求失败时添加页仍显示旧分类。
+    setGroups([])
     setStatus('loading')
     await loadHome(next)
     selectTab('home')

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { ApiError, createApi, errorText } from './api'
+import { parseHomeCache } from './cache'
 import {
   isEmptyAddDraft,
   isEmptySettingsDraft,
@@ -106,6 +107,25 @@ describe('parseSettings', () => {
   })
 })
 
+describe('parseHomeCache', () => {
+  const groups: GroupDTO[] = [group({ id: 1 })]
+  const cache = { fetchedAt: 1_700_000_000_000, baseUrl: 'https://a.com', groups }
+
+  it('站点一致时返回缓存', () => {
+    expect(parseHomeCache(cache, 'https://a.com')).toEqual(cache)
+  })
+
+  it('切换站点后不再复用旧缓存', () => {
+    expect(parseHomeCache(cache, 'https://b.com')).toBeNull()
+  })
+
+  it('丢弃旧格式与损坏数据', () => {
+    expect(parseHomeCache({ fetchedAt: 1, data: { groups } }, 'https://a.com')).toBeNull()
+    expect(parseHomeCache({ ...cache, groups: null }, 'https://a.com')).toBeNull()
+    expect(parseHomeCache(null, 'https://a.com')).toBeNull()
+  })
+})
+
 describe('isConfigured', () => {
   it('地址或令牌缺失时视为未配置', () => {
     expect(isConfigured({ baseUrl: '', token: 't', defaultCategoryId: null })).toBe(false)
@@ -174,13 +194,14 @@ describe('草稿解析', () => {
     expect(isEmptySettingsDraft({ baseUrl: '', token: 't', defaultCategoryId: null })).toBe(false)
   })
 
-  it('添加链接草稿保留链接、描述与分类', () => {
+  it('添加链接草稿保留链接、描述、分类与私有勾选', () => {
     expect(
       parseAddDraft({
         url: 'https://a.com',
         title: '标题',
         description: '简介',
         categoryId: '2',
+        isPrivate: true,
         prefillUrl: 'https://a.com',
         prefillTitle: '标题',
       }),
@@ -189,13 +210,23 @@ describe('草稿解析', () => {
       title: '标题',
       description: '简介',
       categoryId: 2,
+      isPrivate: true,
       prefillUrl: 'https://a.com',
       prefillTitle: '标题',
     })
-    const empty = { url: '', title: '', description: '', categoryId: null, prefillUrl: '', prefillTitle: '' }
+    const empty = {
+      url: '',
+      title: '',
+      description: '',
+      categoryId: null,
+      isPrivate: false,
+      prefillUrl: '',
+      prefillTitle: '',
+    }
     expect(isEmptyAddDraft(empty)).toBe(true)
     expect(isEmptyAddDraft({ ...empty, description: '简介' })).toBe(false)
     expect(isEmptyAddDraft({ ...empty, categoryId: 3 })).toBe(false)
+    expect(isEmptyAddDraft({ ...empty, isPrivate: true })).toBe(false)
   })
 
   it('换页面时按自动带入内容是否被改动决定刷新或保留', () => {
@@ -204,6 +235,7 @@ describe('草稿解析', () => {
       title: '旧页面',
       description: '旧描述',
       categoryId: 2,
+      isPrivate: false,
       prefillUrl: 'https://old.test',
       prefillTitle: '旧页面',
     }
@@ -236,21 +268,30 @@ describe('categoryOptions', () => {
 
   it('一级分组自身排在子分类之前', () => {
     expect(categoryOptions(sample)).toEqual([
-      { id: 1, name: '常用', groupName: '常用', isPrivate: false },
-      { id: 2, name: '开发', groupName: '常用', isPrivate: true },
+      { id: 1, name: '常用', groupId: 1, groupName: '常用' },
+      { id: 2, name: '开发', groupId: 1, groupName: '常用' },
     ])
   })
 
   it('按分组聚合后可直接渲染 optgroup', () => {
     expect(groupCategoryOptions(categoryOptions(sample))).toEqual([
       {
+        id: 1,
         name: '常用',
         items: [
-          { id: 1, name: '常用', groupName: '常用', isPrivate: false },
-          { id: 2, name: '开发', groupName: '常用', isPrivate: true },
+          { id: 1, name: '常用', groupId: 1, groupName: '常用' },
+          { id: 2, name: '开发', groupId: 1, groupName: '常用' },
         ],
       },
     ])
+  })
+
+  it('不同分组的同名分类不会被合并', () => {
+    const groups: GroupDTO[] = [
+      group({ id: 1, name: '常用' }),
+      group({ id: 3, name: '常用', categories: [{ id: 4, name: '文档', isPrivate: false, links: [] }] }),
+    ]
+    expect(groupCategoryOptions(categoryOptions(groups)).map(item => item.id)).toEqual([1, 3])
   })
 })
 

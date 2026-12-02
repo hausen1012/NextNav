@@ -1,4 +1,5 @@
 import { storage } from 'wxt/utils/storage'
+import { parseHomeCache, type HomeCache } from './cache'
 import {
   isEmptyAddDraft,
   isEmptySettingsDraft,
@@ -6,13 +7,8 @@ import {
   parseSettingsDraft,
   type AddDraft,
 } from './drafts'
-import { DEFAULT_SETTINGS, parseSettings, type ExtensionSettings } from './settings'
-import type { HomeResponse } from './types'
-
-export interface HomeCache {
-  fetchedAt: number
-  data: HomeResponse
-}
+import { DEFAULT_SETTINGS, normalizeBaseUrl, parseSettings, type ExtensionSettings } from './settings'
+import type { GroupDTO } from './types'
 
 const settingsItem = storage.defineItem<ExtensionSettings>('local:settings', {
   fallback: DEFAULT_SETTINGS,
@@ -43,13 +39,16 @@ export async function saveSettings(next: ExtensionSettings): Promise<void> {
   await settingsItem.setValue(parseSettings(next))
 }
 
-export async function readHomeCache(): Promise<HomeCache | null> {
-  const value = await homeCacheItem.getValue()
-  return isHomeCache(value) ? value : null
+export async function readHomeCache(baseUrl: string): Promise<HomeCache | null> {
+  return parseHomeCache(await homeCacheItem.getValue(), normalizeBaseUrl(baseUrl))
 }
 
-export async function writeHomeCache(data: HomeResponse): Promise<void> {
-  await homeCacheItem.setValue({ fetchedAt: Date.now(), data } satisfies HomeCache)
+export async function writeHomeCache(baseUrl: string, groups: GroupDTO[]): Promise<void> {
+  await homeCacheItem.setValue({
+    fetchedAt: Date.now(),
+    baseUrl: normalizeBaseUrl(baseUrl),
+    groups,
+  } satisfies HomeCache)
 }
 
 export async function readSettingsDraft(): Promise<ExtensionSettings | null> {
@@ -85,10 +84,4 @@ export async function readActiveTab(): Promise<string | null> {
 
 export async function writeActiveTab(tab: string): Promise<void> {
   await activeTabItem.setValue(tab)
-}
-
-function isHomeCache(value: unknown): value is HomeCache {
-  if (!value || typeof value !== 'object') return false
-  const candidate = value as Partial<HomeCache>
-  return typeof candidate.fetchedAt === 'number' && Array.isArray(candidate.data?.groups)
 }

@@ -1,4 +1,4 @@
-import { Loader2, MoreHorizontal, RefreshCw, Search } from 'lucide-react'
+import { Loader2, Lock, MoreHorizontal, RefreshCw, Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { CategorySheet } from '../../../components/CategorySheet'
 import { LinkSheet } from '../../../components/LinkSheet'
@@ -128,7 +128,12 @@ export function HomeTab({
       ) : groups.length ? (
         groups.map(group => (
           <section key={group.id} className='rounded-xl border bg-card p-3 shadow-sm'>
-            <SectionHeader title={group.name} isGroup onEdit={() => setEditingId(group.id)} />
+            <SectionHeader
+              title={group.name}
+              isGroup
+              isPrivate={group.isPrivate}
+              onEdit={() => setEditingId(group.id)}
+            />
             {group.links.length ? (
               <div className='grid grid-cols-2 gap-1'>
                 {group.links.map(link => (
@@ -144,7 +149,11 @@ export function HomeTab({
             ) : null}
             {group.categories.map(category => (
               <div key={category.id} className='mt-2.5'>
-                <SectionHeader title={category.name} onEdit={() => setEditingId(category.id)} />
+                <SectionHeader
+                  title={category.name}
+                  isPrivate={category.isPrivate}
+                  onEdit={() => setEditingId(category.id)}
+                />
                 {category.links.length ? (
                   <div className='grid grid-cols-2 gap-1'>
                     {category.links.map(link => (
@@ -207,19 +216,26 @@ export function HomeTab({
 function SectionHeader({
   title,
   isGroup = false,
+  isPrivate = false,
   onEdit,
 }: {
   title: string
   isGroup?: boolean
+  isPrivate?: boolean
   onEdit: () => void
 }) {
   return (
     <div className={isGroup ? 'mb-2 flex items-center justify-between gap-2' : 'mb-1.5 flex items-center justify-between gap-2'}>
-      {isGroup ? (
-        <h3 className='min-w-0 truncate text-[13px] font-semibold text-foreground'>{title}</h3>
-      ) : (
-        <h4 className='min-w-0 truncate text-[12px] text-muted-foreground'>{title}</h4>
-      )}
+      <span className='flex min-w-0 items-center gap-1'>
+        {isPrivate ? (
+          <Lock className='size-3 shrink-0 text-muted-foreground' aria-label='仅登录可见' />
+        ) : null}
+        {isGroup ? (
+          <h3 className='min-w-0 truncate text-[13px] font-semibold text-foreground'>{title}</h3>
+        ) : (
+          <h4 className='min-w-0 truncate text-[12px] text-muted-foreground'>{title}</h4>
+        )}
+      </span>
       <button
         type='button'
         onClick={onEdit}
@@ -253,6 +269,9 @@ function LinkChip({
       >
         <SiteIcon name={link.title} iconUrl={link.iconUrl} baseUrl={baseUrl} size={14} />
         <span className='min-w-0 flex-1 truncate text-[12px]'>{link.title}</span>
+        {link.isPrivate ? (
+          <Lock className='size-3 shrink-0 text-muted-foreground' aria-label='仅登录可见' />
+        ) : null}
       </button>
       <button
         type='button'

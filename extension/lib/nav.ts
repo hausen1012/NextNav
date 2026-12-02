@@ -4,37 +4,40 @@ import type { CreateLinkInput, GroupDTO, LinkDTO, MetaResult } from './types'
 export interface CategoryOption {
   id: number
   name: string
+  groupId: number
   groupName: string
-  isPrivate: boolean
 }
 
 // 分类树转扁平选项：一级分组自身也能存放链接，因此排在各自子分类之前。
 export function categoryOptions(groups: GroupDTO[]): CategoryOption[] {
   const out: CategoryOption[] = []
   for (const group of groups) {
-    out.push({ id: group.id, name: group.name, groupName: group.name, isPrivate: group.isPrivate })
+    out.push({ id: group.id, name: group.name, groupId: group.id, groupName: group.name })
     for (const category of group.categories) {
-      out.push({ id: category.id, name: category.name, groupName: group.name, isPrivate: category.isPrivate })
+      out.push({ id: category.id, name: category.name, groupId: group.id, groupName: group.name })
     }
   }
   return out
 }
 
 export interface CategoryOptionGroup {
+  id: number
   name: string
   items: CategoryOption[]
 }
 
-// 按一级分组聚合，直接用于 select 的 optgroup 渲染。
+// 按一级分组聚合，直接用于 select 的 optgroup 渲染；按分组 id 归并，避免同名分组被合并。
 export function groupCategoryOptions(options: CategoryOption[]): CategoryOptionGroup[] {
   const groups: CategoryOptionGroup[] = []
+  const index = new Map<number, CategoryOptionGroup>()
   for (const option of options) {
-    const last = groups[groups.length - 1]
-    if (last && last.name === option.groupName) {
-      last.items.push(option)
-    } else {
-      groups.push({ name: option.groupName, items: [option] })
+    let group = index.get(option.groupId)
+    if (!group) {
+      group = { id: option.groupId, name: option.groupName, items: [] }
+      index.set(option.groupId, group)
+      groups.push(group)
     }
+    group.items.push(option)
   }
   return groups
 }

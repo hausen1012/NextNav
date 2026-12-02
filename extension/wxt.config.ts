@@ -19,7 +19,13 @@ export default defineConfig({
     ...(browser === 'firefox'
       ? {
           optional_permissions: ['http://*/*', 'https://*/*'],
-          browser_specific_settings: { gecko: { id: 'nextnav@local' } },
+          browser_specific_settings: {
+            gecko: {
+              id: 'nextnav@local',
+              // 数据仅写入用户自建站点，不向开发者或第三方收集。
+              data_collection_permissions: { required: ['none'] },
+            },
+          },
         }
       : { optional_host_permissions: ['http://*/*', 'https://*/*'] }),
     action: {

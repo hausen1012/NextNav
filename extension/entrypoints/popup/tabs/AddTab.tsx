@@ -1,7 +1,8 @@
 import { Link2, Loader2, Sparkles } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button, Card, Field, Input, Select, Textarea } from '../../../components/ui'
-import { createApi, errorText } from '../../../lib/api'
+import { errorText } from '../../../lib/api'
+import { createAuthorizedApi } from '../../../lib/client'
 import { buildLinkInput, categoryOptions, groupCategoryOptions, isSavableUrl } from '../../../lib/nav'
 import { isConfigured, type ExtensionSettings } from '../../../lib/settings'
 import { restoreAddDraft } from '../../../lib/drafts'
@@ -32,8 +33,13 @@ export function AddTab({ settings, groups, pageUrl, pageTitle, onSaved, onConfig
   const [enriching, setEnriching] = useState(false)
   const [feedback, setFeedback] = useState<Feedback | null>(null)
   const [hydrated, setHydrated] = useState(false)
-  // 图标只能来自抓取结果，不单独提供输入项；结果与网址绑定，改地址后需重新抓取。
-  const enrichRef = useRef<{ url: string; iconPath: string | null } | null>(null)
+  // 抓取结果与网址绑定：记录自动写入的标题与描述，改地址时只回退这些字段。
+  const enrichRef = useRef<{
+    url: string
+    title: string
+    description: string
+    iconPath: string | null
+  } | null>(null)
 
   const options = useMemo(() => categoryOptions(groups), [groups])
   const preferred = settings?.defaultCategoryId ?? null
@@ -54,13 +60,14 @@ export function AddTab({ settings, groups, pageUrl, pageTitle, onSaved, onConfig
     void (async () => {
       const draft = await readAddDraft()
       if (cancelled) return
-      if (draft && restoreAddDraft(draft, prefilledUrl) === 'restore') {
-        setUrl(draft.url)
-        setTitle(draft.title)
-        setDescription(draft.description)
+      if (draft) {
         if (draft.categoryId) setCategoryId(draft.categoryId)
-      } else if (draft?.categoryId) {
-        setCategoryId(draft.categoryId)
+        setIsPrivate(draft.isPrivate)
+        if (restoreAddDraft(draft, prefilledUrl) === 'restore') {
+          setUrl(draft.url)
+          setTitle(draft.title)
+          setDescription(draft.description)
+        }
       }
       setHydrated(true)
     })()
@@ -77,6 +84,7 @@ export function AddTab({ settings, groups, pageUrl, pageTitle, onSaved, onConfig
         title,
         description,
         categoryId,
+        isPrivate,
         prefillUrl: prefilledUrl,
         prefillTitle: prefilledTitle,
       })
@@ -84,8 +92,19 @@ export function AddTab({ settings, groups, pageUrl, pageTitle, onSaved, onConfig
     return () => window.clearTimeout(timer)
   }, [hydrated, url, title, description, categoryId, prefilledUrl, prefilledTitle])
 
-  function useCurrentPage() {
-    setUrl(prefilledUrl)
+  // 网址与抓取结果不再对应时，仅回退由抓取写入且未被用户改动的字段。
+  function handleUrlChange(next: string) {
+    setUrl(next)
+    setFeedback(null)
+    const enrich = enrichRef.current
+    if (!enrich || enrich.url === next.trim()) return
+    setTitle(previous => (previous === enrich.title ? '' : previous))
+    setDescription(previous => (previous === enrich.description ? '' : previous))
+    enrichRef.current = null
+  }
+
+  function fillFromCurrentPage() {
+    handleUrlChange(prefilledUrl)
     setTitle(prefilledTitle)
     setDescription('')
   }
@@ -105,7 +124,8 @@ export function AddTab({ settings, groups, pageUrl, pageTitle, onSaved, onConfig
   async function fetchMeta(target: string): Promise<MetaResult | null> {
     const current = settings
     if (!current) return null
-    return createApi({ baseUrl: current.baseUrl, token: current.token }).fetchMeta(target)
+    const api = await createAuthorizedApi(current)
+    return api.fetchMeta(target)
   }
 
   async function handleEnrich() {
@@ -120,7 +140,12 @@ export function AddTab({ settings, groups, pageUrl, pageTitle, onSaved, onConfig
       const meta = await fetchMeta(target)
       if (meta?.title) setTitle(meta.title)
       if (meta?.description) setDescription(meta.description)
-      enrichRef.current = { url: target, iconPath: meta?.iconPath ?? null }
+      enrichRef.current = {
+        url: target,
+        title: meta?.title ?? '',
+        description: meta?.description ?? '',
+        iconPath: meta?.iconPath ?? null,
+      }
       setFeedback({ kind: 'ok', text: '已补全标题、描述与图标' })
     } catch (error) {
       setFeedback({ kind: 'error', text: errorText(error) })
@@ -154,9 +179,15 @@ export function AddTab({ settings, groups, pageUrl, pageTitle, onSaved, onConfig
         } catch {
           meta = null
         }
-        enrichRef.current = { url: target, iconPath: meta?.iconPath ?? null }
+        enrichRef.current = {
+          url: target,
+          title: '',
+          description: '',
+          iconPath: meta?.iconPath ?? null,
+        }
       }
-      await createApi({ baseUrl: current.baseUrl, token: current.token }).createLink(
+      const api = await createAuthorizedApi(current)
+      await api.createLink(
         buildLinkInput(
           { categoryId, url: target, title, description, iconPath: cached?.iconPath ?? null, isPrivate },
           cached ? null : meta,
@@ -187,7 +218,7 @@ export function AddTab({ settings, groups, pageUrl, pageTitle, onSaved, onConfig
           id='add-url'
           icon={<Link2 className='size-3.5' />}
           value={url}
-          onChange={event => setUrl(event.target.value)}
+          onChange={event => handleUrlChange(event.target.value)}
           placeholder='https://'
           autoComplete='off'
           spellCheck={false}
@@ -195,7 +226,7 @@ export function AddTab({ settings, groups, pageUrl, pageTitle, onSaved, onConfig
         {prefilledUrl && url !== prefilledUrl ? (
           <button
             type='button'
-            onClick={useCurrentPage}
+            onClick={fillFromCurrentPage}
             className='text-[11px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline'
           >
             使用当前页面
@@ -234,7 +265,7 @@ export function AddTab({ settings, groups, pageUrl, pageTitle, onSaved, onConfig
         >
           {optionGroups.length ? null : <option value=''>暂无分类</option>}
           {optionGroups.map(group => (
-            <optgroup key={group.name} label={group.name}>
+            <optgroup key={group.id} label={group.name}>
               {group.items.map(option => (
                 <option key={option.id} value={option.id}>
                   {option.name}

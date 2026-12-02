@@ -1,6 +1,7 @@
 import { Loader2, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { createApi, errorText } from '../lib/api'
+import { errorText } from '../lib/api'
+import { createAuthorizedApi } from '../lib/client'
 import { categoryMoveOptions, groupCategoryOptions, type CategoryTarget } from '../lib/nav'
 import type { ExtensionSettings } from '../lib/settings'
 import type { GroupDTO } from '../lib/types'
@@ -52,10 +53,8 @@ export function CategorySheet({ target, groups, settings, onClose, onChanged }: 
     setBusy(true)
     setError('')
     try {
-      await createApi({ baseUrl: settings.baseUrl, token: settings.token }).updateCategory(target.id, {
-        name: trimmed,
-        isPrivate,
-      })
+      const api = await createAuthorizedApi(settings)
+      await api.updateCategory(target.id, { name: trimmed, isPrivate })
       onChanged()
       onClose()
     } catch (err) {
@@ -73,7 +72,8 @@ export function CategorySheet({ target, groups, settings, onClose, onChanged }: 
     setBusy(true)
     setError('')
     try {
-      await createApi({ baseUrl: settings.baseUrl, token: settings.token }).deleteCategory(target.id, {
+      const api = await createAuthorizedApi(settings)
+      await api.deleteCategory(target.id, {
         links: target.linkCount > 0 ? linkAction : 'delete',
         moveToCategoryId: linkAction === 'move' ? (moveTargetId ?? undefined) : undefined,
       })
@@ -132,7 +132,7 @@ export function CategorySheet({ target, groups, settings, onClose, onChanged }: 
                 >
                   {moveGroups.length ? null : <option value=''>没有其他分类</option>}
                   {moveGroups.map(group => (
-                    <optgroup key={group.name} label={group.name}>
+                    <optgroup key={group.id} label={group.name}>
                       {group.items.map(item => (
                         <option key={item.id} value={item.id}>
                           {item.name}

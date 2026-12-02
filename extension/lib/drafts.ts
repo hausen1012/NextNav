@@ -5,6 +5,7 @@ export interface AddDraft {
   title: string
   description: string
   categoryId: number | null
+  isPrivate: boolean
   // 草稿生成时自动带入的页面信息，用于判断用户是否改过内容。
   prefillUrl: string
   prefillTitle: string
@@ -35,6 +36,7 @@ export function parseAddDraft(raw: unknown): AddDraft | null {
     title: typeof value.title === 'string' ? value.title : '',
     description: typeof value.description === 'string' ? value.description : '',
     categoryId: Number.isInteger(categoryId) && categoryId > 0 ? categoryId : null,
+    isPrivate: value.isPrivate === true,
     prefillUrl: typeof value.prefillUrl === 'string' ? value.prefillUrl : '',
     prefillTitle: typeof value.prefillTitle === 'string' ? value.prefillTitle : '',
   }
@@ -45,7 +47,8 @@ export function isEmptyAddDraft(draft: AddDraft): boolean {
     draft.url.trim() === '' &&
     draft.title.trim() === '' &&
     draft.description.trim() === '' &&
-    draft.categoryId === null
+    draft.categoryId === null &&
+    !draft.isPrivate
   )
 }
 

@@ -1,12 +1,17 @@
 import { defineBackground } from 'wxt/utils/define-background'
 import { browser } from 'wxt/browser'
-import { ApiError, createApi } from '../lib/api'
+import { badgeAction } from '../lib/action'
+import { ApiError, errorText } from '../lib/api'
+import { createAuthorizedApi } from '../lib/client'
 import { buildLinkInput, isSavableUrl } from '../lib/nav'
 import { isConfigured } from '../lib/settings'
 import { readSettings } from '../lib/storage'
 import type { MetaResult } from '../lib/types'
 
 const MENU_ID = 'nextnav-save-page'
+const ACTION_TITLE = 'NextNav'
+const BADGE_CLEAR_MS = 2500
+let badgeTimer: ReturnType<typeof setTimeout> | null = null
 
 export default defineBackground(() => {
   browser.runtime.onInstalled.addListener(() => {
@@ -22,7 +27,10 @@ export default defineBackground(() => {
 
   browser.contextMenus.onClicked.addListener((info, tab) => {
     if (info.menuItemId !== MENU_ID) return
-    void savePage(info.linkUrl ?? info.pageUrl ?? tab?.url, tab?.title)
+    // 链接右键时页面标题并非链接标题，交由站点信息抓取决定；Firefox 可提供链接文字。
+    const linkText = (info as { linkText?: string }).linkText?.trim()
+    const title = info.linkUrl ? linkText || undefined : tab?.title
+    void savePage(info.linkUrl ?? info.pageUrl ?? tab?.url, title)
   })
 
   browser.commands.onCommand.addListener(command => {
@@ -34,26 +42,26 @@ export default defineBackground(() => {
   })
 })
 
-// 工具栏角标即操作结果：✓ 收藏成功（含已存在），! 失败或需配置。
+// 工具栏角标即操作结果：✓ 收藏成功（含已存在），! 失败或需配置；悬停标题给出原因。
 async function savePage(url: string | undefined, title: string | undefined): Promise<void> {
   const settings = await readSettings()
   if (!isConfigured(settings)) {
-    await flashBadge('!', '#ef4444')
+    await flashBadge('!', '#ef4444', '未连接导航站，请先在设置中填写服务地址与令牌')
     await browser.runtime.openOptionsPage()
     return
   }
   if (!isSavableUrl(url)) {
-    await flashBadge('!', '#f59e0b')
+    await flashBadge('!', '#f59e0b', '当前页面不支持收藏')
     return
   }
   if (!settings.defaultCategoryId) {
-    await flashBadge('!', '#f59e0b')
+    await flashBadge('!', '#f59e0b', '请先在设置中选择默认分类')
     await browser.runtime.openOptionsPage()
     return
   }
 
   try {
-    const api = createApi({ baseUrl: settings.baseUrl, token: settings.token })
+    const api = await createAuthorizedApi({ baseUrl: settings.baseUrl, token: settings.token })
     let meta: MetaResult | null = null
     try {
       meta = await api.fetchMeta(url)
@@ -70,14 +78,27 @@ async function savePage(url: string | undefined, title: string | undefined): Pro
       await flashBadge('✓', '#16a34a')
       return
     }
-    await flashBadge('!', '#ef4444')
+    const text = errorText(error)
+    await flashBadge('!', '#ef4444', `收藏失败：${text.length > 80 ? `${text.slice(0, 80)}…` : text}`)
   }
 }
 
-async function flashBadge(text: string, color: string): Promise<void> {
-  await browser.action.setBadgeBackgroundColor({ color })
-  await browser.action.setBadgeText({ text })
-  setTimeout(() => {
-    void browser.action.setBadgeText({ text: '' })
-  }, 2500)
+async function flashBadge(text: string, color: string, title?: string): Promise<void> {
+  const action = badgeAction()
+  if (!action) return
+  if (badgeTimer !== null) {
+    clearTimeout(badgeTimer)
+    badgeTimer = null
+  }
+  try {
+    await action.setBadgeBackgroundColor({ color })
+    await action.setBadgeText({ text })
+    badgeTimer = setTimeout(() => {
+      void action.setBadgeText({ text: '' })
+      badgeTimer = null
+    }, BADGE_CLEAR_MS)
+    await action.setTitle({ title: title ?? ACTION_TITLE })
+  } catch {
+    // 角标或标题不可用时不影响收藏结果。
+  }
 }

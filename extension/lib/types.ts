@@ -25,27 +25,18 @@ export interface GroupDTO {
   categories: CategoryDTO[]
 }
 
-export interface SiteDTO {
-  name: string
-}
-
 export interface HomeResponse {
-  site: SiteDTO
   groups: GroupDTO[]
 }
 
 export interface MeResponse {
   auth: 'guest' | 'admin'
-  authMethod?: string
-  username?: string
 }
 
 export interface MetaResult {
   resolvedUrl: string
-  host: string
   title: string
   description: string
-  iconUrl?: string | null
   iconPath?: string | null
 }
 
@@ -55,6 +46,5 @@ export interface CreateLinkInput {
   url: string
   description?: string | null
   iconPath?: string | null
-  iconUrl?: string | null
   isPrivate?: boolean
 }
