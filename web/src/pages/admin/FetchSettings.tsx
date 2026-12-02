@@ -97,7 +97,7 @@ export function AdminFetchSettingsPage() {
               <Input
                 id='fetch-proxy-url'
                 value={settings?.proxyUrl ?? ''}
-                placeholder='http://127.0.0.1:7890'
+                placeholder='http://host.docker.internal:7890'
                 onChange={(e) => setSettings((prev) => prev && { ...prev, proxyUrl: e.target.value })}
               />
             </Field>
