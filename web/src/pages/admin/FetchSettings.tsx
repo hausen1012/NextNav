@@ -154,7 +154,7 @@ export function AdminFetchSettingsPage() {
                   type='number'
                   min={100}
                   max={120000}
-                  placeholder='默认 15000'
+                  placeholder='默认 10000'
                   value={settings?.metaTimeoutMs || ''}
                   onChange={(e) =>
                     setSettings((prev) =>
@@ -234,7 +234,7 @@ export function AdminFetchSettingsPage() {
                   type='number'
                   min={100}
                   max={120000}
-                  placeholder='默认 30000'
+                  placeholder='默认 10000'
                   value={settings?.faviconTimeoutMs || ''}
                   onChange={(e) =>
                     setSettings((prev) =>

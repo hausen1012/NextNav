@@ -22,7 +22,6 @@ const (
 var defaultFaviconFallbacks = []string{
 	"https://www.google.com/s2/favicons?domain={domain}&sz=64",
 	"https://icons.duckduckgo.com/ip3/{domain}.ico",
-	"https://icon.horse/icon/{domain} ",
 }
 
 var (
@@ -93,8 +92,8 @@ func defaultFetchPolicy() FetchPolicy {
 		TLSHandshakeTimeout:     30 * time.Second,
 		ResponseHeaderTimeout:   30 * time.Second,
 		MaxRedirects:            5,
-		MetaTimeout:             15 * time.Second,
-		FaviconTimeout:          30 * time.Second,
+		MetaTimeout:             10 * time.Second,
+		FaviconTimeout:          10 * time.Second,
 		HealthTimeout:           60 * time.Second,
 		HealthMaxRedirects:      5,
 		HealthConcurrency:       5,

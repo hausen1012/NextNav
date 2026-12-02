@@ -11,7 +11,7 @@ import (
 func TestDefaultFetchPolicy(t *testing.T) {
 	p := defaultFetchPolicy()
 
-	if p.ClientTimeout != 30*time.Second || p.MetaTimeout != 15*time.Second || p.FaviconTimeout != 30*time.Second {
+	if p.ClientTimeout != 30*time.Second || p.MetaTimeout != 10*time.Second || p.FaviconTimeout != 10*time.Second {
 		t.Fatalf("unexpected request timeouts: %+v", p)
 	}
 	if p.DialTimeout != 30*time.Second || p.KeepAlive != 30*time.Second || p.TLSHandshakeTimeout != 30*time.Second ||

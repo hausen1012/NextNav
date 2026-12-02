@@ -31,6 +31,9 @@ import { Field, FieldHint } from '@/components/Field'
 import { SiteIcon } from '@/components/SiteIcon'
 import { CategoryTreeSelect } from '@/components/CategoryTreeSelect'
 
+// 图标预览的输入停顿阈值，避免逐字符触发内置 favicon 代理回源。
+const PREVIEW_FAVICON_DELAY_MS = 1000
+
 export interface LinkDialogData {
   id?: number
   categoryId: number
@@ -74,6 +77,7 @@ export function LinkDialog({
   const [backupUrl, setBackupUrl] = useState('')
   const [iconPath, setIconPath] = useState('')
   const [iconLink, setIconLink] = useState('')
+  const [previewTargetUrl, setPreviewTargetUrl] = useState('')
   const [sortWeight, setSortWeight] = useState('10')
   const [isPrivate, setIsPrivate] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -159,7 +163,7 @@ export function LinkDialog({
   // 预览：上传的图标实心展示，其余来源（图标链接、站点图标服务兜底）淡显，均无则灰色占位。
   const uploadedIconUrl = stagedBlobUrl ?? (iconPath ? `/${iconPath.replace(/^\//, '')}` : null)
   const previewIconUrl =
-    uploadedIconUrl || iconLink.trim() || formatFaviconUrl(effectiveFaviconServiceUrl, url)
+    uploadedIconUrl || iconLink.trim() || formatFaviconUrl(effectiveFaviconServiceUrl, previewTargetUrl)
 
   async function handleAutoFetch() {
     const trimmed = url.trim()
@@ -197,6 +201,7 @@ export function LinkDialog({
         setBackupUrl(link.backupUrl || '')
         setIconPath(link.iconPath || '')
         setIconLink(link.customIconUrl || '')
+        setPreviewTargetUrl(link.url || '')
         setSortWeight(String(link.sort ?? 10))
         setIsPrivate(link.isPrivate ?? false)
       } else {
@@ -207,11 +212,18 @@ export function LinkDialog({
         setBackupUrl('')
         setIconPath('')
         setIconLink('')
+        setPreviewTargetUrl('')
         setSortWeight('10')
         setIsPrivate(false)
       }
     }
   }, [open, link?.id])
+
+  useEffect(() => {
+    if (!open) return
+    const timer = window.setTimeout(() => setPreviewTargetUrl(url.trim()), PREVIEW_FAVICON_DELAY_MS)
+    return () => window.clearTimeout(timer)
+  }, [open, url])
 
   useEffect(() => {
     return () => {
