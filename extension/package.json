@@ -1,7 +1,7 @@
 {
   "name": "nextnav-extension",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "description": "把当前页面收藏到自建的 NextNav，并快速打开导航链接。",
   "scripts": {
