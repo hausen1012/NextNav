@@ -89,6 +89,21 @@ export function createApi(config: ApiConfig) {
       request<LinkDTO>('/api/links', { method: 'POST', body }),
     fetchMeta: (url: string) =>
       request<MetaResult>('/api/meta', { method: 'POST', body: { url } }),
+    updateLink: (
+      id: number,
+      body: { title?: string; description?: string | null; categoryId?: number; isPrivate?: boolean },
+    ) => request<LinkDTO>(`/api/links/${id}`, { method: 'PATCH', body }),
+    deleteLink: (id: number) => request<void>(`/api/links/${id}`, { method: 'DELETE' }),
+    updateCategory: (id: number, body: { name?: string; isPrivate?: boolean }) =>
+      request<{ id: number; name: string }>(`/api/categories/${id}`, { method: 'PATCH', body }),
+    deleteCategory: (
+      id: number,
+      options: { links: 'delete' | 'move'; moveToCategoryId?: number },
+    ) => {
+      const query = new URLSearchParams({ links: options.links })
+      if (options.moveToCategoryId) query.set('moveToCategoryId', String(options.moveToCategoryId))
+      return request<void>(`/api/categories/${id}?${query.toString()}`, { method: 'DELETE' })
+    },
   }
 }
 

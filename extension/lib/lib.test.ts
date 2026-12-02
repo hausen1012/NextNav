@@ -9,7 +9,10 @@ import {
 } from './drafts'
 import {
   buildLinkInput,
+  categoryMoveOptions,
   categoryOptions,
+  findCategoryTarget,
+  findLink,
   groupCategoryOptions,
   isSavableUrl,
   resolveIcon,
@@ -248,6 +251,70 @@ describe('categoryOptions', () => {
         ],
       },
     ])
+  })
+})
+
+describe('findLink', () => {
+  const groups: GroupDTO[] = [
+    group({
+      id: 1,
+      links: [link(1, '站内', 'https://a.com')],
+      categories: [{ id: 2, name: '开发', isPrivate: false, links: [link(2, 'GitHub', 'https://github.com')] }],
+    }),
+  ]
+
+  it('在一级与二级分类中查找链接', () => {
+    expect(findLink(groups, 1)?.title).toBe('站内')
+    expect(findLink(groups, 2)?.title).toBe('GitHub')
+    expect(findLink(groups, 99)).toBeNull()
+  })
+})
+
+describe('findCategoryTarget', () => {
+  const groups: GroupDTO[] = [
+    group({
+      id: 1,
+      name: '常用',
+      links: [link(1, '站内', 'https://a.com')],
+      categories: [
+        {
+          id: 2,
+          name: '开发',
+          isPrivate: true,
+          links: [link(2, 'GitHub', 'https://github.com'), link(3, 'MDN', 'https://developer.mozilla.org')],
+        },
+      ],
+    }),
+    group({ id: 3, name: '其他' }),
+  ]
+
+  it('一级分类汇总自身与子分类的 id 和链接数', () => {
+    expect(findCategoryTarget(groups, 1)).toEqual({
+      id: 1,
+      name: '常用',
+      isPrivate: false,
+      isRoot: true,
+      familyIds: [1, 2],
+      linkCount: 3,
+    })
+  })
+
+  it('子分类只统计自身', () => {
+    expect(findCategoryTarget(groups, 2)).toMatchObject({ isRoot: false, familyIds: [2], linkCount: 2 })
+  })
+
+  it('未知分类返回 null', () => {
+    expect(findCategoryTarget(groups, 99)).toBeNull()
+  })
+
+  it('迁移目标排除被删分类及其子分类', () => {
+    const target = findCategoryTarget(groups, 1)!
+    expect(categoryMoveOptions(groups, target).map(option => option.id)).toEqual([3])
+  })
+
+  it('删除子分类时父分组与其他分组都可接收链接', () => {
+    const target = findCategoryTarget(groups, 2)!
+    expect(categoryMoveOptions(groups, target).map(option => option.id)).toEqual([1, 3])
   })
 })
 

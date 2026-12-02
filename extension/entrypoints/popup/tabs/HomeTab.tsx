@@ -1,14 +1,17 @@
-import { Loader2, RefreshCw, Search } from 'lucide-react'
+import { Loader2, MoreHorizontal, RefreshCw, Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { CategorySheet } from '../../../components/CategorySheet'
+import { LinkSheet } from '../../../components/LinkSheet'
 import { SiteIcon } from '../../../components/SiteIcon'
 import { Button, Card, Input } from '../../../components/ui'
-import { searchLinks } from '../../../lib/nav'
+import { findCategoryTarget, findLink, searchLinks } from '../../../lib/nav'
+import type { ExtensionSettings } from '../../../lib/settings'
 import type { GroupDTO, LinkDTO } from '../../../lib/types'
 
 interface HomeTabProps {
   status: 'loading' | 'unconfigured' | 'ready' | 'error'
   groups: GroupDTO[]
-  baseUrl: string
+  settings: ExtensionSettings | null
   error: string
   refreshing: boolean
   onRetry: () => void
@@ -19,7 +22,7 @@ interface HomeTabProps {
 export function HomeTab({
   status,
   groups,
-  baseUrl,
+  settings,
   error,
   refreshing,
   onRetry,
@@ -27,7 +30,15 @@ export function HomeTab({
   onOpen,
 }: HomeTabProps) {
   const [keyword, setKeyword] = useState('')
+  const [editingId, setEditingId] = useState<number | null>(null)
+  const [editingLinkId, setEditingLinkId] = useState<number | null>(null)
   const hits = useMemo(() => searchLinks(groups, keyword), [groups, keyword])
+  const editing = useMemo(() => (editingId ? findCategoryTarget(groups, editingId) : null), [groups, editingId])
+  const editingLink = useMemo(
+    () => (editingLinkId ? findLink(groups, editingLinkId) : null),
+    [groups, editingLinkId],
+  )
+  const baseUrl = settings?.baseUrl ?? ''
 
   if (status === 'loading') {
     return (
@@ -86,17 +97,29 @@ export function HomeTab({
         hits.length ? (
           <div className='overflow-hidden rounded-xl border bg-card shadow-sm'>
             {hits.map(hit => (
-              <button
+              <div
                 key={`${hit.link.categoryId}-${hit.link.id}`}
-                type='button'
-                onClick={() => onOpen(hit.link.url)}
-                title={hit.link.url}
-                className='flex w-full items-center gap-2 border-b border-border px-3 py-2 text-left last:border-b-0 hover:bg-accent'
+                className='group flex items-center border-b border-border last:border-b-0 hover:bg-accent'
               >
-                <SiteIcon name={hit.link.title} iconUrl={hit.link.iconUrl} baseUrl={baseUrl} size={16} />
-                <span className='min-w-0 flex-1 truncate text-[13px]'>{hit.link.title}</span>
-                <span className='shrink-0 text-[11px] text-muted-foreground'>{hit.categoryName}</span>
-              </button>
+                <button
+                  type='button'
+                  onClick={() => onOpen(hit.link.url)}
+                  title={hit.link.url}
+                  className='flex min-w-0 flex-1 items-center gap-2 px-3 py-2 text-left'
+                >
+                  <SiteIcon name={hit.link.title} iconUrl={hit.link.iconUrl} baseUrl={baseUrl} size={16} />
+                  <span className='min-w-0 flex-1 truncate text-[13px]'>{hit.link.title}</span>
+                  <span className='shrink-0 text-[11px] text-muted-foreground'>{hit.categoryName}</span>
+                </button>
+                <button
+                  type='button'
+                  onClick={() => setEditingLinkId(hit.link.id)}
+                  aria-label={`编辑链接 ${hit.link.title}`}
+                  className='mr-1.5 shrink-0 rounded p-0.5 text-muted-foreground/60 group-hover:text-muted-foreground hover:bg-background/60 hover:text-foreground'
+                >
+                  <MoreHorizontal className='size-3.5' />
+                </button>
+              </div>
             ))}
           </div>
         ) : (
@@ -105,26 +128,40 @@ export function HomeTab({
       ) : groups.length ? (
         groups.map(group => (
           <section key={group.id} className='rounded-xl border bg-card p-3 shadow-sm'>
-            <h3 className='mb-2 text-[13px] font-semibold text-foreground'>{group.name}</h3>
+            <SectionHeader title={group.name} isGroup onEdit={() => setEditingId(group.id)} />
             {group.links.length ? (
               <div className='grid grid-cols-2 gap-1'>
                 {group.links.map(link => (
-                  <LinkChip key={link.id} link={link} baseUrl={baseUrl} onOpen={onOpen} />
+                  <LinkChip
+                    key={link.id}
+                    link={link}
+                    baseUrl={baseUrl}
+                    onOpen={onOpen}
+                    onEdit={() => setEditingLinkId(link.id)}
+                  />
                 ))}
               </div>
             ) : null}
-            {group.categories
-              .filter(category => category.links.length)
-              .map(category => (
-                <div key={category.id} className='mt-2.5'>
-                  <h4 className='mb-1.5 text-[12px] text-muted-foreground'>{category.name}</h4>
+            {group.categories.map(category => (
+              <div key={category.id} className='mt-2.5'>
+                <SectionHeader title={category.name} onEdit={() => setEditingId(category.id)} />
+                {category.links.length ? (
                   <div className='grid grid-cols-2 gap-1'>
                     {category.links.map(link => (
-                      <LinkChip key={link.id} link={link} baseUrl={baseUrl} onOpen={onOpen} />
+                      <LinkChip
+                    key={link.id}
+                    link={link}
+                    baseUrl={baseUrl}
+                    onOpen={onOpen}
+                    onEdit={() => setEditingLinkId(link.id)}
+                  />
                     ))}
                   </div>
-                </div>
-              ))}
+                ) : (
+                  <p className='text-[11px] text-muted-foreground'>暂无链接</p>
+                )}
+              </div>
+            ))}
           </section>
         ))
       ) : (
@@ -143,6 +180,54 @@ export function HomeTab({
           刷新
         </button>
       </div>
+
+      {settings ? (
+        <CategorySheet
+          target={editing}
+          groups={groups}
+          settings={settings}
+          onClose={() => setEditingId(null)}
+          onChanged={onRetry}
+        />
+      ) : null}
+
+      {settings ? (
+        <LinkSheet
+          link={editingLink}
+          groups={groups}
+          settings={settings}
+          onClose={() => setEditingLinkId(null)}
+          onChanged={onRetry}
+        />
+      ) : null}
+    </div>
+  )
+}
+
+function SectionHeader({
+  title,
+  isGroup = false,
+  onEdit,
+}: {
+  title: string
+  isGroup?: boolean
+  onEdit: () => void
+}) {
+  return (
+    <div className={isGroup ? 'mb-2 flex items-center justify-between gap-2' : 'mb-1.5 flex items-center justify-between gap-2'}>
+      {isGroup ? (
+        <h3 className='min-w-0 truncate text-[13px] font-semibold text-foreground'>{title}</h3>
+      ) : (
+        <h4 className='min-w-0 truncate text-[12px] text-muted-foreground'>{title}</h4>
+      )}
+      <button
+        type='button'
+        onClick={onEdit}
+        aria-label={`编辑分类 ${title}`}
+        className='shrink-0 rounded p-0.5 text-muted-foreground/70 transition-colors hover:bg-accent hover:text-foreground'
+      >
+        <MoreHorizontal className='size-3.5' />
+      </button>
     </div>
   )
 }
@@ -151,20 +236,32 @@ function LinkChip({
   link,
   baseUrl,
   onOpen,
+  onEdit,
 }: {
   link: LinkDTO
   baseUrl: string
   onOpen: (url: string) => void
+  onEdit: () => void
 }) {
   return (
-    <button
-      type='button'
-      onClick={() => onOpen(link.url)}
-      title={link.url}
-      className='flex h-8 items-center gap-1.5 rounded-md bg-secondary px-2 text-left transition-colors hover:bg-accent'
-    >
-      <SiteIcon name={link.title} iconUrl={link.iconUrl} baseUrl={baseUrl} size={14} />
-      <span className='min-w-0 flex-1 truncate text-[12px]'>{link.title}</span>
-    </button>
+    <div className='group flex h-8 items-center rounded-md bg-secondary pr-0.5 pl-2 transition-colors hover:bg-accent'>
+      <button
+        type='button'
+        onClick={() => onOpen(link.url)}
+        title={link.url}
+        className='flex min-w-0 flex-1 items-center gap-1.5 text-left'
+      >
+        <SiteIcon name={link.title} iconUrl={link.iconUrl} baseUrl={baseUrl} size={14} />
+        <span className='min-w-0 flex-1 truncate text-[12px]'>{link.title}</span>
+      </button>
+      <button
+        type='button'
+        onClick={onEdit}
+        aria-label={`编辑链接 ${link.title}`}
+        className='shrink-0 rounded p-0.5 text-muted-foreground/60 transition-colors group-hover:text-muted-foreground hover:bg-background/60 hover:text-foreground'
+      >
+        <MoreHorizontal className='size-3' />
+      </button>
+    </div>
   )
 }

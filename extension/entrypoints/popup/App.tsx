@@ -139,7 +139,7 @@ export function App() {
           <HomeTab
             status={status}
             groups={groups}
-            baseUrl={settings?.baseUrl ?? ''}
+            settings={settings}
             error={loadError}
             refreshing={refreshing}
             onRetry={refresh}

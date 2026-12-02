@@ -39,6 +39,62 @@ export function groupCategoryOptions(options: CategoryOption[]): CategoryOptionG
   return groups
 }
 
+// 在分类树中按 id 查找链接，供编辑面板回填。
+export function findLink(groups: GroupDTO[], id: number): LinkDTO | null {
+  for (const group of groups) {
+    const direct = group.links.find(link => link.id === id)
+    if (direct) return direct
+    for (const category of group.categories) {
+      const nested = category.links.find(link => link.id === id)
+      if (nested) return nested
+    }
+  }
+  return null
+}
+
+export interface CategoryTarget {
+  id: number
+  name: string
+  isPrivate: boolean
+  isRoot: boolean
+  familyIds: number[]
+  linkCount: number
+}
+
+// 查找分类自身与子分类的 id 和链接数，供编辑与删除使用。
+export function findCategoryTarget(groups: GroupDTO[], id: number): CategoryTarget | null {
+  for (const group of groups) {
+    if (group.id === id) {
+      return {
+        id,
+        name: group.name,
+        isPrivate: group.isPrivate,
+        isRoot: true,
+        familyIds: [group.id, ...group.categories.map(category => category.id)],
+        linkCount:
+          group.links.length + group.categories.reduce((sum, category) => sum + category.links.length, 0),
+      }
+    }
+    const category = group.categories.find(item => item.id === id)
+    if (category) {
+      return {
+        id,
+        name: category.name,
+        isPrivate: category.isPrivate,
+        isRoot: false,
+        familyIds: [category.id],
+        linkCount: category.links.length,
+      }
+    }
+  }
+  return null
+}
+
+// 删除分类时的链接迁移目标：排除被删分类自身与其子分类。
+export function categoryMoveOptions(groups: GroupDTO[], target: CategoryTarget): CategoryOption[] {
+  return categoryOptions(groups).filter(option => !target.familyIds.includes(option.id))
+}
+
 export interface LinkHit {
   link: LinkDTO
   categoryName: string
