@@ -23,18 +23,21 @@ const (
 	settingFetchHealthPrivate    = "fetch.health_allow_private"
 	settingFetchAllowPrivate     = "fetch.allow_private"
 	settingFaviconAllowedDomains = "favicon.allowed_domains"
+	settingFaviconFallbacks      = "favicon.fallback_services"
 	// 代理地址可能含账号密码，使用 secret. 前缀避免随备份导出。
 	settingProxyURL = "secret.proxy_url"
 )
 
 const (
-	minFetchTimeoutMs = 100
-	maxFetchTimeoutMs = 120000
-	minFetchBytes     = 1024
-	maxFetchBytes     = 10 * 1024 * 1024
-	maxFetchWorkers   = 50
-	maxFetchUALength  = 512
-	maxProxyURLLength = 512
+	minFetchTimeoutMs       = 100
+	maxFetchTimeoutMs       = 120000
+	minFetchBytes           = 1024
+	maxFetchBytes           = 10 * 1024 * 1024
+	maxFetchWorkers         = 50
+	maxFetchUALength        = 512
+	maxProxyURLLength       = 512
+	maxFaviconFallbacks     = 6
+	maxFaviconFallbackBytes = 300
 )
 
 // 内网访问范围：单开关三态，避免"允许抓取但不允许检测"这类互相矛盾的组合。
@@ -72,6 +75,7 @@ type FetchSettingsDTO struct {
 	PrivateAccess         string `json:"privateAccess"`
 	CheckInterval         string `json:"checkInterval"`
 	FaviconAllowedDomains string `json:"faviconAllowedDomains"`
+	FaviconFallbacks      string `json:"faviconFallbacks"`
 	ProxyURL              string `json:"proxyUrl"`
 }
 
@@ -90,6 +94,7 @@ type UpdateFetchSettingsInput struct {
 	PrivateAccess         *string `json:"privateAccess"`
 	CheckInterval         *string `json:"checkInterval"`
 	FaviconAllowedDomains *string `json:"faviconAllowedDomains"`
+	FaviconFallbacks      *string `json:"faviconFallbacks"`
 	ProxyURL              *string `json:"proxyUrl"`
 }
 
@@ -109,6 +114,7 @@ func (s *Service) fetchSettingsFromStore() FetchSettingsDTO {
 		HealthConcurrency:     s.settingInt(settingFetchHealthWorkers, 0),
 		PrivateAccess:         s.privateAccessFromStore(),
 		FaviconAllowedDomains: s.store.GetSetting(settingFaviconAllowedDomains, ""),
+		FaviconFallbacks:      s.store.GetSetting(settingFaviconFallbacks, ""),
 		ProxyURL:              s.store.GetSetting(settingProxyURL, ""),
 	}
 }
@@ -164,6 +170,9 @@ func fetchPolicyFromSettings(d FetchSettingsDTO) FetchPolicy {
 	p.HealthConcurrency = fetchBounded(d.HealthConcurrency, 1, maxFetchWorkers, p.HealthConcurrency)
 	p.HealthAllowPrivate = d.PrivateAccess != PrivateAccessNone
 	p.AllowPrivateFetch = d.PrivateAccess == PrivateAccessAll
+	if list := parseFaviconFallbacks(d.FaviconFallbacks); len(list) > 0 {
+		p.FaviconFallbacks = list
+	}
 	if u, err := parseProxyURL(d.ProxyURL); err == nil {
 		p.ProxyURL = u
 	}
@@ -205,6 +214,68 @@ func parseProxyURL(raw string) (*url.URL, error) {
 		return nil, fmt.Errorf("proxyUrl 缺少主机地址")
 	}
 	return u, nil
+}
+
+// faviconFallbackLines 按行拆分兜底图标服务配置，保留原顺序并去除空行。
+func faviconFallbackLines(raw string) []string {
+	lines := make([]string, 0, maxFaviconFallbacks)
+	for _, line := range strings.Split(raw, "\n") {
+		if item := strings.TrimSpace(line); item != "" {
+			lines = append(lines, item)
+		}
+	}
+	return lines
+}
+
+// parseFaviconFallbacks 解析已持久化的兜底图标服务，丢弃非法与重复项；空结果由调用方回退内置列表。
+func parseFaviconFallbacks(raw string) []string {
+	lines := faviconFallbackLines(raw)
+	out := make([]string, 0, len(lines))
+	seen := make(map[string]struct{}, len(lines))
+	for _, line := range lines {
+		key := strings.ToLower(line)
+		if _, ok := seen[key]; ok || validateFaviconFallback(line) != nil {
+			continue
+		}
+		seen[key] = struct{}{}
+		out = append(out, line)
+		if len(out) == maxFaviconFallbacks {
+			break
+		}
+	}
+	return out
+}
+
+// validateFaviconFallback 校验单个兜底图标服务模板，支持 {domain} 占位符或前缀拼接。
+func validateFaviconFallback(raw string) error {
+	if len(raw) > maxFaviconFallbackBytes {
+		return fmt.Errorf("需不超过 %d 个字符", maxFaviconFallbackBytes)
+	}
+	if strings.ContainsAny(raw, " \t") {
+		return fmt.Errorf("不能包含空白字符")
+	}
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" {
+		return fmt.Errorf("地址格式不正确")
+	}
+	if u.Scheme != "http" && u.Scheme != "https" {
+		return fmt.Errorf("需以 http:// 或 https:// 开头")
+	}
+	return nil
+}
+
+// validateFaviconFallbacks 校验整段配置，条目超限或存在非法地址时报错。
+func validateFaviconFallbacks(raw string) error {
+	lines := faviconFallbackLines(raw)
+	if len(lines) > maxFaviconFallbacks {
+		return fmt.Errorf("faviconFallbacks 最多 %d 条", maxFaviconFallbacks)
+	}
+	for _, line := range lines {
+		if err := validateFaviconFallback(line); err != nil {
+			return fmt.Errorf("faviconFallbacks 中的 %s %w", line, err)
+		}
+	}
+	return nil
 }
 
 func (s *Service) applyFetchSettings() {
@@ -279,6 +350,9 @@ func (s *Service) UpdateFetchSettings(input UpdateFetchSettingsInput) (FetchSett
 	if err := s.writeFetchString(settingFaviconAllowedDomains, input.FaviconAllowedDomains); err != nil {
 		return FetchSettingsDTO{}, err
 	}
+	if err := s.writeFetchString(settingFaviconFallbacks, input.FaviconFallbacks); err != nil {
+		return FetchSettingsDTO{}, err
+	}
 	if err := s.writeFetchString(settingProxyURL, input.ProxyURL); err != nil {
 		return FetchSettingsDTO{}, err
 	}
@@ -351,6 +425,11 @@ func validateFetchSettings(input UpdateFetchSettingsInput) error {
 	}
 	if input.ProxyURL != nil {
 		if _, err := parseProxyURL(*input.ProxyURL); err != nil {
+			return err
+		}
+	}
+	if input.FaviconFallbacks != nil {
+		if err := validateFaviconFallbacks(*input.FaviconFallbacks); err != nil {
 			return err
 		}
 	}

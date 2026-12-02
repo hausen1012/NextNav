@@ -18,11 +18,11 @@ const (
 	defaultIconAccept       = "image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8"
 )
 
-// 站点直连失败时依次尝试的公共图标服务。
+// 站点直连失败时并发尝试的公共图标服务，可由管理端配置覆盖。
 var defaultFaviconFallbacks = []string{
 	"https://www.google.com/s2/favicons?domain={domain}&sz=64",
-	"https://a.favicon.im/{domain}",
 	"https://icons.duckduckgo.com/ip3/{domain}.ico",
+	"https://icon.horse/icon/{domain} ",
 }
 
 var (

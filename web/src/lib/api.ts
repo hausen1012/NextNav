@@ -104,6 +104,7 @@ export interface FetchSettingsDTO {
   privateAccess: 'none' | 'health' | 'all'
   checkInterval: string
   faviconAllowedDomains: string
+  faviconFallbacks: string
   proxyUrl: string
 }
 

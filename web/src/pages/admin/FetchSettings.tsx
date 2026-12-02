@@ -213,6 +213,20 @@ export function AdminFetchSettingsPage() {
               />
             </Field>
 
+            <Field
+              label='兜底图标服务'
+              htmlFor='fetch-favicon-fallbacks'
+              hint='内置图标接口直连站点失败后并发请求，任一成功即采用；每行一个地址，支持 {domain} 占位符，留空使用内置服务。'
+            >
+              <Textarea
+                id='fetch-favicon-fallbacks'
+                rows={3}
+                placeholder={'https://www.google.com/s2/favicons?domain={domain}&sz=64'}
+                value={settings?.faviconFallbacks ?? ''}
+                onChange={(e) => setSettings((prev) => prev && { ...prev, faviconFallbacks: e.target.value })}
+              />
+            </Field>
+
             <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
               <Field label='图标回源超时 (ms)' htmlFor='fetch-favicon-timeout'>
                 <Input

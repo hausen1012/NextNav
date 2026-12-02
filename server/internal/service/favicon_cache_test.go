@@ -250,6 +250,58 @@ func TestGetOrFetchFaviconFallsBackToPublicService(t *testing.T) {
 	}
 }
 
+func TestGetOrFetchFaviconFallbacksConcurrently(t *testing.T) {
+	slowCancelled := make(chan struct{})
+	var once sync.Once
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case strings.HasPrefix(r.URL.Path, "/slow"):
+			// 慢服务保持挂起，等待首个成功结果取消它在途请求。
+			<-r.Context().Done()
+			once.Do(func() { close(slowCancelled) })
+		case strings.HasPrefix(r.URL.Path, "/fast"):
+			w.Header().Set("Content-Type", "image/png")
+			_, _ = w.Write(cacheTestPNG)
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer ts.Close()
+
+	svc, _ := newCacheTestService(t)
+	policy, _ := svc.fetchRuntime()
+	policy.FaviconFallbacks = []string{
+		"http://fallback.test/slow?domain={domain}",
+		"http://fallback.test/fast?domain={domain}",
+	}
+	svc.fetchPolicy = policy
+
+	dial := func(ctx context.Context, network, address string) (net.Conn, error) {
+		return (&net.Dialer{}).DialContext(ctx, network, ts.Listener.Addr().String())
+	}
+	svc.fetchClient = newSafeHTTPClientWith(2*time.Second, fakeOutboundResolver{
+		"site.test":     {net.ParseIP("8.8.8.8")},
+		"fallback.test": {net.ParseIP("9.9.9.9")},
+	}, dial)
+
+	start := time.Now()
+	rel, err := svc.GetOrFetchFavicon(context.Background(), "site.test")
+	if err != nil {
+		t.Fatalf("concurrent fallback favicon: %v", err)
+	}
+	if !strings.HasPrefix(rel, "icons/favicon/") {
+		t.Fatalf("unexpected cache path: %q", rel)
+	}
+	if elapsed := time.Since(start); elapsed >= 1500*time.Millisecond {
+		t.Fatalf("fallbacks should run concurrently, elapsed %v", elapsed)
+	}
+	select {
+	case <-slowCancelled:
+	case <-time.After(2 * time.Second):
+		t.Fatal("slow fallback request should be cancelled after the first success")
+	}
+}
+
 func TestPurgeOrphanIconsKeepsFaviconCache(t *testing.T) {
 	svc, st := newCacheTestService(t)
 	dom, err := CleanDomain("example.com")

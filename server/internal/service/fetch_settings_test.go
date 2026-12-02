@@ -158,6 +158,9 @@ func TestFetchSettingsValidation(t *testing.T) {
 	badProxyNewline := "http://127.0.0.1:7890\ninjected"
 	tooLongProxy := "http://" + strings.Repeat("a", maxProxyURLLength) + ":80"
 	badPrivateAccess := "lan"
+	badFallbackScheme := "ftp://icons.test/{domain}"
+	spacedFallback := "https://icons.test/{domain} extra"
+	tooManyFallbacks := strings.Repeat("https://icons.test/{domain}\n", maxFaviconFallbacks+1)
 
 	tests := []struct {
 		name  string
@@ -176,6 +179,9 @@ func TestFetchSettingsValidation(t *testing.T) {
 		{"bad proxy newline", UpdateFetchSettingsInput{ProxyURL: &badProxyNewline}},
 		{"too long proxy", UpdateFetchSettingsInput{ProxyURL: &tooLongProxy}},
 		{"bad private access", UpdateFetchSettingsInput{PrivateAccess: &badPrivateAccess}},
+		{"bad fallback scheme", UpdateFetchSettingsInput{FaviconFallbacks: &badFallbackScheme}},
+		{"spaced fallback", UpdateFetchSettingsInput{FaviconFallbacks: &spacedFallback}},
+		{"too many fallbacks", UpdateFetchSettingsInput{FaviconFallbacks: &tooManyFallbacks}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -229,6 +235,48 @@ func TestFetchSettingsProxyPersistAndReset(t *testing.T) {
 	policy, _ = svc.fetchRuntime()
 	if policy.ProxyURL != nil {
 		t.Fatalf("expected runtime proxy cleared, got %v", policy.ProxyURL)
+	}
+}
+
+func TestFaviconFallbacksConfigurable(t *testing.T) {
+	st, err := store.Open(t.TempDir())
+	if err != nil {
+		t.Fatalf("open store: %v", err)
+	}
+	defer st.Close()
+
+	svc := New(st)
+	if got := svc.GetFetchSettings().FaviconFallbacks; got != "" {
+		t.Fatalf("expected empty override by default, got %q", got)
+	}
+	if policy, _ := svc.fetchRuntime(); strings.Join(policy.FaviconFallbacks, "\n") != strings.Join(defaultFaviconFallbacks, "\n") {
+		t.Fatalf("expected built-in fallbacks, got %v", policy.FaviconFallbacks)
+	}
+
+	// 空行与重复项被忽略，顺序保持配置顺序。
+	custom := "https://icons.test/{domain}\n\nhttps://backup.test/icon?domain={domain}\nhttps://ICONS.test/{domain}"
+	updated, err := svc.UpdateFetchSettings(UpdateFetchSettingsInput{FaviconFallbacks: &custom})
+	if err != nil {
+		t.Fatalf("update fallbacks: %v", err)
+	}
+	if updated.FaviconFallbacks != custom {
+		t.Fatalf("unexpected stored fallbacks: %q", updated.FaviconFallbacks)
+	}
+	want := []string{"https://icons.test/{domain}", "https://backup.test/icon?domain={domain}"}
+	if policy, _ := svc.fetchRuntime(); strings.Join(policy.FaviconFallbacks, "\n") != strings.Join(want, "\n") {
+		t.Fatalf("runtime fallbacks = %v, want %v", policy.FaviconFallbacks, want)
+	}
+	if got := New(st).GetFetchSettings().FaviconFallbacks; got != custom {
+		t.Fatalf("fallbacks not persisted: %q", got)
+	}
+
+	// 清空恢复内置兜底服务。
+	empty := ""
+	if _, err := svc.UpdateFetchSettings(UpdateFetchSettingsInput{FaviconFallbacks: &empty}); err != nil {
+		t.Fatalf("reset fallbacks: %v", err)
+	}
+	if policy, _ := svc.fetchRuntime(); strings.Join(policy.FaviconFallbacks, "\n") != strings.Join(defaultFaviconFallbacks, "\n") {
+		t.Fatalf("expected built-in fallbacks after reset, got %v", policy.FaviconFallbacks)
 	}
 }
 

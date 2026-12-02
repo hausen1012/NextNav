@@ -258,19 +258,63 @@ func (s *Service) fetchFaviconForDomain(ctx context.Context, dom string) (string
 		}
 	}
 
-	// 公共图标服务兜底：只接受主机名，不认端口。
+	// 公共图标服务兜底：只接受主机名，不认端口；并发请求，首个成功结果落盘。
 	fallbackDomain := hostWithoutPort(dom)
+	fallbackURLs := make([]string, 0, len(policy.FaviconFallbacks))
 	for _, template := range policy.FaviconFallbacks {
-		favURL := FormatFaviconURL(template, fallbackDomain)
-		if favURL == "" {
-			continue
+		if favURL := FormatFaviconURL(template, fallbackDomain); favURL != "" {
+			fallbackURLs = append(fallbackURLs, favURL)
 		}
-		if path, ok := s.fetchAndCacheFavicon(ctx, client, policy, dom, favURL); ok {
-			return path, nil
-		}
+	}
+	if path, ok := s.fetchFirstFallbackFavicon(ctx, client, policy, dom, fallbackURLs); ok {
+		return path, nil
 	}
 
 	return "", ErrFaviconNotFound
+}
+
+// fetchFirstFallbackFavicon 并发请求全部兜底图标服务，采用首个成功结果并取消其余请求。
+func (s *Service) fetchFirstFallbackFavicon(ctx context.Context, client *http.Client, policy FetchPolicy, dom string, urls []string) (string, bool) {
+	if len(urls) == 0 {
+		return "", false
+	}
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+
+	type fetched struct {
+		url  string
+		data []byte
+	}
+	results := make(chan fetched, len(urls))
+	var wg sync.WaitGroup
+	wg.Add(len(urls))
+	for _, favURL := range urls {
+		go func(u string) {
+			defer wg.Done()
+			data, err := s.fetchIconData(ctx, client, policy, u)
+			if err != nil || len(data) == 0 {
+				slogx.Debug("获取网站图标候选失败", "domain", dom, "url", u, "bytes", len(data), "err", err)
+				return
+			}
+			results <- fetched{url: u, data: data}
+		}(favURL)
+	}
+	go func() {
+		wg.Wait()
+		close(results)
+	}()
+
+	for r := range results {
+		path, err := s.saveFaviconCache(dom, r.data, r.url)
+		if err != nil {
+			slogx.Warn("保存网站图标缓存失败", "domain", dom, "url", r.url, "err", err)
+			continue
+		}
+		slogx.Debug("获取并缓存网站图标成功", "domain", dom, "url", r.url, "path", path, "bytes", len(r.data))
+		cancel()
+		return path, true
+	}
+	return "", false
 }
 
 func (s *Service) fetchAndCacheFavicon(ctx context.Context, client *http.Client, policy FetchPolicy, dom, favURL string) (string, bool) {
