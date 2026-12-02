@@ -13,6 +13,7 @@ type Config struct {
 	AdminUsername    string
 	AdminPassword    string
 	ImportSampleData bool
+	Debug            bool
 }
 
 func Load() Config {
@@ -23,6 +24,7 @@ func Load() Config {
 		AdminUsername:    env("ADMIN_USERNAME", "admin"),
 		AdminPassword:    env("ADMIN_PASSWORD", "admin123"),
 		ImportSampleData: envBool("IMPORT_SAMPLE_DATA", false),
+		Debug:            envBool("DEBUG", false),
 	}
 }
 

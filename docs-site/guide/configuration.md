@@ -12,7 +12,7 @@
 | `ADMIN_USERNAME` | `admin` | 初始管理员用户名（1–32 字符） |
 | `ADMIN_PASSWORD` | `admin123` | 初始管理员密码（至少 8 位） |
 | `IMPORT_SAMPLE_DATA` | `false` | 首次启动是否导入示例数据，`1` / `true` / `yes` 为真 |
-| `DEBUG` | 关 | 设为 `1` 输出调试日志 |
+| `DEBUG` | `false` | 输出调试日志，`1` / `true` / `yes` 为真 |
 | `LOG_FORMAT` | 文本 | 设为 `json` 输出 JSON 格式日志 |
 
 ## 开发与容器配置

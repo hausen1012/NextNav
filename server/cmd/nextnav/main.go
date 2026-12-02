@@ -31,8 +31,8 @@ func getStaticFS() fs.FS {
 }
 
 func main() {
-	slogx.Setup(os.Getenv("DEBUG") == "1")
 	cfg := config.Load()
+	slogx.Setup(cfg.Debug)
 
 	st, err := store.Open(cfg.DataDir)
 	if err != nil {
