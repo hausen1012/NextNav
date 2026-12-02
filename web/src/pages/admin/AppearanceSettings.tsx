@@ -540,31 +540,16 @@ export function AdminAppearanceSettingsPage() {
           </CardHeader>
           <CardContent className='space-y-4'>
             <Field
-              label='顶部内容（HTML）'
-              htmlFor='appearance-custom-header'
-              hint='显示在搜索栏上方，仅填写可信 HTML'
-            >
-              <Textarea
-                id='appearance-custom-header'
-                rows={4}
-                className='font-mono text-xs'
-                maxLength={32768}
-                placeholder='<div class="...">置顶内容</div>'
-                value={customHeader}
-                onChange={(e) => setCustomHeader(e.target.value)}
-              />
-            </Field>
-
-            <Field
               label='公告'
               htmlFor='appearance-announcement'
-              hint='显示在搜索栏上方，超出可视宽度时横向滚动、悬停暂停'
+              hint='显示在页面顶部，单行滚动，换行会合并为空格'
             >
-              <Input
+              <Textarea
                 id='appearance-announcement'
-                value={announcement}
+                rows={3}
                 maxLength={500}
                 placeholder='例如：内部导航，仅限办公网访问'
+                value={announcement}
                 onChange={(e) => setAnnouncement(e.target.value)}
               />
             </Field>
@@ -580,7 +565,23 @@ export function AdminAppearanceSettingsPage() {
             </Field>
 
             <Field
-              label='底部内容（HTML）'
+              label='自定义 Header'
+              htmlFor='appearance-custom-header'
+              hint='显示在搜索栏上方，仅填写可信 HTML'
+            >
+              <Textarea
+                id='appearance-custom-header'
+                rows={4}
+                className='font-mono text-xs'
+                maxLength={32768}
+                placeholder='<div class="...">xxxx</div>'
+                value={customHeader}
+                onChange={(e) => setCustomHeader(e.target.value)}
+              />
+            </Field>
+
+            <Field
+              label='自定义 Footer'
               htmlFor='appearance-custom-footer'
               hint='显示在页脚文案下方，仅填写可信 HTML'
             >
@@ -589,7 +590,7 @@ export function AdminAppearanceSettingsPage() {
                 rows={4}
                 className='font-mono text-xs'
                 maxLength={32768}
-                placeholder='<div class="...">底部内容</div>'
+                placeholder='<div class="...">xxxx</div>'
                 value={customFooter}
                 onChange={(e) => setCustomFooter(e.target.value)}
               />
