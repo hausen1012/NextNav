@@ -5,7 +5,7 @@ import { useInvalidateAllData } from '@/lib/query'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { useConfirm } from '@/components/ui/confirm-dialog'
-import { RefreshCw, Download, Upload, Database } from 'lucide-react'
+import { Download, Upload, Database } from 'lucide-react'
 
 export function AdminSystemMaintenancePage() {
   const invalidate = useInvalidateAllData()
@@ -129,31 +129,6 @@ export function AdminSystemMaintenancePage() {
               <span>{importing ? '正在导入...' : '开始导入'}</span>
             </Button>
           </form>
-        </CardContent>
-      </Card>
-
-      <Card className='shadow-xs'>
-        <CardHeader>
-          <CardTitle className='flex items-center gap-2'>
-            <RefreshCw className='size-5 text-primary' />
-            <span>数据缓存管理</span>
-          </CardTitle>
-        </CardHeader>
-        <CardContent className='space-y-4'>
-          <div className='flex flex-wrap gap-2'>
-            <Button
-              variant='outline'
-              size='sm'
-              className='gap-2 text-xs'
-              onClick={() => {
-                invalidate()
-                notifySuccess('已刷新最新数据缓存')
-              }}
-            >
-              <RefreshCw className='size-3.5' />
-              <span>刷新系统数据缓存</span>
-            </Button>
-          </div>
         </CardContent>
       </Card>
     </div>
