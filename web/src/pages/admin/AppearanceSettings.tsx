@@ -6,30 +6,54 @@ import {
   type CategoryInitialState,
   type DefaultTheme,
   type LogoMode,
+  type MobileLayout,
+  type MobileSearchPosition,
   type SearchEngineDTO,
   type SidebarWidth,
   type SiteDTO,
   type SubCategoryLayout,
 } from '@/lib/api'
 import { notifyError, notifySuccess } from '@/lib/toast'
-import { useRefreshHomeData, useSettings } from '@/lib/query'
+import { useAdminCategories, useRefreshHomeData, useSettings } from '@/lib/query'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Field } from '@/components/Field'
 import { Check, Plus, Trash2, Upload } from 'lucide-react'
 import { SiteBrand } from '@/components/SiteBrand'
 import { useConfirm } from '@/components/ui/confirm-dialog'
+import { cn } from '@/lib/utils'
 
 const selectClass =
   'flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30'
 
+const MOBILE_LAYOUT_OPTIONS: { value: MobileLayout; label: string }[] = [
+  { value: 'cards', label: '卡片列表' },
+  { value: 'tiles', label: '图标网格' },
+]
+
+const MOBILE_TILE_COLUMN_OPTIONS = [4, 5]
+
+const MOBILE_SEARCH_POSITION_OPTIONS: { value: MobileSearchPosition; label: string }[] = [
+  { value: 'hero', label: '品牌下方' },
+  { value: 'top', label: '顶部' },
+  { value: 'bare', label: '顶部无品牌' },
+]
+
+// 复选列表增删：checked 为 true 时加入，否则移除。
+function toggleInList<T>(list: T[], value: T, checked: boolean): T[] {
+  return checked ? (list.includes(value) ? list : [...list, value]) : list.filter((item) => item !== value)
+}
+
 export function AdminAppearanceSettingsPage() {
   const { data: settings } = useSettings()
+  const { data: categoriesData } = useAdminCategories()
   const qc = useQueryClient()
   const refreshHome = useRefreshHomeData()
   const confirm = useConfirm()
+  const categoryGroups = categoriesData?.groups ?? []
 
   const [defaultTheme, setDefaultTheme] = useState<DefaultTheme>('system')
   const [logoMode, setLogoMode] = useState<LogoMode>('text')
@@ -49,6 +73,12 @@ export function AdminAppearanceSettingsPage() {
   const [customCss, setCustomCss] = useState('')
   const [customHeader, setCustomHeader] = useState('')
   const [customFooter, setCustomFooter] = useState('')
+  const [mobileLayout, setMobileLayout] = useState<MobileLayout>('cards')
+  const [mobileTileColumns, setMobileTileColumns] = useState(5)
+  const [mobileSearchEnabled, setMobileSearchEnabled] = useState(true)
+  const [mobileSearchPosition, setMobileSearchPosition] = useState<MobileSearchPosition>('hero')
+  const [mobileAnnouncementEnabled, setMobileAnnouncementEnabled] = useState(false)
+  const [mobileHiddenCategoryIds, setMobileHiddenCategoryIds] = useState<number[]>([])
   const [saving, setSaving] = useState(false)
   const [uploadingLogo, setUploadingLogo] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -73,6 +103,12 @@ export function AdminAppearanceSettingsPage() {
       setCustomCss(settings.site.customCss ?? '')
       setCustomHeader(settings.site.customHeader ?? '')
       setCustomFooter(settings.site.customFooter ?? '')
+      setMobileLayout(settings.site.mobileLayout ?? 'cards')
+      setMobileTileColumns(settings.site.mobileTileColumns ?? 5)
+      setMobileSearchEnabled(settings.site.mobileSearchEnabled ?? true)
+      setMobileSearchPosition(settings.site.mobileSearchPosition ?? 'hero')
+      setMobileAnnouncementEnabled(settings.site.mobileAnnouncementEnabled ?? false)
+      setMobileHiddenCategoryIds(settings.site.mobileHiddenCategoryIds ?? [])
     }
   }, [settings])
 
@@ -146,8 +182,16 @@ export function AdminAppearanceSettingsPage() {
     })
   }
 
+  // 至少保留一个一级分类在小屏展示，避免移动端整页空白。
+  const allRootsHidden =
+    categoryGroups.length > 0 && categoryGroups.every((group) => mobileHiddenCategoryIds.includes(group.id))
+
   async function save(e: React.FormEvent) {
     e.preventDefault()
+    if (allRootsHidden) {
+      notifyError('至少保留一个分类在小屏展示')
+      return
+    }
     setSaving(true)
     try {
       const res = await api.updateSettings({
@@ -169,6 +213,12 @@ export function AdminAppearanceSettingsPage() {
         customCss,
         customHeader,
         customFooter,
+        mobileLayout,
+        mobileTileColumns,
+        mobileSearchEnabled,
+        mobileSearchPosition,
+        mobileAnnouncementEnabled,
+        mobileHiddenCategoryIds,
       })
       qc.setQueryData(['settings'], res)
       void refreshHome()
@@ -403,6 +453,171 @@ export function AdminAppearanceSettingsPage() {
                 value={customCss}
                 onChange={(e) => setCustomCss(e.target.value)}
               />
+            </Field>
+          </CardContent>
+        </Card>
+
+        <Card className='shadow-xs'>
+          <CardHeader>
+            <CardTitle>移动端</CardTitle>
+          </CardHeader>
+          <CardContent className='space-y-4'>
+            <Field label='展示模式' hint='仅小屏生效，桌面布局不变。'>
+              <div className='flex flex-wrap gap-2'>
+                {MOBILE_LAYOUT_OPTIONS.map((option) => (
+                  <label
+                    key={option.value}
+                    className={`flex min-w-28 items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm transition ${
+                      mobileLayout === option.value
+                        ? 'cursor-pointer border-primary bg-primary/5 font-medium'
+                        : 'cursor-pointer border-zinc-200 text-muted-foreground hover:border-zinc-300 dark:border-zinc-800 dark:hover:border-zinc-700'
+                    }`}
+                  >
+                    <input
+                      type='radio'
+                      name='appearance-mobile-layout'
+                      value={option.value}
+                      checked={mobileLayout === option.value}
+                      onChange={() => setMobileLayout(option.value)}
+                      className='size-4 accent-primary'
+                    />
+                    {option.label}
+                  </label>
+                ))}
+              </div>
+            </Field>
+
+            {mobileLayout === 'tiles' && (
+              <Field label='图标列数' hint='图标网格每行展示的图标数量。'>
+                <div className='flex flex-wrap gap-2'>
+                  {MOBILE_TILE_COLUMN_OPTIONS.map((columns) => (
+                    <label
+                      key={columns}
+                      className={`flex min-w-20 items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm transition ${
+                        mobileTileColumns === columns
+                          ? 'cursor-pointer border-primary bg-primary/5 font-medium'
+                          : 'cursor-pointer border-zinc-200 text-muted-foreground hover:border-zinc-300 dark:border-zinc-800 dark:hover:border-zinc-700'
+                      }`}
+                    >
+                      <input
+                        type='radio'
+                        name='appearance-mobile-tile-columns'
+                        value={columns}
+                        checked={mobileTileColumns === columns}
+                        onChange={() => setMobileTileColumns(columns)}
+                        className='size-4 accent-primary'
+                      />
+                      {columns} 列
+                    </label>
+                  ))}
+                </div>
+              </Field>
+            )}
+
+            <Field label='搜索栏' hint='全站搜索关闭时小屏同样不显示。'>
+              <label
+                className={cn(
+                  'flex items-center gap-2 text-sm',
+                  searchEnabled ? 'cursor-pointer' : 'cursor-not-allowed opacity-50',
+                )}
+              >
+                <Checkbox
+                  checked={searchEnabled && mobileSearchEnabled}
+                  disabled={!searchEnabled}
+                  onCheckedChange={(next) => setMobileSearchEnabled(next === true)}
+                />
+                <span>在小屏显示搜索栏</span>
+              </label>
+            </Field>
+
+            {mobileLayout === 'tiles' && searchEnabled && mobileSearchEnabled && (
+              <Field label='搜索栏位置' hint='品牌下方保留更大留白，接近浏览器起始页。'>
+                <div className='flex flex-wrap gap-2'>
+                  {MOBILE_SEARCH_POSITION_OPTIONS.map((option) => (
+                    <label
+                      key={option.value}
+                      className={`flex min-w-28 items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm transition ${
+                        mobileSearchPosition === option.value
+                          ? 'cursor-pointer border-primary bg-primary/5 font-medium'
+                          : 'cursor-pointer border-zinc-200 text-muted-foreground hover:border-zinc-300 dark:border-zinc-800 dark:hover:border-zinc-700'
+                      }`}
+                    >
+                      <input
+                        type='radio'
+                        name='appearance-mobile-search-position'
+                        value={option.value}
+                        checked={mobileSearchPosition === option.value}
+                        onChange={() => setMobileSearchPosition(option.value)}
+                        className='size-4 accent-primary'
+                      />
+                      {option.label}
+                    </label>
+                  ))}
+                </div>
+              </Field>
+            )}
+
+            <Field label='公告' hint='小屏默认不展示，开启后与桌面一致。'>
+              <label className='flex cursor-pointer items-center gap-2 text-sm'>
+                <Checkbox
+                  checked={mobileAnnouncementEnabled}
+                  onCheckedChange={(next) => setMobileAnnouncementEnabled(next === true)}
+                />
+                <span>在小屏显示公告</span>
+              </label>
+            </Field>
+
+            <Field label='展示分类' hint='取消勾选后该分类及其链接仅在小屏隐藏。'>
+              {categoryGroups.length === 0 ? (
+                <p className='text-xs text-muted-foreground'>暂无分类。</p>
+              ) : (
+                <div className='max-h-64 space-y-0.5 overflow-y-auto rounded-lg border border-zinc-200 p-1.5 dark:border-zinc-800'>
+                  {categoryGroups.map((group) => {
+                    const groupHidden = mobileHiddenCategoryIds.includes(group.id)
+                    return (
+                      <div key={group.id} className='space-y-0.5 rounded-md px-2 py-1.5 hover:bg-muted/60'>
+                        <label className='flex cursor-pointer items-center gap-2 text-sm'>
+                          <Checkbox
+                            checked={!groupHidden}
+                            onCheckedChange={(next) =>
+                              setMobileHiddenCategoryIds((prev) => toggleInList(prev, group.id, next !== true))
+                            }
+                          />
+                          <span className={groupHidden ? 'text-muted-foreground' : undefined}>{group.name}</span>
+                        </label>
+                        {group.categories.length > 0 && (
+                          <div className='space-y-1 pl-6'>
+                            {group.categories.map((category) => {
+                              const categoryHidden = groupHidden || mobileHiddenCategoryIds.includes(category.id)
+                              return (
+                                <label
+                                  key={category.id}
+                                  className={cn(
+                                    'flex items-center gap-2 text-xs text-muted-foreground',
+                                    groupHidden ? 'cursor-not-allowed opacity-50' : 'cursor-pointer',
+                                  )}
+                                >
+                                  <Checkbox
+                                    checked={!categoryHidden}
+                                    disabled={groupHidden}
+                                    onCheckedChange={(next) =>
+                                      setMobileHiddenCategoryIds((prev) =>
+                                        toggleInList(prev, category.id, next !== true),
+                                      )
+                                    }
+                                  />
+                                  <span>{category.name}</span>
+                                </label>
+                              )
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+              {allRootsHidden && <p className='text-xs text-destructive'>至少保留一个分类在小屏展示。</p>}
             </Field>
           </CardContent>
         </Card>

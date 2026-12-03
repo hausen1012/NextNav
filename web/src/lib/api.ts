@@ -52,6 +52,8 @@ export type DefaultTheme = 'system' | 'light' | 'dark'
 export type LogoMode = 'text' | 'text_only' | 'image'
 export type SubCategoryLayout = 'stack' | 'tabs'
 export type CategoryInitialState = 'expanded' | 'collapsed'
+export type MobileLayout = 'cards' | 'tiles'
+export type MobileSearchPosition = 'top' | 'hero' | 'bare'
 
 export interface SearchEngineDTO {
   name: string
@@ -84,6 +86,12 @@ export interface SiteDTO {
   customHeader: string
   customFooter: string
   requireLogin: boolean
+  mobileLayout: MobileLayout
+  mobileTileColumns: number
+  mobileSearchEnabled: boolean
+  mobileSearchPosition: MobileSearchPosition
+  mobileAnnouncementEnabled: boolean
+  mobileHiddenCategoryIds: number[]
 }
 
 export interface SecuritySettingsDTO {
@@ -329,6 +337,12 @@ export const api = {
     customHeader: string
     customFooter: string
     requireLogin: boolean
+    mobileLayout: MobileLayout
+    mobileTileColumns: number
+    mobileSearchEnabled: boolean
+    mobileSearchPosition: MobileSearchPosition
+    mobileAnnouncementEnabled: boolean
+    mobileHiddenCategoryIds: number[]
   }>) => request<{ site: SiteDTO }>('/api/settings', { method: 'PATCH', ...json(patch) }),
 
   createLink: (body: {

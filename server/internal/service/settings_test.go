@@ -241,6 +241,18 @@ func TestSiteSettingsDefaults(t *testing.T) {
 	if site.SearchEngine != 0 {
 		t.Errorf("默认搜索引擎 = %d，期望 0", site.SearchEngine)
 	}
+	if site.MobileLayout != service.MobileLayoutCards || site.MobileTileColumns != 5 {
+		t.Errorf("移动端默认展示配置不正确: %+v", site)
+	}
+	if !site.MobileSearchEnabled || site.MobileSearchPosition != service.MobileSearchPositionHero {
+		t.Errorf("移动端搜索栏默认配置不正确: %+v", site)
+	}
+	if site.MobileAnnouncementEnabled {
+		t.Errorf("移动端公告默认应关闭: %+v", site)
+	}
+	if len(site.MobileHiddenCategoryIDs) != 0 {
+		t.Errorf("移动端隐藏分类默认应为空: %+v", site)
+	}
 }
 
 func TestSiteSettingsValidation(t *testing.T) {
@@ -267,6 +279,15 @@ func TestSiteSettingsValidation(t *testing.T) {
 	longSubtitle := strings.Repeat("a", 65)
 	longAnnouncement := strings.Repeat("a", 501)
 	oversizedCode := strings.Repeat("a", 32*1024+1)
+	badMobileLayout := "grid"
+	mobileColumnsLow := 3
+	mobileColumnsHigh := 6
+	badSearchPosition := "middle"
+	badCategoryID := []int64{0}
+	tooManyCategories := make([]int64, 501)
+	for i := range tooManyCategories {
+		tooManyCategories[i] = int64(i + 1)
+	}
 
 	cases := []struct {
 		name  string
@@ -290,6 +311,12 @@ func TestSiteSettingsValidation(t *testing.T) {
 		{"CSS 过大", service.UpdateSettingsInput{CustomCSS: &oversizedCode}},
 		{"页头 HTML 过大", service.UpdateSettingsInput{CustomHeader: &oversizedCode}},
 		{"页脚 HTML 过大", service.UpdateSettingsInput{CustomFooter: &oversizedCode}},
+		{"无效移动端展示模式", service.UpdateSettingsInput{MobileLayout: &badMobileLayout}},
+		{"移动端列数过小", service.UpdateSettingsInput{MobileTileColumns: &mobileColumnsLow}},
+		{"移动端列数过大", service.UpdateSettingsInput{MobileTileColumns: &mobileColumnsHigh}},
+		{"无效移动端搜索栏位置", service.UpdateSettingsInput{MobileSearchPosition: &badSearchPosition}},
+		{"非法隐藏分类 ID", service.UpdateSettingsInput{MobileHiddenCategoryIDs: &badCategoryID}},
+		{"隐藏分类过多", service.UpdateSettingsInput{MobileHiddenCategoryIDs: &tooManyCategories}},
 	}
 	for _, tt := range cases {
 		t.Run(tt.name, func(t *testing.T) {
@@ -297,6 +324,66 @@ func TestSiteSettingsValidation(t *testing.T) {
 				t.Fatalf("期望 ErrInvalidSetting，实际 %v", err)
 			}
 		})
+	}
+}
+
+func TestSiteMobileDisplaySettings(t *testing.T) {
+	svc, _ := newTestService(t)
+
+	layout := service.MobileLayoutTiles
+	columns := 4
+	searchDisabled := false
+	position := service.MobileSearchPositionHero
+	announcementEnabled := true
+	hidden := []int64{3, 1, 3}
+
+	site, err := svc.UpdateSettings(service.UpdateSettingsInput{
+		MobileLayout:              &layout,
+		MobileTileColumns:         &columns,
+		MobileSearchEnabled:       &searchDisabled,
+		MobileSearchPosition:      &position,
+		MobileAnnouncementEnabled: &announcementEnabled,
+		MobileHiddenCategoryIDs:   &hidden,
+	})
+	if err != nil {
+		t.Fatalf("更新移动端设置: %v", err)
+	}
+	if site.MobileLayout != service.MobileLayoutTiles || site.MobileTileColumns != 4 {
+		t.Errorf("移动端布局未生效: %+v", site)
+	}
+	if site.MobileSearchEnabled || site.MobileSearchPosition != service.MobileSearchPositionHero {
+		t.Errorf("移动端搜索栏配置未生效: %+v", site)
+	}
+	if !site.MobileAnnouncementEnabled {
+		t.Errorf("移动端公告开关未生效: %+v", site)
+	}
+
+	bare := service.MobileSearchPositionBare
+	if site, err = svc.UpdateSettings(service.UpdateSettingsInput{MobileSearchPosition: &bare}); err != nil {
+		t.Fatalf("设置顶部无品牌位置: %v", err)
+	}
+	if site.MobileSearchPosition != service.MobileSearchPositionBare {
+		t.Errorf("顶部无品牌位置未生效: %+v", site)
+	}
+	if len(site.MobileHiddenCategoryIDs) != 2 || site.MobileHiddenCategoryIDs[0] != 3 {
+		t.Errorf("隐藏分类未去重: %+v", site.MobileHiddenCategoryIDs)
+	}
+
+	emptyCategories := []int64{}
+	site, err = svc.UpdateSettings(service.UpdateSettingsInput{
+		MobileHiddenCategoryIDs: &emptyCategories,
+	})
+	if err != nil {
+		t.Fatalf("清空移动端隐藏分类: %v", err)
+	}
+	if site.MobileHiddenCategoryIDs == nil {
+		t.Errorf("清空后应返回空数组而非 nil: %+v", site)
+	}
+	if len(site.MobileHiddenCategoryIDs) != 0 {
+		t.Errorf("清空后仍有残留: %+v", site)
+	}
+	if svc.GetPublicSite().MobileLayout != service.MobileLayoutTiles {
+		t.Error("公开站点应保留移动端展示模式")
 	}
 }
 

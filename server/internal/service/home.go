@@ -95,32 +95,51 @@ func (s *Service) GetPublicSite() PublicSiteDTO {
 		engineIndex = 0
 	}
 
+	mobileLayout := s.siteSetting(settingSiteMobileLayout, MobileLayoutCards)
+	if !validMobileLayout(mobileLayout) {
+		mobileLayout = MobileLayoutCards
+	}
+	mobileTileColumns := s.settingInt(settingSiteMobileTileColumns, defaultMobileTileColumns)
+	if mobileTileColumns < minMobileTileColumns || mobileTileColumns > maxMobileTileColumns {
+		mobileTileColumns = defaultMobileTileColumns
+	}
+	mobileSearchPosition := s.siteSetting(settingSiteMobileSearchPosition, MobileSearchPositionHero)
+	if !validMobileSearchPosition(mobileSearchPosition) {
+		mobileSearchPosition = MobileSearchPositionHero
+	}
+
 	return PublicSiteDTO{
-		Name:                 name,
-		Subtitle:             subtitle,
-		Description:          desc,
-		BackgroundLight:      bgLight,
-		BackgroundDark:       bgDark,
-		LogoURL:              logoURL,
-		LogoMode:             logoMode,
-		LogoText:             logoText,
-		OpenInNewTab:         openNew,
-		FaviconServiceURL:    favService,
-		DefaultTheme:         theme,
-		CardDensity:          density,
-		SidebarWidth:         sidebarWidth,
-		SubCategoryLayout:    subLayout,
-		CategoryInitialState: categoryInitialState,
-		CategoryAccordion:    s.siteBool(settingSiteCategoryAccordion, false),
-		SearchEnabled:        s.siteBool(settingSiteSearchEnabled, true),
-		SearchEngines:        engines,
-		SearchEngine:         engineIndex,
-		Announcement:         s.store.GetSetting(settingSiteAnnouncement, ""),
-		FooterText:           s.store.GetSetting(settingSiteFooterText, ""),
-		CustomCSS:            s.store.GetSetting(settingSiteCustomCSS, ""),
-		CustomHeader:         s.store.GetSetting(settingSiteCustomHeader, ""),
-		CustomFooter:         s.store.GetSetting(settingSiteCustomFooter, ""),
-		RequireLogin:         s.RequireLogin(),
+		Name:                      name,
+		Subtitle:                  subtitle,
+		Description:               desc,
+		BackgroundLight:           bgLight,
+		BackgroundDark:            bgDark,
+		LogoURL:                   logoURL,
+		LogoMode:                  logoMode,
+		LogoText:                  logoText,
+		OpenInNewTab:              openNew,
+		FaviconServiceURL:         favService,
+		DefaultTheme:              theme,
+		CardDensity:               density,
+		SidebarWidth:              sidebarWidth,
+		SubCategoryLayout:         subLayout,
+		CategoryInitialState:      categoryInitialState,
+		CategoryAccordion:         s.siteBool(settingSiteCategoryAccordion, false),
+		SearchEnabled:             s.siteBool(settingSiteSearchEnabled, true),
+		SearchEngines:             engines,
+		SearchEngine:              engineIndex,
+		Announcement:              s.store.GetSetting(settingSiteAnnouncement, ""),
+		FooterText:                s.store.GetSetting(settingSiteFooterText, ""),
+		CustomCSS:                 s.store.GetSetting(settingSiteCustomCSS, ""),
+		CustomHeader:              s.store.GetSetting(settingSiteCustomHeader, ""),
+		CustomFooter:              s.store.GetSetting(settingSiteCustomFooter, ""),
+		RequireLogin:              s.RequireLogin(),
+		MobileLayout:              mobileLayout,
+		MobileTileColumns:         mobileTileColumns,
+		MobileSearchEnabled:       s.siteBool(settingSiteMobileSearchEnabled, true),
+		MobileSearchPosition:      mobileSearchPosition,
+		MobileAnnouncementEnabled: s.siteBool(settingSiteMobileAnnouncementEnabled, false),
+		MobileHiddenCategoryIDs:   s.mobileHiddenCategoryIDs(),
 	}
 }
 

@@ -1,5 +1,11 @@
 import { Paintbrush, RotateCcw } from 'lucide-react'
-import type { CardDensity, CategoryInitialState, SidebarWidth, SubCategoryLayout } from '@/lib/api'
+import type {
+  CardDensity,
+  CategoryInitialState,
+  MobileLayout,
+  SidebarWidth,
+  SubCategoryLayout,
+} from '@/lib/api'
 import type { Theme } from '@/lib/theme'
 import { cn } from '@/lib/utils'
 import {
@@ -16,6 +22,9 @@ import {
 interface AppearanceMenuProps {
   theme: Theme
   cardDensity: CardDensity
+  mobileLayout: MobileLayout
+  showMobileLayout: boolean
+  tileMode: boolean
   sidebarWidth: SidebarWidth
   subCategoryLayout: SubCategoryLayout
   categoryInitialState: CategoryInitialState
@@ -23,6 +32,7 @@ interface AppearanceMenuProps {
   searchEnabled: boolean
   onThemeChange: (theme: Theme) => void
   onCardDensityChange: (density: CardDensity) => void
+  onMobileLayoutChange: (layout: MobileLayout) => void
   onSidebarWidthChange: (width: SidebarWidth) => void
   onSubCategoryLayoutChange: (layout: SubCategoryLayout) => void
   onCategoryInitialStateChange: (state: CategoryInitialState) => void
@@ -30,6 +40,11 @@ interface AppearanceMenuProps {
   onSearchEnabledChange: (enabled: boolean) => void
   onReset: () => void
 }
+
+const MOBILE_LAYOUT_OPTIONS: { value: MobileLayout; label: string }[] = [
+  { value: 'cards', label: '卡片' },
+  { value: 'tiles', label: '图标' },
+]
 
 const DENSITY_OPTIONS: { value: CardDensity; label: string }[] = [
   { value: 'loose', label: '宽松' },
@@ -103,6 +118,9 @@ function ToggleItem({
 export function AppearanceMenu({
   theme,
   cardDensity,
+  mobileLayout,
+  showMobileLayout,
+  tileMode,
   sidebarWidth,
   subCategoryLayout,
   categoryInitialState,
@@ -110,6 +128,7 @@ export function AppearanceMenu({
   searchEnabled,
   onThemeChange,
   onCardDensityChange,
+  onMobileLayoutChange,
   onSidebarWidthChange,
   onSubCategoryLayoutChange,
   onCategoryInitialStateChange,
@@ -147,90 +166,116 @@ export function AppearanceMenu({
             </DropdownMenuRadioGroup>
           </div>
 
-          <div className='flex items-center gap-3 px-2'>
-            <span className={rowLabelClass}>卡片排列</span>
-            <DropdownMenuRadioGroup
-              value={cardDensity}
-              onValueChange={(value) => onCardDensityChange(value as CardDensity)}
-              className={trackClass}
-            >
-              {DENSITY_OPTIONS.map((option) => (
-                <DropdownMenuRadioItem
-                  key={option.value}
-                  value={option.value}
-                  onSelect={keepMenuOpen}
-                  className={segmentClass}
-                >
-                  {option.label}
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
-          </div>
+          {showMobileLayout && (
+            <div className='flex items-center gap-3 px-2'>
+              <span className={rowLabelClass}>展示模式</span>
+              <DropdownMenuRadioGroup
+                value={mobileLayout}
+                onValueChange={(value) => onMobileLayoutChange(value as MobileLayout)}
+                className={trackClass}
+              >
+                {MOBILE_LAYOUT_OPTIONS.map((option) => (
+                  <DropdownMenuRadioItem
+                    key={option.value}
+                    value={option.value}
+                    onSelect={keepMenuOpen}
+                    className={segmentClass}
+                  >
+                    {option.label}
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </div>
+          )}
 
-          <div className='flex items-center gap-3 px-2'>
-            <span className={rowLabelClass}>侧栏宽度</span>
-            <DropdownMenuRadioGroup
-              value={sidebarWidth}
-              onValueChange={(value) => onSidebarWidthChange(value as SidebarWidth)}
-              className={trackClass}
-            >
-              {SIDEBAR_WIDTH_OPTIONS.map((option) => (
-                <DropdownMenuRadioItem
-                  key={option.value}
-                  value={option.value}
-                  onSelect={keepMenuOpen}
-                  className={segmentClass}
+          {!tileMode && (
+            <>
+              <div className='flex items-center gap-3 px-2'>
+                <span className={rowLabelClass}>卡片排列</span>
+                <DropdownMenuRadioGroup
+                  value={cardDensity}
+                  onValueChange={(value) => onCardDensityChange(value as CardDensity)}
+                  className={trackClass}
                 >
-                  {option.label}
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
-          </div>
+                  {DENSITY_OPTIONS.map((option) => (
+                    <DropdownMenuRadioItem
+                      key={option.value}
+                      value={option.value}
+                      onSelect={keepMenuOpen}
+                      className={segmentClass}
+                    >
+                      {option.label}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </div>
 
-          <div className='flex items-center gap-3 px-2'>
-            <span className={rowLabelClass}>二级分类</span>
-            <DropdownMenuRadioGroup
-              value={subCategoryLayout}
-              onValueChange={(value) => onSubCategoryLayoutChange(value as SubCategoryLayout)}
-              className={trackClass}
-            >
-              {LAYOUT_OPTIONS.map((option) => (
-                <DropdownMenuRadioItem
-                  key={option.value}
-                  value={option.value}
-                  onSelect={keepMenuOpen}
-                  className={segmentClass}
+              <div className='flex items-center gap-3 px-2'>
+                <span className={rowLabelClass}>侧栏宽度</span>
+                <DropdownMenuRadioGroup
+                  value={sidebarWidth}
+                  onValueChange={(value) => onSidebarWidthChange(value as SidebarWidth)}
+                  className={trackClass}
                 >
-                  {option.label}
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
-          </div>
+                  {SIDEBAR_WIDTH_OPTIONS.map((option) => (
+                    <DropdownMenuRadioItem
+                      key={option.value}
+                      value={option.value}
+                      onSelect={keepMenuOpen}
+                      className={segmentClass}
+                    >
+                      {option.label}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </div>
 
-          <div className='flex items-center gap-3 px-2'>
-            <span className={rowLabelClass}>分类展开</span>
-            <DropdownMenuRadioGroup
-              value={categoryInitialState}
-              onValueChange={(value) => onCategoryInitialStateChange(value as CategoryInitialState)}
-              className={trackClass}
-            >
-              {CATEGORY_STATE_OPTIONS.map((option) => (
-                <DropdownMenuRadioItem
-                  key={option.value}
-                  value={option.value}
-                  onSelect={keepMenuOpen}
-                  className={segmentClass}
+              <div className='flex items-center gap-3 px-2'>
+                <span className={rowLabelClass}>二级分类</span>
+                <DropdownMenuRadioGroup
+                  value={subCategoryLayout}
+                  onValueChange={(value) => onSubCategoryLayoutChange(value as SubCategoryLayout)}
+                  className={trackClass}
                 >
-                  {option.label}
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
-          </div>
+                  {LAYOUT_OPTIONS.map((option) => (
+                    <DropdownMenuRadioItem
+                      key={option.value}
+                      value={option.value}
+                      onSelect={keepMenuOpen}
+                      className={segmentClass}
+                    >
+                      {option.label}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </div>
+
+              <div className='flex items-center gap-3 px-2'>
+                <span className={rowLabelClass}>分类展开</span>
+                <DropdownMenuRadioGroup
+                  value={categoryInitialState}
+                  onValueChange={(value) => onCategoryInitialStateChange(value as CategoryInitialState)}
+                  className={trackClass}
+                >
+                  {CATEGORY_STATE_OPTIONS.map((option) => (
+                    <DropdownMenuRadioItem
+                      key={option.value}
+                      value={option.value}
+                      onSelect={keepMenuOpen}
+                      className={segmentClass}
+                    >
+                      {option.label}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </div>
+            </>
+          )}
         </div>
 
         <DropdownMenuSeparator className='my-1.5' />
 
-        {categoryInitialState === 'collapsed' && (
+        {!tileMode && categoryInitialState === 'collapsed' && (
           <ToggleItem
             label='展开时收缩其他分类'
             checked={categoryAccordion}

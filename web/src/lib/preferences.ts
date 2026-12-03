@@ -1,8 +1,15 @@
-import type { CardDensity, CategoryInitialState, SidebarWidth, SubCategoryLayout } from './api'
+import type {
+  CardDensity,
+  CategoryInitialState,
+  MobileLayout,
+  SidebarWidth,
+  SubCategoryLayout,
+} from './api'
 
 // 访客在本机覆盖的展示偏好；缺省字段表示沿用站点默认。
 export interface VisitorPreferences {
   cardDensity?: CardDensity
+  mobileLayout?: MobileLayout
   sidebarWidth?: SidebarWidth
   subCategoryLayout?: SubCategoryLayout
   categoryInitialState?: CategoryInitialState
@@ -12,6 +19,7 @@ export interface VisitorPreferences {
 
 export interface ResolvedAppearance {
   cardDensity: CardDensity
+  mobileLayout: MobileLayout
   sidebarWidth: SidebarWidth
   subCategoryLayout: SubCategoryLayout
   categoryInitialState: CategoryInitialState
@@ -21,6 +29,7 @@ export interface ResolvedAppearance {
 
 const KEY = 'nn-preferences'
 const CARD_DENSITIES: CardDensity[] = ['loose', 'comfortable', 'compact', 'dense']
+const MOBILE_LAYOUTS: MobileLayout[] = ['cards', 'tiles']
 const SIDEBAR_WIDTHS: SidebarWidth[] = ['narrow', 'normal', 'wide']
 const SUB_CATEGORY_LAYOUTS: SubCategoryLayout[] = ['stack', 'tabs']
 const CATEGORY_INITIAL_STATES: CategoryInitialState[] = ['expanded', 'collapsed']
@@ -43,6 +52,9 @@ export function parsePreferences(raw: string | null): VisitorPreferences {
   const result: VisitorPreferences = {}
   if (CARD_DENSITIES.includes(value.cardDensity as CardDensity)) {
     result.cardDensity = value.cardDensity as CardDensity
+  }
+  if (MOBILE_LAYOUTS.includes(value.mobileLayout as MobileLayout)) {
+    result.mobileLayout = value.mobileLayout as MobileLayout
   }
   if (SIDEBAR_WIDTHS.includes(value.sidebarWidth as SidebarWidth)) {
     result.sidebarWidth = value.sidebarWidth as SidebarWidth
@@ -101,6 +113,7 @@ export function resolveAppearance(
 ): ResolvedAppearance {
   return {
     cardDensity: preferences.cardDensity ?? site.cardDensity,
+    mobileLayout: preferences.mobileLayout ?? site.mobileLayout,
     sidebarWidth: preferences.sidebarWidth ?? site.sidebarWidth,
     subCategoryLayout: preferences.subCategoryLayout ?? site.subCategoryLayout,
     categoryInitialState: preferences.categoryInitialState ?? site.categoryInitialState,

@@ -7,12 +7,15 @@ type Props = {
   url?: string
   iconUrl: string | null
   size?: number
+  /** circle 为圆形图标，squircle 为圆角方形图标（移动端磁贴使用）。 */
+  shape?: 'circle' | 'squircle'
   className?: string
 }
 
-export function SiteIcon({ name, url = '', iconUrl, size = 40, className = '' }: Props) {
+export function SiteIcon({ name, url = '', iconUrl, size = 40, shape = 'circle', className = '' }: Props) {
   const { ref, status } = useLazyImage({ src: iconUrl })
   const [hasError, setHasError] = useState(false)
+  const radiusClass = shape === 'squircle' ? 'rounded-xl' : 'rounded-full'
 
   // 当 iconUrl 改变时重置错误状态
   useEffect(() => {
@@ -31,7 +34,7 @@ export function SiteIcon({ name, url = '', iconUrl, size = 40, className = '' }:
         decoding='async'
         referrerPolicy='no-referrer'
         onError={() => setHasError(true)}
-        className={`shrink-0 rounded-full object-contain ${className}`}
+        className={`shrink-0 ${radiusClass} object-contain ${className}`}
         style={{ width: size, height: size }}
       />
     )
@@ -43,7 +46,7 @@ export function SiteIcon({ name, url = '', iconUrl, size = 40, className = '' }:
     return (
       <div
         ref={ref}
-        className={`flex shrink-0 items-center justify-center rounded-full bg-zinc-100/80 dark:bg-zinc-800/50 ${className}`}
+        className={`flex shrink-0 items-center justify-center ${radiusClass} bg-zinc-100/80 dark:bg-zinc-800/50 ${className}`}
         style={{ width: size, height: size }}
       >
         <img
@@ -64,7 +67,7 @@ export function SiteIcon({ name, url = '', iconUrl, size = 40, className = '' }:
       <div
         ref={ref}
         aria-hidden='true'
-        className={`shrink-0 rounded-full bg-zinc-100/80 dark:bg-zinc-800/50 ${className}`}
+        className={`shrink-0 ${radiusClass} bg-zinc-100/80 dark:bg-zinc-800/50 ${className}`}
         style={{ width: size, height: size }}
       />
     )
@@ -76,7 +79,7 @@ export function SiteIcon({ name, url = '', iconUrl, size = 40, className = '' }:
     <span
       ref={ref}
       aria-hidden='true'
-      className={`flex shrink-0 items-center justify-center rounded-full font-semibold text-white select-none ${className}`}
+      className={`flex shrink-0 items-center justify-center ${radiusClass} font-semibold text-white select-none ${className}`}
       style={{
         width: size,
         height: size,

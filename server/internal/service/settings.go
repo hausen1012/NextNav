@@ -37,6 +37,15 @@ const (
 	LogoModeIconText = "text"
 	LogoModeTextOnly = "text_only"
 	LogoModeImage    = "image"
+
+	// MobileLayoutCards 为移动端卡片列表，MobileLayoutTiles 为图标网格。
+	MobileLayoutCards = "cards"
+	MobileLayoutTiles = "tiles"
+
+	// MobileSearchPositionTop 保留顶栏品牌，Hero 位于品牌标识下方，Bare 顶部不展示品牌。
+	MobileSearchPositionTop  = "top"
+	MobileSearchPositionHero = "hero"
+	MobileSearchPositionBare = "bare"
 )
 
 const (
@@ -48,6 +57,13 @@ const (
 	maxSiteAnnouncementLen = 500
 	maxSiteLogoTextLen     = 32
 	maxSiteCodeLen         = 32 * 1024
+
+	// 移动端隐藏分类数量上限，超出视为异常提交。
+	maxMobileHiddenCategories = 500
+	// 移动端图标网格列数的可选范围与缺省值。
+	minMobileTileColumns     = 4
+	maxMobileTileColumns     = 5
+	defaultMobileTileColumns = 5
 )
 
 const (
@@ -68,6 +84,13 @@ const (
 	settingSiteRequireLogin         = "site.require_login"
 	settingSiteLogoMode             = "site.logo_mode"
 	settingSiteLogoText             = "site.logo_text"
+
+	settingSiteMobileLayout              = "site.mobile_layout"
+	settingSiteMobileTileColumns         = "site.mobile_tile_columns"
+	settingSiteMobileSearchEnabled       = "site.mobile_search_enabled"
+	settingSiteMobileSearchPosition      = "site.mobile_search_position"
+	settingSiteMobileAnnouncementEnabled = "site.mobile_announcement_enabled"
+	settingSiteMobileHiddenCategories    = "site.mobile_hidden_categories"
 )
 
 // SearchEngineDTO 描述前台搜索框可选的搜索引擎，URL 末尾直接拼接关键词。
@@ -85,30 +108,37 @@ var defaultSearchEngines = []SearchEngineDTO{
 }
 
 type UpdateSettingsInput struct {
-	Name                 *string
-	Subtitle             *string
-	Description          *string
-	BackgroundLight      *string
-	BackgroundDark       *string
-	FaviconServiceURL    *string
-	LogoMode             *string
-	LogoText             *string
-	OpenInNewTab         *bool
-	DefaultTheme         *string
-	CardDensity          *string
-	SidebarWidth         *string
-	SubCategoryLayout    *string
-	CategoryInitialState *string
-	CategoryAccordion    *bool
-	SearchEnabled        *bool
-	SearchEngines        *[]SearchEngineDTO
-	SearchEngine         *int
-	Announcement         *string
-	FooterText           *string
-	CustomCSS            *string
-	CustomHeader         *string
-	CustomFooter         *string
-	RequireLogin         *bool
+	Name                      *string
+	Subtitle                  *string
+	Description               *string
+	BackgroundLight           *string
+	BackgroundDark            *string
+	FaviconServiceURL         *string
+	LogoMode                  *string
+	LogoText                  *string
+	OpenInNewTab              *bool
+	DefaultTheme              *string
+	CardDensity               *string
+	SidebarWidth              *string
+	SubCategoryLayout         *string
+	CategoryInitialState      *string
+	CategoryAccordion         *bool
+	SearchEnabled             *bool
+	SearchEngines             *[]SearchEngineDTO
+	SearchEngine              *int
+	Announcement              *string
+	FooterText                *string
+	CustomCSS                 *string
+	CustomHeader              *string
+	CustomFooter              *string
+	RequireLogin              *bool
+	MobileLayout              *string
+	MobileTileColumns         *int
+	MobileSearchEnabled       *bool
+	MobileSearchPosition      *string
+	MobileAnnouncementEnabled *bool
+	// MobileHiddenCategoryIDs 为移动端隐藏的分类 ID，父级隐藏时其下二级分类一并隐藏。
+	MobileHiddenCategoryIDs *[]int64
 }
 
 func (s *Service) UpdateSettings(input UpdateSettingsInput) (PublicSiteDTO, error) {
@@ -260,6 +290,44 @@ func (s *Service) UpdateSettings(input UpdateSettingsInput) (PublicSiteDTO, erro
 	if input.RequireLogin != nil {
 		values[settingSiteRequireLogin] = boolSetting(*input.RequireLogin)
 	}
+	if input.MobileLayout != nil {
+		layout := strings.ToLower(strings.TrimSpace(*input.MobileLayout))
+		if !validMobileLayout(layout) {
+			return PublicSiteDTO{}, fmt.Errorf("%w: 移动端展示模式需为 cards 或 tiles", ErrInvalidSetting)
+		}
+		values[settingSiteMobileLayout] = layout
+	}
+	if input.MobileTileColumns != nil {
+		columns := *input.MobileTileColumns
+		if columns < minMobileTileColumns || columns > maxMobileTileColumns {
+			return PublicSiteDTO{}, fmt.Errorf("%w: 移动端图标列数需为 %d–%d", ErrInvalidSetting, minMobileTileColumns, maxMobileTileColumns)
+		}
+		values[settingSiteMobileTileColumns] = strconv.Itoa(columns)
+	}
+	if input.MobileSearchEnabled != nil {
+		values[settingSiteMobileSearchEnabled] = boolSetting(*input.MobileSearchEnabled)
+	}
+	if input.MobileSearchPosition != nil {
+		position := strings.ToLower(strings.TrimSpace(*input.MobileSearchPosition))
+		if !validMobileSearchPosition(position) {
+			return PublicSiteDTO{}, fmt.Errorf("%w: 移动端搜索栏位置需为 top、hero 或 bare", ErrInvalidSetting)
+		}
+		values[settingSiteMobileSearchPosition] = position
+	}
+	if input.MobileAnnouncementEnabled != nil {
+		values[settingSiteMobileAnnouncementEnabled] = boolSetting(*input.MobileAnnouncementEnabled)
+	}
+	if input.MobileHiddenCategoryIDs != nil {
+		ids, err := normalizeMobileCategoryIDs(*input.MobileHiddenCategoryIDs)
+		if err != nil {
+			return PublicSiteDTO{}, err
+		}
+		raw, err := json.Marshal(ids)
+		if err != nil {
+			return PublicSiteDTO{}, fmt.Errorf("保存移动端隐藏分类: %w", err)
+		}
+		values[settingSiteMobileHiddenCategories] = string(raw)
+	}
 	if err := s.store.SetSettings(values); err != nil {
 		return PublicSiteDTO{}, fmt.Errorf("保存站点设置: %w", err)
 	}
@@ -331,6 +399,53 @@ func validSubCategoryLayout(v string) bool {
 
 func validCategoryInitialState(v string) bool {
 	return v == CategoryInitialStateExpanded || v == CategoryInitialStateCollapsed
+}
+
+func validMobileLayout(v string) bool {
+	return v == MobileLayoutCards || v == MobileLayoutTiles
+}
+
+func validMobileSearchPosition(v string) bool {
+	return v == MobileSearchPositionTop || v == MobileSearchPositionHero || v == MobileSearchPositionBare
+}
+
+// normalizeMobileCategoryIDs 校验并去重隐藏分类 ID。
+func normalizeMobileCategoryIDs(list []int64) ([]int64, error) {
+	if len(list) > maxMobileHiddenCategories {
+		return nil, fmt.Errorf("%w: 移动端隐藏分类最多 %d 个", ErrInvalidSetting, maxMobileHiddenCategories)
+	}
+	seen := make(map[int64]struct{}, len(list))
+	out := make([]int64, 0, len(list))
+	for _, id := range list {
+		if id <= 0 {
+			return nil, fmt.Errorf("%w: 移动端隐藏分类 ID 无效", ErrInvalidSetting)
+		}
+		if _, ok := seen[id]; ok {
+			continue
+		}
+		seen[id] = struct{}{}
+		out = append(out, id)
+	}
+	return out, nil
+}
+
+// mobileHiddenCategoryIDs 读取已配置的隐藏分类，未配置或内容损坏时返回空列表。
+func (s *Service) mobileHiddenCategoryIDs() []int64 {
+	raw := strings.TrimSpace(s.store.GetSetting(settingSiteMobileHiddenCategories, ""))
+	if raw == "" {
+		return []int64{}
+	}
+	var list []int64
+	if err := json.Unmarshal([]byte(raw), &list); err != nil {
+		return []int64{}
+	}
+	out := make([]int64, 0, len(list))
+	for _, id := range list {
+		if id > 0 {
+			out = append(out, id)
+		}
+	}
+	return out
 }
 
 // normalizeSearchEngines 校验并归一化搜索引擎列表，返回去除首尾空格后的副本。

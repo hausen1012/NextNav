@@ -16,15 +16,27 @@ function linkHost(url: string) {
 
 function StatusDot({ status }: { status: LinkDTO['status'] }) {
   if (status === 'dead') {
-    return <span className='absolute right-2 top-2 size-2 rounded-full bg-red-500' title='链接失效' />
+    return <span className='absolute -right-0.5 -top-0.5 size-2.5 rounded-full border-2 border-white bg-red-500 dark:border-[#181a1f]' title='链接失效' />
   }
   return null
 }
+
+// 卡片形态：card 为横向信息卡片，tile 为移动端图标磁贴。
+const CARD_LINK_CLASS =
+  'group relative flex items-center gap-3 rounded-2xl border border-transparent bg-white p-3.5 shadow-[0_1px_3px_rgba(0,0,0,0.05),0_1px_2px_rgba(0,0,0,0.03)] transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md hover:border-black/[0.04] dark:border-transparent dark:bg-[#181a1f] dark:hover:bg-[#20232a] dark:hover:border-white/[0.06] select-none'
+const TILE_LINK_CLASS =
+  'group relative flex flex-col items-center gap-1.5 rounded-xl px-1 py-2 transition-colors hover:bg-black/[0.04] dark:hover:bg-white/[0.06] select-none'
+
+// 磁贴图标随列数收窄，保证密集列下仍有间距。
+const TILE_ICON_SIZE: Record<number, number> = { 4: 44, 5: 38 }
+const DEFAULT_TILE_COLUMNS = 5
 
 interface LinkCardProps {
   link: LinkDTO
   newTab: boolean
   isAdmin?: boolean
+  variant?: 'card' | 'tile'
+  tileColumns?: number
   onShowQR: (url: string, title: string) => void
   onEdit?: (link: LinkDTO) => void
   onDelete?: (link: LinkDTO) => void
@@ -34,10 +46,14 @@ export function LinkCard({
   link,
   newTab,
   isAdmin,
+  variant = 'card',
+  tileColumns,
   onShowQR,
   onEdit,
   onDelete,
 }: LinkCardProps) {
+  const isTile = variant === 'tile'
+  const tileIconSize = TILE_ICON_SIZE[tileColumns ?? DEFAULT_TILE_COLUMNS] ?? TILE_ICON_SIZE[DEFAULT_TILE_COLUMNS]
   const [menuPos, setMenuPos] = useState<{ x: number; y: number } | null>(null)
   const menuRef = useRef<HTMLDivElement>(null)
   const descriptionRef = useRef<HTMLParagraphElement>(null)
@@ -107,34 +123,52 @@ export function LinkCard({
             }}
             {...longPressHandlers}
             style={{ WebkitTouchCallout: 'none' }}
-            className='group relative flex items-center gap-3 rounded-2xl border border-transparent bg-white p-3.5 shadow-[0_1px_3px_rgba(0,0,0,0.05),0_1px_2px_rgba(0,0,0,0.03)] transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md hover:border-black/[0.04] dark:border-transparent dark:bg-[#181a1f] dark:hover:bg-[#20232a] dark:hover:border-white/[0.06] select-none'
+            className={isTile ? TILE_LINK_CLASS : CARD_LINK_CLASS}
           >
-            <StatusDot status={link.status} />
-
-            <div className='flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full'>
-              <SiteIcon name={link.title} url={link.url} iconUrl={link.iconUrl} size={40} />
+            <div
+              className={
+                isTile
+                  ? 'relative flex shrink-0 items-center justify-center'
+                  : 'relative flex size-10 shrink-0 items-center justify-center'
+              }
+              style={isTile ? { width: tileIconSize, height: tileIconSize } : undefined}
+            >
+              <SiteIcon
+                name={link.title}
+                url={link.url}
+                iconUrl={link.iconUrl}
+                size={isTile ? tileIconSize : 40}
+                shape={isTile ? 'squircle' : 'circle'}
+              />
+              <StatusDot status={link.status} />
             </div>
 
-            <div className='min-w-0 flex-1 pr-1'>
-              <div className='flex items-center gap-1.5'>
-                <span className='truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100'>
-                  {link.title}
-                </span>
-                {link.isPrivate ? (
-                  <span title='私有链接'>
-                    <Lock className='size-3 shrink-0 text-zinc-400' />
+            {isTile ? (
+              <span className='w-full truncate text-center text-xs font-medium leading-4 text-zinc-600 dark:text-zinc-300'>
+                {link.title}
+              </span>
+            ) : (
+              <div className='min-w-0 flex-1 pr-1'>
+                <div className='flex items-center gap-1.5'>
+                  <span className='truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100'>
+                    {link.title}
                   </span>
+                  {link.isPrivate ? (
+                    <span title='私有链接'>
+                      <Lock className='size-3 shrink-0 text-zinc-400' />
+                    </span>
+                  ) : null}
+                </div>
+                {link.description ? (
+                  <p
+                    ref={descriptionRef}
+                    className='truncate text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 font-normal'
+                  >
+                    {link.description}
+                  </p>
                 ) : null}
               </div>
-              {link.description ? (
-                <p
-                  ref={descriptionRef}
-                  className='truncate text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 font-normal'
-                >
-                  {link.description}
-                </p>
-              ) : null}
-            </div>
+            )}
           </a>
         </TooltipTrigger>
         <TooltipContent side='top' sideOffset={8} className='max-w-[280px] space-y-1 break-words text-left'>

@@ -16,6 +16,7 @@ import {
   type CategoryInitialState,
   type GroupDTO,
   type LinkDTO,
+  type MobileLayout,
   type SidebarWidth,
   type SiteDTO,
   type SubCategoryLayout,
@@ -46,6 +47,13 @@ import { LinkDialog } from '@/components/LinkDialog'
 import { clearPreferences, loadPreferences, resolveAppearance, savePreference, type VisitorPreferences } from '@/lib/preferences'
 import { applyTheme, getTheme, readSavedTheme, resetTheme, resolveTheme, type Theme } from '@/lib/theme'
 import { matchLink, resolveActiveSubCategory } from '@/lib/utils'
+import {
+  filterGroupsForMobile,
+  flattenGroupLinks,
+  mobileTileGridClass,
+  resolveMobileDisplay,
+} from '@/lib/mobile'
+import { useIsMobile } from '@/hooks/use-mobile'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { AppearanceMenu } from '@/components/AppearanceMenu'
 import {
@@ -68,12 +76,32 @@ import {
   ExternalLink,
 } from 'lucide-react'
 
-// 卡片排列映射到响应式列数与间距。
-const CARD_GRID: Record<SiteDTO['cardDensity'], string> = {
-  loose: 'grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4',
-  comfortable: 'grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3.5',
-  compact: 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3',
-  dense: 'grid-cols-2 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-2.5',
+// 卡片排列映射到各断点列数与间距；移动端列数在图标网格模式下由站点设置覆盖。
+const CARD_GRID: Record<SiteDTO['cardDensity'], { mobile: string; sm: string; wide: string; gap: string }> = {
+  loose: {
+    mobile: 'grid-cols-1',
+    sm: '',
+    wide: 'md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4',
+    gap: 'gap-4',
+  },
+  comfortable: {
+    mobile: 'grid-cols-1',
+    sm: 'sm:grid-cols-2',
+    wide: 'md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5',
+    gap: 'gap-3.5',
+  },
+  compact: {
+    mobile: 'grid-cols-2',
+    sm: 'sm:grid-cols-3',
+    wide: 'md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6',
+    gap: 'gap-3',
+  },
+  dense: {
+    mobile: 'grid-cols-2',
+    sm: 'sm:grid-cols-4',
+    wide: 'md:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7',
+    gap: 'gap-2.5',
+  },
 }
 
 // 侧边栏宽度映射到侧栏与主内容区的响应式类名。
@@ -123,6 +151,20 @@ export function HomePage() {
   const appearance = data ? resolveAppearance(data.site, preferences) : null
   const categoryInitialState: CategoryInitialState = appearance?.categoryInitialState ?? 'expanded'
   const categoryAccordion = appearance?.categoryAccordion ?? false
+
+  // 移动端展示配置仅在小屏生效，桌面端始终按站点全量数据渲染。
+  const isMobile = useIsMobile()
+  const mobileDisplay = useMemo(() => resolveMobileDisplay(data?.site), [data?.site])
+  // 小屏展示模式由访客偏好覆盖站点默认；图标网格不分分类连续平铺。
+  const activeMobileLayout = appearance?.mobileLayout ?? mobileDisplay.layout
+  const tileMode = isMobile && activeMobileLayout === 'tiles'
+  const displayGroups = useMemo(
+    () =>
+      isMobile
+        ? filterGroupsForMobile(data?.groups ?? [], mobileDisplay.hiddenCategoryIds)
+        : data?.groups ?? [],
+    [data?.groups, isMobile, mobileDisplay.hiddenCategoryIds],
+  )
 
   useEffect(() => {
     const siteDefault = data?.site.defaultTheme
@@ -292,19 +334,18 @@ export function HomePage() {
   const debouncedKeyword = useDebouncedValue(keyword)
 
   const { filteredGroups, totalMatched } = useMemo(() => {
-    if (!data?.groups) return { filteredGroups: [], totalMatched: 0 }
     const q = debouncedKeyword.trim().toLowerCase()
     if (!q) {
-      const count = data.groups.reduce((acc, g) => {
+      const count = displayGroups.reduce((acc, g) => {
         return acc + g.links.length + g.categories.reduce((cAcc, c) => cAcc + c.links.length, 0)
       }, 0)
-      return { filteredGroups: data.groups, totalMatched: count }
+      return { filteredGroups: displayGroups, totalMatched: count }
     }
 
     let matchCount = 0
     const groups: GroupDTO[] = []
 
-    for (const group of data.groups) {
+    for (const group of displayGroups) {
       // 分组名命中时，其下全部链接与子分类整体保留。
       const groupNameMatch = group.name.toLowerCase().includes(q)
       const hit = (l: LinkDTO) => groupNameMatch || matchLink(l, q)
@@ -328,7 +369,13 @@ export function HomePage() {
     }
 
     return { filteredGroups: groups, totalMatched: matchCount }
-  }, [data?.groups, debouncedKeyword])
+  }, [displayGroups, debouncedKeyword])
+
+  // 图标模式下按站点列数连续平铺全部可见链接，不再按分类分组。
+  const tileLinks = useMemo(
+    () => (tileMode ? flattenGroupLinks(filteredGroups) : []),
+    [tileMode, filteredGroups],
+  )
 
   // 标签页模式下二级分类折叠为标签；检索时恢复堆叠以展示全部命中项。
   const tabsLayout = appearance?.subCategoryLayout === 'tabs' && !debouncedKeyword.trim()
@@ -338,13 +385,13 @@ export function HomePage() {
 
   // 默认高亮首个可展示的二级分类；无二级分类时不设置高亮，避免一级目录默认高亮。
   useEffect(() => {
-    if (activeId || !data?.groups.length) return
-    const firstGroup = data.groups[0]
+    if (activeId || !displayGroups.length) return
+    const firstGroup = displayGroups[0]
     const firstSub = tabsLayout
       ? firstGroup.categories[0]
       : firstGroup.categories.find((c) => c.links.length > 0)
     if (firstSub) setActiveId(`cat-${firstSub.id}`)
-  }, [activeId, data?.groups, tabsLayout])
+  }, [activeId, displayGroups, tabsLayout])
 
   const scrollToCategory = (targetId: string) => {
     setSidebarOpen(false)
@@ -378,6 +425,10 @@ export function HomePage() {
 
   const handleCardDensityChange = (value: CardDensity) => {
     setPreferences(savePreference('cardDensity', value))
+  }
+
+  const handleMobileLayoutChange = (value: MobileLayout) => {
+    setPreferences(savePreference('mobileLayout', value))
   }
 
   const handleSidebarWidthChange = (value: SidebarWidth) => {
@@ -563,12 +614,20 @@ export function HomePage() {
 
   if (!data) return null
 
-  const isInitialEmpty = data.groups.every(
+  const isInitialEmpty = displayGroups.every(
     (g) => g.links.length === 0 && g.categories.every((c) => c.links.length === 0),
   )
   const cardGrid = CARD_GRID[appearance?.cardDensity ?? 'comfortable'] ?? CARD_GRID.comfortable
   const sidebarWidth = SIDEBAR_WIDTH[appearance?.sidebarWidth ?? data.site.sidebarWidth] ?? SIDEBAR_WIDTH.normal
   const searchEnabled = appearance?.searchEnabled ?? data.site.searchEnabled
+
+  const linkGrid = `${cardGrid.mobile} ${cardGrid.sm} ${cardGrid.wide} ${cardGrid.gap}`
+  const tileGrid = `${mobileTileGridClass(mobileDisplay.tileColumns)} gap-x-2 gap-y-4`
+  // 移动端搜索栏受全站开关与移动端开关共同控制。
+  const mobileSearchVisible = searchEnabled && mobileDisplay.searchEnabled
+  // 品牌下方与顶部无品牌均让顶栏退场，搜索栏落到内容区。
+  const detachedSearch = tileMode && mobileSearchVisible && mobileDisplay.searchPosition !== 'top'
+  const heroSearch = detachedSearch && mobileDisplay.searchPosition === 'hero'
 
   return (
     <div
@@ -584,6 +643,7 @@ export function HomePage() {
         />
       )}
 
+      {!tileMode && (
       <aside
         className={`fixed top-0 bottom-0 left-0 z-50 flex ${sidebarWidth.aside} flex-col border-r border-zinc-200/80 bg-[#fafafa] transition-transform duration-300 ease-in-out dark:border-zinc-800/80 dark:bg-[#15171a] md:translate-x-0 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
@@ -609,7 +669,7 @@ export function HomePage() {
         </div>
 
         <nav className='flex-1 overflow-y-auto px-3 py-4 space-y-1 select-none no-scrollbar hover:scrollbar-thin'>
-          {data.groups.map((group) => {
+          {displayGroups.map((group) => {
             const hasSub = group.categories && group.categories.length > 0
             const isGroupOpen = !!openGroupIds[group.id]
             const isGroupActive = activeId === `group-${group.id}`
@@ -739,35 +799,64 @@ export function HomePage() {
           })}
         </nav>
       </aside>
+      )}
 
       <main className={`min-h-screen flex flex-col ${sidebarWidth.main} transition-all`}>
-        <div className='sticky top-0 z-30 flex h-14 items-center justify-between border-b border-zinc-200/80 bg-white/90 px-4 backdrop-blur-md dark:border-zinc-800/80 dark:bg-[#15171a]/90 md:hidden'>
-          <button
-            type='button'
-            onClick={() => setSidebarOpen(true)}
-            className='rounded-lg p-2 text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800'
-            aria-label='打开分类侧边栏'
-          >
-            <Menu className='size-5' />
-          </button>
-          <span
-            className={`min-w-0 truncate font-bold text-zinc-900 dark:text-zinc-100 ${
-              data.site.logoMode === 'text_only' ? 'text-lg' : ''
-            }`}
-          >
-            {data.site.logoText || 'NextNav'}
-          </span>
-          <div className='w-8 shrink-0' />
-        </div>
+        {!detachedSearch && (
+          <div className='sticky top-0 z-30 flex h-14 items-center justify-between border-b border-zinc-200/80 bg-white/90 px-4 backdrop-blur-md dark:border-zinc-800/80 dark:bg-[#15171a]/90 md:hidden'>
+            {tileMode ? (
+              <div className='size-9' />
+            ) : (
+              <button
+                type='button'
+                onClick={() => setSidebarOpen(true)}
+                className='rounded-lg p-2 text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800'
+                aria-label='打开分类侧边栏'
+              >
+                <Menu className='size-5' />
+              </button>
+            )}
+            <span
+              className={`min-w-0 truncate font-bold text-zinc-900 dark:text-zinc-100 ${
+                data.site.logoMode === 'text_only' ? 'text-lg' : ''
+              }`}
+            >
+              {data.site.logoText || 'NextNav'}
+            </span>
+            <div className='w-8 shrink-0' />
+          </div>
+        )}
 
-        <div className='w-full max-w-6xl mx-auto px-6 sm:px-10 lg:px-12 py-8 space-y-10'>
+        <div
+          className={`w-full max-w-6xl mx-auto px-6 sm:px-10 lg:px-12 space-y-10 ${
+            detachedSearch ? 'pt-12 pb-8' : 'py-8'
+          }`}
+        >
+          {heroSearch && (
+            <div className='flex justify-center'>
+              <SiteBrand
+                name={data.site.logoText || 'NextNav'}
+                logoUrl={data.site.logoUrl}
+                logoMode={data.site.logoMode}
+                logoClassName={data.site.logoMode === 'image' ? 'h-14 w-auto' : 'size-14'}
+                className='gap-3'
+              >
+                <span className='text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-100'>
+                  {data.site.logoText || 'NextNav'}
+                </span>
+              </SiteBrand>
+            </div>
+          )}
+
           {data.site.customHeader && (
             <div dangerouslySetInnerHTML={{ __html: data.site.customHeader }} />
           )}
 
           <div className='max-w-3xl mx-auto w-full space-y-4'>
-            {data.site.announcement && <AnnouncementBar text={data.site.announcement} />}
-            {searchEnabled && (
+            {data.site.announcement && (!isMobile || mobileDisplay.announcementEnabled) && (
+              <AnnouncementBar text={data.site.announcement} />
+            )}
+            {mobileSearchVisible && (
             <form onSubmit={handleSearchSubmit} className='relative w-full'>
               <div className='relative flex items-center rounded-full border border-black/[0.06] bg-white shadow-xs transition-all focus-within:border-black/20 focus-within:shadow-md dark:border-white/[0.08] dark:bg-[#181a1f] dark:focus-within:border-white/20'>
                 <div ref={engineDropdownRef} className='relative shrink-0'>
@@ -841,7 +930,7 @@ export function HomePage() {
             </form>
             )}
 
-            {searchEnabled && debouncedKeyword.trim() && (
+            {mobileSearchVisible && debouncedKeyword.trim() && (
               <div className='mt-2.5 flex items-center justify-between px-2 text-xs text-zinc-500 dark:text-zinc-400'>
                 <span>站内匹配到 {totalMatched} 个链接</span>
                 <button
@@ -893,6 +982,22 @@ export function HomePage() {
               >
                 清空关键词
               </button>
+            </div>
+          ) : tileMode ? (
+            <div className={`grid ${tileGrid}`}>
+              {tileLinks.map((link) => (
+                <LinkCard
+                  key={link.id}
+                  link={link}
+                  newTab={data.site.openInNewTab}
+                  isAdmin={isAdmin}
+                  variant='tile'
+                  tileColumns={mobileDisplay.tileColumns}
+                  onShowQR={(url, title) => setQrModal({ open: true, url, title })}
+                  onEdit={(l) => openEditLinkModal(l)}
+                  onDelete={(l) => void handleDeleteLink(l)}
+                />
+              ))}
             </div>
           ) : (
             filteredGroups.map((group) => {
@@ -959,13 +1064,14 @@ export function HomePage() {
                   </div>
 
                   {group.links.length > 0 && (
-                    <div className={`grid ${cardGrid}`}>
+                    <div className={`grid ${linkGrid}`}>
                       {group.links.map((link) => (
                         <LinkCard
                           key={link.id}
                           link={link}
                           newTab={data.site.openInNewTab}
                           isAdmin={isAdmin}
+                          variant='card'
                           onShowQR={(url, title) => setQrModal({ open: true, url, title })}
                           onEdit={(l) => openEditLinkModal(l)}
                           onDelete={(l) => void handleDeleteLink(l)}
@@ -1071,13 +1177,14 @@ export function HomePage() {
                         )}
 
                         {sub.links.length > 0 ? (
-                          <div className={`grid ${cardGrid}`}>
+                          <div className={`grid ${linkGrid}`}>
                             {sub.links.map((link) => (
                               <LinkCard
                                 key={link.id}
                                 link={link}
                                 newTab={data.site.openInNewTab}
                                 isAdmin={isAdmin}
+                                variant='card'
                                 onShowQR={(url, title) => setQrModal({ open: true, url, title })}
                                 onEdit={(l) => openEditLinkModal(l)}
                                 onDelete={(l) => void handleDeleteLink(l)}
@@ -1126,6 +1233,9 @@ export function HomePage() {
           <AppearanceMenu
             theme={theme}
             cardDensity={appearance?.cardDensity ?? 'comfortable'}
+            mobileLayout={activeMobileLayout}
+            showMobileLayout={isMobile}
+            tileMode={tileMode}
             sidebarWidth={appearance?.sidebarWidth ?? 'normal'}
             subCategoryLayout={appearance?.subCategoryLayout ?? 'stack'}
             categoryInitialState={categoryInitialState}
@@ -1133,6 +1243,7 @@ export function HomePage() {
             searchEnabled={searchEnabled}
             onThemeChange={handleThemeChange}
             onCardDensityChange={handleCardDensityChange}
+            onMobileLayoutChange={handleMobileLayoutChange}
             onSidebarWidthChange={handleSidebarWidthChange}
             onSubCategoryLayoutChange={handleSubCategoryLayoutChange}
             onCategoryInitialStateChange={handleCategoryInitialStateChange}

@@ -1,5 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, api, type GroupDTO } from './api'
+import { ApiError, api, type GroupDTO, type LinkDTO } from './api'
+import {
+  DEFAULT_MOBILE_TILE_COLUMNS,
+  filterGroupsForMobile,
+  flattenGroupLinks,
+  mobileTileGridClass,
+  resolveMobileDisplay,
+} from './mobile'
 import { initialGroupOpenState, mergeGroupOpenState, toggleGroupOpenState } from './category-expand'
 import {
   canServeCachedData,
@@ -460,6 +467,7 @@ function memoryStorage(): Storage {
 describe('访客外观偏好', () => {
   const site = {
     cardDensity: 'comfortable' as const,
+    mobileLayout: 'cards' as const,
     sidebarWidth: 'normal' as const,
     subCategoryLayout: 'stack' as const,
     categoryInitialState: 'expanded' as const,
@@ -481,6 +489,7 @@ describe('访客外观偏好', () => {
     expect(parsePreferences('[]')).toEqual({})
     expect(parsePreferences(JSON.stringify({
       cardDensity: 'huge',
+      mobileLayout: 'grid',
       sidebarWidth: 'huge',
       subCategoryLayout: 'tabs',
       categoryInitialState: 'hidden',
@@ -489,6 +498,7 @@ describe('访客外观偏好', () => {
     }))).toEqual({ subCategoryLayout: 'tabs', categoryAccordion: true })
     expect(parsePreferences(JSON.stringify({ searchEnabled: false }))).toEqual({ searchEnabled: false })
     expect(parsePreferences(JSON.stringify({ sidebarWidth: 'wide' }))).toEqual({ sidebarWidth: 'wide' })
+    expect(parsePreferences(JSON.stringify({ mobileLayout: 'tiles' }))).toEqual({ mobileLayout: 'tiles' })
   })
 
   it('宽松密度偏好可解析并覆盖站点默认', () => {
@@ -525,6 +535,7 @@ describe('访客外观偏好', () => {
     })
     expect(resolveAppearance(site)).toEqual({
       cardDensity: 'compact',
+      mobileLayout: 'cards',
       sidebarWidth: 'normal',
       subCategoryLayout: 'tabs',
       categoryInitialState: 'collapsed',
@@ -546,6 +557,14 @@ describe('访客外观偏好', () => {
       categoryInitialState: 'expanded',
       categoryAccordion: false,
     })
+  })
+
+  it('展示模式偏好可覆盖站点默认', () => {
+    expect(resolveAppearance(site).mobileLayout).toBe('cards')
+    savePreference('mobileLayout', 'tiles')
+    expect(resolveAppearance(site).mobileLayout).toBe('tiles')
+    clearPreferences()
+    expect(resolveAppearance(site).mobileLayout).toBe('cards')
   })
 
   it('侧栏宽度偏好可覆盖站点默认', () => {
@@ -744,5 +763,121 @@ describe('matchLink', () => {
 
   it('非法地址仍按原始文本匹配', () => {
     expect(matchLink({ title: '内网', url: 'not-a-url' }, 'not-a-url')).toBe(true)
+  })
+})
+
+describe('移动端展示配置', () => {
+  function makeGroup(id: number, categoryIds: number[]): GroupDTO {
+    return {
+      id,
+      name: `分组 ${id}`,
+      iconUrl: null,
+      sort: id,
+      isPrivate: false,
+      links: [],
+      categories: categoryIds.map((categoryId) => ({
+        id: categoryId,
+        name: `分类 ${categoryId}`,
+        iconUrl: null,
+        sort: categoryId,
+        isPrivate: false,
+        links: [],
+      })),
+    }
+  }
+
+  function makeLink(id: number): LinkDTO {
+    return {
+      id,
+      title: `链接 ${id}`,
+      url: `https://example.com/${id}`,
+      backupUrl: null,
+      description: null,
+      iconUrl: null,
+      categoryId: 0,
+      isPrivate: false,
+      openInNewTab: null,
+      status: 'ok',
+      sort: id,
+      lastCheckedAt: null,
+    }
+  }
+
+  it('缺省配置回退为卡片列表、五列、顶部搜索栏且不展示公告', () => {
+    expect(resolveMobileDisplay(undefined)).toEqual({
+      layout: 'cards',
+      tileColumns: DEFAULT_MOBILE_TILE_COLUMNS,
+      searchEnabled: true,
+      searchPosition: 'hero',
+      announcementEnabled: false,
+      hiddenCategoryIds: [],
+    })
+  })
+
+  it('丢弃非法枚举、越界列数与非正整数分类 ID', () => {
+    const display = resolveMobileDisplay({
+      mobileLayout: 'grid',
+      mobileTileColumns: 6,
+      mobileSearchEnabled: 'yes' as unknown as boolean,
+      mobileSearchPosition: 'middle',
+      mobileHiddenCategoryIds: [1, 0, -2, 1.5, 3],
+    })
+
+    expect(display.layout).toBe('cards')
+    expect(display.tileColumns).toBe(DEFAULT_MOBILE_TILE_COLUMNS)
+    expect(display.searchEnabled).toBe(true)
+    expect(display.searchPosition).toBe('hero')
+    expect(display.hiddenCategoryIds).toEqual([1, 3])
+  })
+
+  it('解析图标网格、搜索栏与公告开关', () => {
+    const display = resolveMobileDisplay({
+      mobileLayout: 'tiles',
+      mobileTileColumns: 4,
+      mobileSearchEnabled: false,
+      mobileSearchPosition: 'bare',
+      mobileAnnouncementEnabled: true,
+    })
+
+    expect(display.layout).toBe('tiles')
+    expect(display.tileColumns).toBe(4)
+    expect(display.searchEnabled).toBe(false)
+    expect(display.searchPosition).toBe('bare')
+    expect(display.announcementEnabled).toBe(true)
+  })
+
+  it('父级分类隐藏时连带移除其下二级分类', () => {
+    const groups = [makeGroup(1, [2, 3]), makeGroup(4, [5])]
+
+    expect(filterGroupsForMobile(groups, [1]).map((group) => group.id)).toEqual([4])
+  })
+
+  it('仅隐藏指定二级分类时保留同组其他分类', () => {
+    const groups = [makeGroup(1, [2, 3])]
+    const filtered = filterGroupsForMobile(groups, [2])
+
+    expect(filtered[0].categories.map((category) => category.id)).toEqual([3])
+    // 未被裁剪的分组保持原引用，避免无谓重渲染。
+    expect(filterGroupsForMobile(groups, [])[0]).toBe(groups[0])
+  })
+
+  it('列数映射到网格类名并对越界值回退', () => {
+    expect(mobileTileGridClass(4)).toBe('grid-cols-4')
+    expect(mobileTileGridClass(5)).toBe('grid-cols-5')
+    expect(mobileTileGridClass(9)).toBe('grid-cols-5')
+  })
+
+  it('图标模式按分组顺序拍平直属链接与二级分类链接', () => {
+    const groups = [makeGroup(1, [2, 3]), makeGroup(4, [])]
+    groups[0].links = [makeLink(10), makeLink(11)]
+    groups[0].categories[0].links = [makeLink(20)]
+    groups[0].categories[1].links = [makeLink(30)]
+    groups[1].links = [makeLink(40)]
+
+    expect(flattenGroupLinks(groups).map((link) => link.id)).toEqual([10, 11, 20, 30, 40])
+  })
+
+  it('空分类与空分组不产生占位项', () => {
+    expect(flattenGroupLinks([makeGroup(1, [2]), makeGroup(3, [])])).toEqual([])
   })
 })

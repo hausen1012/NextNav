@@ -364,30 +364,36 @@ func (a *API) DeleteCategory(w http.ResponseWriter, r *http.Request) {
 
 func (a *API) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		Name                 *string                    `json:"name"`
-		Subtitle             *string                    `json:"subtitle"`
-		Description          *string                    `json:"description"`
-		BackgroundLight      *string                    `json:"backgroundLight"`
-		BackgroundDark       *string                    `json:"backgroundDark"`
-		FaviconServiceURL    *string                    `json:"faviconServiceUrl"`
-		LogoMode             *string                    `json:"logoMode"`
-		LogoText             *string                    `json:"logoText"`
-		OpenInNewTab         *bool                      `json:"openInNewTab"`
-		DefaultTheme         *string                    `json:"defaultTheme"`
-		CardDensity          *string                    `json:"cardDensity"`
-		SidebarWidth         *string                    `json:"sidebarWidth"`
-		SubCategoryLayout    *string                    `json:"subCategoryLayout"`
-		CategoryInitialState *string                    `json:"categoryInitialState"`
-		CategoryAccordion    *bool                      `json:"categoryAccordion"`
-		SearchEnabled        *bool                      `json:"searchEnabled"`
-		SearchEngines        *[]service.SearchEngineDTO `json:"searchEngines"`
-		SearchEngine         *int                       `json:"searchEngine"`
-		Announcement         *string                    `json:"announcement"`
-		FooterText           *string                    `json:"footerText"`
-		CustomCSS            *string                    `json:"customCss"`
-		CustomHeader         *string                    `json:"customHeader"`
-		CustomFooter         *string                    `json:"customFooter"`
-		RequireLogin         *bool                      `json:"requireLogin"`
+		Name                      *string                    `json:"name"`
+		Subtitle                  *string                    `json:"subtitle"`
+		Description               *string                    `json:"description"`
+		BackgroundLight           *string                    `json:"backgroundLight"`
+		BackgroundDark            *string                    `json:"backgroundDark"`
+		FaviconServiceURL         *string                    `json:"faviconServiceUrl"`
+		LogoMode                  *string                    `json:"logoMode"`
+		LogoText                  *string                    `json:"logoText"`
+		OpenInNewTab              *bool                      `json:"openInNewTab"`
+		DefaultTheme              *string                    `json:"defaultTheme"`
+		CardDensity               *string                    `json:"cardDensity"`
+		SidebarWidth              *string                    `json:"sidebarWidth"`
+		SubCategoryLayout         *string                    `json:"subCategoryLayout"`
+		CategoryInitialState      *string                    `json:"categoryInitialState"`
+		CategoryAccordion         *bool                      `json:"categoryAccordion"`
+		SearchEnabled             *bool                      `json:"searchEnabled"`
+		SearchEngines             *[]service.SearchEngineDTO `json:"searchEngines"`
+		SearchEngine              *int                       `json:"searchEngine"`
+		Announcement              *string                    `json:"announcement"`
+		FooterText                *string                    `json:"footerText"`
+		CustomCSS                 *string                    `json:"customCss"`
+		CustomHeader              *string                    `json:"customHeader"`
+		CustomFooter              *string                    `json:"customFooter"`
+		RequireLogin              *bool                      `json:"requireLogin"`
+		MobileLayout              *string                    `json:"mobileLayout"`
+		MobileTileColumns         *int                       `json:"mobileTileColumns"`
+		MobileSearchEnabled       *bool                      `json:"mobileSearchEnabled"`
+		MobileSearchPosition      *string                    `json:"mobileSearchPosition"`
+		MobileAnnouncementEnabled *bool                      `json:"mobileAnnouncementEnabled"`
+		MobileHiddenCategoryIDs   *[]int64                   `json:"mobileHiddenCategoryIds"`
 	}
 	if err := httpx.DecodeJSON(r, &req); err != nil {
 		httpx.Fail(w, http.StatusBadRequest, "bad_request", "请求格式不正确")
@@ -402,30 +408,36 @@ func (a *API) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	site, err := a.Service.UpdateSettings(service.UpdateSettingsInput{
-		Name:                 req.Name,
-		Subtitle:             req.Subtitle,
-		Description:          req.Description,
-		BackgroundLight:      req.BackgroundLight,
-		BackgroundDark:       req.BackgroundDark,
-		FaviconServiceURL:    req.FaviconServiceURL,
-		LogoMode:             req.LogoMode,
-		LogoText:             req.LogoText,
-		OpenInNewTab:         req.OpenInNewTab,
-		DefaultTheme:         req.DefaultTheme,
-		CardDensity:          req.CardDensity,
-		SidebarWidth:         req.SidebarWidth,
-		SubCategoryLayout:    req.SubCategoryLayout,
-		CategoryInitialState: req.CategoryInitialState,
-		CategoryAccordion:    req.CategoryAccordion,
-		SearchEnabled:        req.SearchEnabled,
-		SearchEngines:        req.SearchEngines,
-		SearchEngine:         req.SearchEngine,
-		Announcement:         req.Announcement,
-		FooterText:           req.FooterText,
-		CustomCSS:            req.CustomCSS,
-		CustomHeader:         req.CustomHeader,
-		CustomFooter:         req.CustomFooter,
-		RequireLogin:         req.RequireLogin,
+		Name:                      req.Name,
+		Subtitle:                  req.Subtitle,
+		Description:               req.Description,
+		BackgroundLight:           req.BackgroundLight,
+		BackgroundDark:            req.BackgroundDark,
+		FaviconServiceURL:         req.FaviconServiceURL,
+		LogoMode:                  req.LogoMode,
+		LogoText:                  req.LogoText,
+		OpenInNewTab:              req.OpenInNewTab,
+		DefaultTheme:              req.DefaultTheme,
+		CardDensity:               req.CardDensity,
+		SidebarWidth:              req.SidebarWidth,
+		SubCategoryLayout:         req.SubCategoryLayout,
+		CategoryInitialState:      req.CategoryInitialState,
+		CategoryAccordion:         req.CategoryAccordion,
+		SearchEnabled:             req.SearchEnabled,
+		SearchEngines:             req.SearchEngines,
+		SearchEngine:              req.SearchEngine,
+		Announcement:              req.Announcement,
+		FooterText:                req.FooterText,
+		CustomCSS:                 req.CustomCSS,
+		CustomHeader:              req.CustomHeader,
+		CustomFooter:              req.CustomFooter,
+		RequireLogin:              req.RequireLogin,
+		MobileLayout:              req.MobileLayout,
+		MobileTileColumns:         req.MobileTileColumns,
+		MobileSearchEnabled:       req.MobileSearchEnabled,
+		MobileSearchPosition:      req.MobileSearchPosition,
+		MobileAnnouncementEnabled: req.MobileAnnouncementEnabled,
+		MobileHiddenCategoryIDs:   req.MobileHiddenCategoryIDs,
 	})
 	if errors.Is(err, service.ErrInvalidSetting) {
 		httpx.Fail(w, http.StatusBadRequest, "invalid_setting", err.Error())
