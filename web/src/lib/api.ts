@@ -94,6 +94,47 @@ export interface SiteDTO {
   mobileHiddenCategoryIds: number[]
 }
 
+// 公开基础站点设置；外观与自定义代码由 /api/home 及外观设置接口提供。
+export interface BasicSiteSettingsDTO {
+  name: string
+  subtitle: string
+  description: string
+  faviconServiceUrl: string
+  openInNewTab: boolean
+  requireLogin: boolean
+}
+
+// 外观设置读模型：logoUrl 由已上传图片派生，只读。
+export interface AppearanceSettingsDTO {
+  defaultTheme: DefaultTheme
+  logoMode: LogoMode
+  logoText: string
+  logoUrl: string | null
+  cardDensity: CardDensity
+  sidebarWidth: SidebarWidth
+  subCategoryLayout: SubCategoryLayout
+  categoryInitialState: CategoryInitialState
+  categoryAccordion: boolean
+  backgroundLight: string
+  backgroundDark: string
+  searchEnabled: boolean
+  searchEngines: SearchEngineDTO[]
+  searchEngine: number
+  announcement: string
+  footerText: string
+  customCss: string
+  customHeader: string
+  customFooter: string
+  mobileLayout: MobileLayout
+  mobileTileColumns: number
+  mobileSearchEnabled: boolean
+  mobileSearchPosition: MobileSearchPosition
+  mobileAnnouncementEnabled: boolean
+  mobileHiddenCategoryIds: number[]
+}
+
+export type AppearanceSettingsPatch = Partial<Omit<AppearanceSettingsDTO, 'logoUrl'>>
+
 export interface SecuritySettingsDTO {
   sessionTtlHours: number
 }
@@ -291,7 +332,12 @@ export const api = {
 
   home: () => request<HomeResponse>('/api/home', { headers: getCacheRequestHeaders() }),
 
-  settings: () => request<{ site: SiteDTO }>('/api/settings'),
+  settings: () => request<{ site: BasicSiteSettingsDTO }>('/api/settings'),
+
+  appearanceSettings: () => request<{ appearance: AppearanceSettingsDTO }>('/api/settings/appearance'),
+
+  updateAppearanceSettings: (patch: AppearanceSettingsPatch) =>
+    request<{ appearance: AppearanceSettingsDTO }>('/api/settings/appearance', { method: 'PATCH', ...json(patch) }),
 
   fetchSettings: () => request<{ fetch: FetchSettingsDTO }>('/api/settings/fetch'),
 
@@ -316,34 +362,10 @@ export const api = {
     name: string
     subtitle: string
     description: string
-    backgroundLight: string
-    backgroundDark: string
     openInNewTab: boolean
     faviconServiceUrl: string
-    logoMode: LogoMode
-    logoText: string
-    defaultTheme: DefaultTheme
-    cardDensity: CardDensity
-    sidebarWidth: SidebarWidth
-    subCategoryLayout: SubCategoryLayout
-    categoryInitialState: CategoryInitialState
-    categoryAccordion: boolean
-    searchEnabled: boolean
-    searchEngines: SearchEngineDTO[]
-    searchEngine: number
-    announcement: string
-    footerText: string
-    customCss: string
-    customHeader: string
-    customFooter: string
     requireLogin: boolean
-    mobileLayout: MobileLayout
-    mobileTileColumns: number
-    mobileSearchEnabled: boolean
-    mobileSearchPosition: MobileSearchPosition
-    mobileAnnouncementEnabled: boolean
-    mobileHiddenCategoryIds: number[]
-  }>) => request<{ site: SiteDTO }>('/api/settings', { method: 'PATCH', ...json(patch) }),
+  }>) => request<{ site: BasicSiteSettingsDTO }>('/api/settings', { method: 'PATCH', ...json(patch) }),
 
   createLink: (body: {
     categoryId: number

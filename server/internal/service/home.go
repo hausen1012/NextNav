@@ -43,14 +43,10 @@ func (s *Service) resolveDisplayIconURL(iconPath, customIconURL *string, linkURL
 }
 
 func (s *Service) GetPublicSite() PublicSiteDTO {
-	name := s.store.GetSetting("site.name", "NextNav")
-	subtitle := s.store.GetSetting("site.subtitle", "")
-	desc := s.store.GetSetting("site.description", "")
+	basic := s.GetBasicSettings()
 	bgLight := s.store.GetSetting("site.backgroundLight", "")
 	bgDark := s.store.GetSetting("site.backgroundDark", "")
 	logo := s.store.GetSetting("site.logo_path", "")
-	openNew := s.store.GetSetting("link.open_in_new_tab", "1") == "1"
-	favService := s.store.GetSetting("site.favicon_service_url", "")
 	logoMode := s.siteSetting(settingSiteLogoMode, LogoModeIconText)
 	if !validLogoMode(logoMode) {
 		logoMode = LogoModeIconText
@@ -109,16 +105,16 @@ func (s *Service) GetPublicSite() PublicSiteDTO {
 	}
 
 	return PublicSiteDTO{
-		Name:                      name,
-		Subtitle:                  subtitle,
-		Description:               desc,
+		Name:                      basic.Name,
+		Subtitle:                  basic.Subtitle,
+		Description:               basic.Description,
 		BackgroundLight:           bgLight,
 		BackgroundDark:            bgDark,
 		LogoURL:                   logoURL,
 		LogoMode:                  logoMode,
 		LogoText:                  logoText,
-		OpenInNewTab:              openNew,
-		FaviconServiceURL:         favService,
+		OpenInNewTab:              basic.OpenInNewTab,
+		FaviconServiceURL:         basic.FaviconServiceURL,
 		DefaultTheme:              theme,
 		CardDensity:               density,
 		SidebarWidth:              sidebarWidth,
@@ -133,7 +129,7 @@ func (s *Service) GetPublicSite() PublicSiteDTO {
 		CustomCSS:                 s.store.GetSetting(settingSiteCustomCSS, ""),
 		CustomHeader:              s.store.GetSetting(settingSiteCustomHeader, ""),
 		CustomFooter:              s.store.GetSetting(settingSiteCustomFooter, ""),
-		RequireLogin:              s.RequireLogin(),
+		RequireLogin:              basic.RequireLogin,
 		MobileLayout:              mobileLayout,
 		MobileTileColumns:         mobileTileColumns,
 		MobileSearchEnabled:       s.siteBool(settingSiteMobileSearchEnabled, true),

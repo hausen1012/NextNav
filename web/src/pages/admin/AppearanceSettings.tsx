@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   api,
+  type AppearanceSettingsDTO,
   type CardDensity,
   type CategoryInitialState,
   type DefaultTheme,
@@ -10,11 +11,10 @@ import {
   type MobileSearchPosition,
   type SearchEngineDTO,
   type SidebarWidth,
-  type SiteDTO,
   type SubCategoryLayout,
 } from '@/lib/api'
 import { notifyError, notifySuccess } from '@/lib/toast'
-import { useAdminCategories, useRefreshHomeData, useSettings } from '@/lib/query'
+import { useAdminCategories, useAppearanceSettings, useRefreshHomeData } from '@/lib/query'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -48,7 +48,7 @@ function toggleInList<T>(list: T[], value: T, checked: boolean): T[] {
 }
 
 export function AdminAppearanceSettingsPage() {
-  const { data: settings } = useSettings()
+  const { data: appearance } = useAppearanceSettings()
   const { data: categoriesData } = useAdminCategories()
   const qc = useQueryClient()
   const refreshHome = useRefreshHomeData()
@@ -84,33 +84,33 @@ export function AdminAppearanceSettingsPage() {
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
-    if (settings) {
-      setDefaultTheme(settings.site.defaultTheme ?? 'system')
-      setLogoMode(settings.site.logoMode ?? 'text')
-      setLogoText(settings.site.logoText ?? '')
-      setCardDensity(settings.site.cardDensity ?? 'comfortable')
-      setSidebarWidth(settings.site.sidebarWidth ?? 'normal')
-      setSubCategoryLayout(settings.site.subCategoryLayout ?? 'stack')
-      setCategoryInitialState(settings.site.categoryInitialState ?? 'expanded')
-      setCategoryAccordion(settings.site.categoryAccordion ?? false)
-      setBackgroundLight(settings.site.backgroundLight ?? '')
-      setBackgroundDark(settings.site.backgroundDark ?? '')
-      setSearchEnabled(settings.site.searchEnabled ?? true)
-      setSearchEngines(settings.site.searchEngines ?? [])
-      setSearchEngine(settings.site.searchEngine ?? 0)
-      setAnnouncement(settings.site.announcement ?? '')
-      setFooterText(settings.site.footerText ?? '')
-      setCustomCss(settings.site.customCss ?? '')
-      setCustomHeader(settings.site.customHeader ?? '')
-      setCustomFooter(settings.site.customFooter ?? '')
-      setMobileLayout(settings.site.mobileLayout ?? 'cards')
-      setMobileTileColumns(settings.site.mobileTileColumns ?? 5)
-      setMobileSearchEnabled(settings.site.mobileSearchEnabled ?? true)
-      setMobileSearchPosition(settings.site.mobileSearchPosition ?? 'hero')
-      setMobileAnnouncementEnabled(settings.site.mobileAnnouncementEnabled ?? false)
-      setMobileHiddenCategoryIds(settings.site.mobileHiddenCategoryIds ?? [])
+    if (appearance) {
+      setDefaultTheme(appearance.defaultTheme)
+      setLogoMode(appearance.logoMode)
+      setLogoText(appearance.logoText)
+      setCardDensity(appearance.cardDensity)
+      setSidebarWidth(appearance.sidebarWidth)
+      setSubCategoryLayout(appearance.subCategoryLayout)
+      setCategoryInitialState(appearance.categoryInitialState)
+      setCategoryAccordion(appearance.categoryAccordion)
+      setBackgroundLight(appearance.backgroundLight)
+      setBackgroundDark(appearance.backgroundDark)
+      setSearchEnabled(appearance.searchEnabled)
+      setSearchEngines(appearance.searchEngines)
+      setSearchEngine(appearance.searchEngine)
+      setAnnouncement(appearance.announcement)
+      setFooterText(appearance.footerText)
+      setCustomCss(appearance.customCss)
+      setCustomHeader(appearance.customHeader)
+      setCustomFooter(appearance.customFooter)
+      setMobileLayout(appearance.mobileLayout)
+      setMobileTileColumns(appearance.mobileTileColumns)
+      setMobileSearchEnabled(appearance.mobileSearchEnabled)
+      setMobileSearchPosition(appearance.mobileSearchPosition)
+      setMobileAnnouncementEnabled(appearance.mobileAnnouncementEnabled)
+      setMobileHiddenCategoryIds(appearance.mobileHiddenCategoryIds)
     }
-  }, [settings])
+  }, [appearance])
 
   async function handleLogoFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
@@ -118,8 +118,8 @@ export function AdminAppearanceSettingsPage() {
     setUploadingLogo(true)
     try {
       const res = await api.uploadLogo(file)
-      qc.setQueryData<{ site: SiteDTO }>(['settings'], (old) =>
-        old ? { site: { ...old.site, logoUrl: res.logoUrl } } : old,
+      qc.setQueryData<{ appearance: AppearanceSettingsDTO }>(['appearance-settings'], (old) =>
+        old ? { appearance: { ...old.appearance, logoUrl: res.logoUrl } } : old,
       )
       void refreshHome()
       notifySuccess('Logo 已成功更新')
@@ -140,13 +140,13 @@ export function AdminAppearanceSettingsPage() {
     setUploadingLogo(true)
     try {
       await api.removeLogo()
-      qc.setQueryData<{ site: SiteDTO }>(['settings'], (old) =>
+      qc.setQueryData<{ appearance: AppearanceSettingsDTO }>(['appearance-settings'], (old) =>
         old
           ? {
-              site: {
-                ...old.site,
+              appearance: {
+                ...old.appearance,
                 logoUrl: null,
-                logoMode: old.site.logoMode === 'image' ? 'text' : old.site.logoMode,
+                logoMode: old.appearance.logoMode === 'image' ? 'text' : old.appearance.logoMode,
               },
             }
           : old,
@@ -194,7 +194,7 @@ export function AdminAppearanceSettingsPage() {
     }
     setSaving(true)
     try {
-      const res = await api.updateSettings({
+      const res = await api.updateAppearanceSettings({
         defaultTheme,
         logoMode,
         logoText,
@@ -220,7 +220,8 @@ export function AdminAppearanceSettingsPage() {
         mobileAnnouncementEnabled,
         mobileHiddenCategoryIds,
       })
-      qc.setQueryData(['settings'], res)
+      qc.setQueryData(['appearance-settings'], res)
+      void qc.invalidateQueries({ queryKey: ['settings'] })
       void refreshHome()
       notifySuccess('保存成功')
     } catch (err) {
@@ -257,7 +258,7 @@ export function AdminAppearanceSettingsPage() {
                   { value: 'text', label: '图标 + 文字' },
                   { value: 'image', label: '图片 Logo' },
                 ] as const).map((option) => {
-                  const disabled = option.value === 'image' && !settings?.site.logoUrl
+                  const disabled = option.value === 'image' && !appearance?.logoUrl
                   return (
                     <label
                       key={option.value}
@@ -290,7 +291,7 @@ export function AdminAppearanceSettingsPage() {
                 <div className='flex h-16 items-center justify-center border-b border-zinc-200/60 px-4 dark:border-zinc-800/60'>
                   <SiteBrand
                     name={logoText || 'NextNav'}
-                    logoUrl={settings?.site.logoUrl}
+                    logoUrl={appearance?.logoUrl}
                     logoMode={logoMode}
                     className='max-w-full'
                   >
@@ -324,7 +325,7 @@ export function AdminAppearanceSettingsPage() {
                       <Upload className='size-3.5' />
                       <span>{uploadingLogo ? '上传中...' : '上传新 Logo'}</span>
                     </Button>
-                    {settings?.site.logoUrl && (
+                    {appearance?.logoUrl && (
                       <Button
                         type='button'
                         variant='ghost'

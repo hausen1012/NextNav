@@ -88,6 +88,15 @@ export function useSettings(enabled = true) {
   })
 }
 
+export function useAppearanceSettings(enabled = true) {
+  return useQuery({
+    queryKey: ['appearance-settings'],
+    queryFn: api.appearanceSettings,
+    select: (data) => data.appearance,
+    enabled,
+  })
+}
+
 export function useFetchSettings(enabled = true) {
   return useQuery({
     queryKey: ['fetch-settings'],
@@ -173,7 +182,7 @@ export async function clearSessionCache() {
 }
 
 const NAVIGATION_QUERY_KEYS = [['admin-categories'], ['admin-links']] as const
-const SETTINGS_QUERY_KEYS = [['settings'], ['fetch-settings'], ['security-settings']] as const
+const SETTINGS_QUERY_KEYS = [['settings'], ['appearance-settings'], ['fetch-settings'], ['security-settings']] as const
 
 // 清 PWA 缓存并重新拉取首页数据，用于站点设置、分类或链接变更。
 export function useRefreshHomeData() {

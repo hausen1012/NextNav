@@ -1752,11 +1752,11 @@ func TestRequireLoginHidesHomeFromGuests(t *testing.T) {
 	}
 }
 
-func TestUpdateSettingsAppearanceAPI(t *testing.T) {
+func TestUpdateAppearanceSettingsAPI(t *testing.T) {
 	api, h := newTestAPI(t)
 	cookie := setupAdmin(t, api, false)
 
-	rec := do(t, h, "PATCH", "/api/settings", reqOpts{
+	rec := do(t, h, "PATCH", "/api/settings/appearance", reqOpts{
 		cookie: cookie, origin: "http://example.com", fetchSite: "same-origin",
 		body: map[string]any{"defaultTheme": "neon"},
 	})
@@ -1764,7 +1764,7 @@ func TestUpdateSettingsAppearanceAPI(t *testing.T) {
 		t.Fatalf("invalid theme: got %d %s", rec.Code, rec.Body)
 	}
 
-	rec = do(t, h, "PATCH", "/api/settings", reqOpts{
+	rec = do(t, h, "PATCH", "/api/settings/appearance", reqOpts{
 		cookie: cookie, origin: "http://example.com", fetchSite: "same-origin",
 		body: map[string]any{"logoMode": "banner"},
 	})
@@ -1772,7 +1772,7 @@ func TestUpdateSettingsAppearanceAPI(t *testing.T) {
 		t.Fatalf("invalid logo mode: got %d %s", rec.Code, rec.Body)
 	}
 
-	rec = do(t, h, "PATCH", "/api/settings", reqOpts{
+	rec = do(t, h, "PATCH", "/api/settings/appearance", reqOpts{
 		cookie: cookie, origin: "http://example.com", fetchSite: "same-origin",
 		body: map[string]any{"logoMode": service.LogoModeImage},
 	})
@@ -1780,7 +1780,7 @@ func TestUpdateSettingsAppearanceAPI(t *testing.T) {
 		t.Fatalf("image logo without upload: got %d %s", rec.Code, rec.Body)
 	}
 
-	rec = do(t, h, "PATCH", "/api/settings", reqOpts{
+	rec = do(t, h, "PATCH", "/api/settings/appearance", reqOpts{
 		cookie: cookie, origin: "http://example.com", fetchSite: "same-origin",
 		body: map[string]any{
 			"defaultTheme":         "dark",
@@ -1803,56 +1803,91 @@ func TestUpdateSettingsAppearanceAPI(t *testing.T) {
 		},
 	})
 	if rec.Code != http.StatusOK {
-		t.Fatalf("update settings: got %d %s", rec.Code, rec.Body)
+		t.Fatalf("update appearance: got %d %s", rec.Code, rec.Body)
 	}
-	site := decode[struct {
-		Site service.PublicSiteDTO `json:"site"`
-	}](t, rec).Site
-	if site.DefaultTheme != service.ThemeDark || site.CardDensity != service.CardDensityCompact {
-		t.Errorf("外观设置未写入: %+v", site)
+	appearance := decode[struct {
+		Appearance service.AppearanceSettingsDTO `json:"appearance"`
+	}](t, rec).Appearance
+	if appearance.DefaultTheme != service.ThemeDark || appearance.CardDensity != service.CardDensityCompact {
+		t.Errorf("外观设置未写入: %+v", appearance)
 	}
-	if site.LogoMode != service.LogoModeTextOnly {
-		t.Errorf("Logo 展示方式未写入: %q", site.LogoMode)
+	if appearance.LogoMode != service.LogoModeTextOnly {
+		t.Errorf("Logo 展示方式未写入: %q", appearance.LogoMode)
 	}
-	if site.LogoText != "阿蛮导航" || site.Name != "NextNav" {
-		t.Errorf("标识文字未独立于站点标题: 标题 %q，标识 %q", site.Name, site.LogoText)
+	if appearance.LogoText != "阿蛮导航" {
+		t.Errorf("标识文字未写入: %q", appearance.LogoText)
 	}
-	if site.SidebarWidth != service.SidebarWidthNarrow {
-		t.Errorf("侧边栏宽度未写入: %q", site.SidebarWidth)
+	if appearance.SidebarWidth != service.SidebarWidthNarrow {
+		t.Errorf("侧边栏宽度未写入: %q", appearance.SidebarWidth)
 	}
-	if site.CategoryInitialState != service.CategoryInitialStateCollapsed || !site.CategoryAccordion {
-		t.Errorf("分类展开配置未写入: %+v", site)
+	if appearance.CategoryInitialState != service.CategoryInitialStateCollapsed || !appearance.CategoryAccordion {
+		t.Errorf("分类展开配置未写入: %+v", appearance)
 	}
-	if site.SearchEnabled || site.SearchEngine != 1 || len(site.SearchEngines) != 1 {
-		t.Errorf("搜索设置未写入: %+v", site)
+	if appearance.SearchEnabled || appearance.SearchEngine != 1 || len(appearance.SearchEngines) != 1 {
+		t.Errorf("搜索设置未写入: %+v", appearance)
 	}
-	if site.Announcement != "内部导航 仅限办公网访问" || site.FooterText != "版权所有" {
-		t.Errorf("公告与页脚未写入: %q / %q", site.Announcement, site.FooterText)
+	if appearance.Announcement != "内部导航 仅限办公网访问" || appearance.FooterText != "版权所有" {
+		t.Errorf("公告与页脚未写入: %q / %q", appearance.Announcement, appearance.FooterText)
 	}
-	if site.CustomCSS == "" {
-		t.Errorf("自定义样式未写入: %q", site.CustomCSS)
+	if appearance.CustomCSS == "" {
+		t.Errorf("自定义样式未写入: %q", appearance.CustomCSS)
 	}
-	if site.CustomHeader == "" || site.CustomFooter == "" {
-		t.Errorf("自定义页头页脚未写入: %q / %q", site.CustomHeader, site.CustomFooter)
+	if appearance.CustomHeader == "" || appearance.CustomFooter == "" {
+		t.Errorf("自定义页头页脚未写入: %q / %q", appearance.CustomHeader, appearance.CustomFooter)
+	}
+
+	fetched := decode[struct {
+		Appearance service.AppearanceSettingsDTO `json:"appearance"`
+	}](t, do(t, h, "GET", "/api/settings/appearance", reqOpts{cookie: cookie})).Appearance
+	if fetched.DefaultTheme != appearance.DefaultTheme || fetched.SidebarWidth != appearance.SidebarWidth {
+		t.Errorf("读取外观设置不一致: %+v", fetched)
+	}
+
+	// 公开基础设置只返回基础字段，外观字段由首页数据与管理端外观接口提供。
+	basicRec := do(t, h, "GET", "/api/settings", reqOpts{})
+	basic := decode[struct {
+		Site service.BasicSettingsDTO `json:"site"`
+	}](t, basicRec).Site
+	if basic.Name != "NextNav" || basic.RequireLogin {
+		t.Errorf("基础设置异常: %+v", basic)
+	}
+	basicKeys := decode[struct {
+		Site map[string]json.RawMessage `json:"site"`
+	}](t, basicRec).Site
+	for _, key := range []string{"defaultTheme", "customCss", "mobileLayout", "logoMode", "searchEngines"} {
+		if _, ok := basicKeys[key]; ok {
+			t.Errorf("基础设置不应包含外观字段 %q", key)
+		}
 	}
 
 	public := decode[struct {
 		Site service.PublicSiteDTO `json:"site"`
-	}](t, do(t, h, "GET", "/api/settings", reqOpts{})).Site
+	}](t, do(t, h, "GET", "/api/home", reqOpts{})).Site
 	if public.DefaultTheme != service.ThemeDark || public.CardDensity != service.CardDensityCompact {
-		t.Errorf("公开设置未反映外观: %+v", public)
+		t.Errorf("首页数据未反映外观: %+v", public)
 	}
 	if public.SidebarWidth != service.SidebarWidthNarrow {
-		t.Errorf("公开设置未反映侧边栏宽度: %q", public.SidebarWidth)
+		t.Errorf("首页数据未反映侧边栏宽度: %q", public.SidebarWidth)
 	}
 	if public.CustomHeader == "" || public.CustomFooter == "" {
-		t.Errorf("公开设置未反映自定义页头页脚: %q / %q", public.CustomHeader, public.CustomFooter)
+		t.Errorf("首页数据未反映自定义页头页脚: %q / %q", public.CustomHeader, public.CustomFooter)
 	}
 	if public.LogoMode != service.LogoModeTextOnly {
-		t.Errorf("公开设置未反映 Logo 展示方式: %q", public.LogoMode)
+		t.Errorf("首页数据未反映 Logo 展示方式: %q", public.LogoMode)
 	}
-	if public.LogoText != "阿蛮导航" {
-		t.Errorf("公开设置未反映标识文字: %q", public.LogoText)
+	if public.LogoText != "阿蛮导航" || public.Name != "NextNav" {
+		t.Errorf("标识文字未独立于站点标题: 标题 %q，标识 %q", public.Name, public.LogoText)
+	}
+
+	// 基础设置接口不再接收外观字段。
+	if rec := do(t, h, "PATCH", "/api/settings", reqOpts{
+		cookie: cookie, origin: "http://example.com", fetchSite: "same-origin",
+		body: map[string]any{"defaultTheme": "light"},
+	}); rec.Code != http.StatusBadRequest {
+		t.Fatalf("basic settings should reject appearance field: got %d %s", rec.Code, rec.Body)
+	}
+	if got := api.Service.GetAppearanceSettings().DefaultTheme; got != service.ThemeDark {
+		t.Errorf("基础设置不应修改外观: 主题 %q", got)
 	}
 }
 

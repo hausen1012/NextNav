@@ -19,7 +19,7 @@
 | POST | `/api/logout` | 登出 |
 | GET | `/api/me` | 当前身份与会话信息 |
 | GET | `/api/home` | 首页数据，访客自动隐藏私有内容；整站私有开启时未登录返回 401 |
-| GET | `/api/settings` | 站点设置 |
+| GET | `/api/settings` | 基础站点设置（外观与自定义代码见 `/api/home`） |
 | GET | `/api/categories` | 分类树，访客自动隐藏私有分类 |
 | GET | `/api/favicon/` | 按域名获取 favicon，受白名单策略约束 |
 | GET | `/icons/` | 已上传或缓存的图标文件 |
@@ -67,7 +67,8 @@
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| GET / PATCH | `/api/settings` | 站点设置 |
+| GET / PATCH | `/api/settings` | 基础站点设置 |
+| GET / PATCH | `/api/settings/appearance` | 外观设置 |
 | GET / PATCH | `/api/settings/fetch` | 抓取设置 |
 | GET / PATCH | `/api/settings/security` | 安全设置 |
 | POST / DELETE | `/api/settings/logo` | 上传 / 删除 Logo |

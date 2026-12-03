@@ -80,8 +80,11 @@ func (a *API) ListAdminLinks(w http.ResponseWriter, r *http.Request) {
 // --- /api/settings ---
 
 func (a *API) GetSettings(w http.ResponseWriter, r *http.Request) {
-	site := a.Service.GetPublicSite()
-	httpx.JSON(w, http.StatusOK, map[string]any{"site": site})
+	httpx.JSON(w, http.StatusOK, map[string]any{"site": a.Service.GetBasicSettings()})
+}
+
+func (a *API) GetAppearanceSettings(w http.ResponseWriter, r *http.Request) {
+	httpx.JSON(w, http.StatusOK, map[string]any{"appearance": a.Service.GetAppearanceSettings()})
 }
 
 func (a *API) GetFetchSettings(w http.ResponseWriter, r *http.Request) {

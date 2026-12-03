@@ -61,6 +61,8 @@ func NewRouter(a *API) http.Handler {
 
 	// --- settings ---
 	mux.HandleFunc("PATCH /api/settings", a.RequireAdmin(a.UpdateSettings))
+	mux.HandleFunc("GET /api/settings/appearance", a.RequireAdmin(a.GetAppearanceSettings))
+	mux.HandleFunc("PATCH /api/settings/appearance", a.RequireAdmin(a.UpdateAppearanceSettings))
 	mux.HandleFunc("GET /api/settings/fetch", a.RequireAdmin(a.GetFetchSettings))
 	mux.HandleFunc("PATCH /api/settings/fetch", a.RequireAdmin(a.UpdateFetchSettings))
 	mux.HandleFunc("GET /api/settings/security", a.RequireAdmin(a.GetSecuritySettings))
