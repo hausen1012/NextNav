@@ -622,7 +622,7 @@ export function HomePage() {
   const searchEnabled = appearance?.searchEnabled ?? data.site.searchEnabled
 
   const linkGrid = `${cardGrid.mobile} ${cardGrid.sm} ${cardGrid.wide} ${cardGrid.gap}`
-  const tileGrid = `${mobileTileGridClass(mobileDisplay.tileColumns)} gap-x-2 gap-y-4`
+  const tileGrid = `${mobileTileGridClass(mobileDisplay.tileColumns)} gap-x-1 gap-y-2`
   // 移动端搜索栏受全站开关与移动端开关共同控制。
   const mobileSearchVisible = searchEnabled && mobileDisplay.searchEnabled
   // 品牌下方与顶部无品牌均让顶栏退场，搜索栏落到内容区。

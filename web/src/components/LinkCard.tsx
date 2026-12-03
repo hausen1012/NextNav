@@ -25,10 +25,10 @@ function StatusDot({ status }: { status: LinkDTO['status'] }) {
 const CARD_LINK_CLASS =
   'group relative flex items-center gap-3 rounded-2xl border border-transparent bg-white p-3.5 shadow-[0_1px_3px_rgba(0,0,0,0.05),0_1px_2px_rgba(0,0,0,0.03)] transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md hover:border-black/[0.04] dark:border-transparent dark:bg-[#181a1f] dark:hover:bg-[#20232a] dark:hover:border-white/[0.06] select-none'
 const TILE_LINK_CLASS =
-  'group relative flex flex-col items-center gap-1.5 rounded-xl px-1 py-2 transition-colors hover:bg-black/[0.04] dark:hover:bg-white/[0.06] select-none'
+  'group relative flex flex-col items-center gap-1 rounded-xl px-0.5 py-1 transition-colors hover:bg-black/[0.04] dark:hover:bg-white/[0.06] select-none'
 
 // 磁贴图标随列数收窄，保证密集列下仍有间距。
-const TILE_ICON_SIZE: Record<number, number> = { 4: 40, 5: 34 }
+const TILE_ICON_SIZE: Record<number, number> = { 4: 48, 5: 40 }
 const DEFAULT_TILE_COLUMNS = 5
 
 interface LinkCardProps {
