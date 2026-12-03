@@ -14,7 +14,7 @@ function ToastEntry({ item }: { item: ToastItem }) {
 
   return (
     <div
-      className='toast-entry pointer-events-auto flex w-full max-w-sm items-start gap-2.5 rounded-lg border border-border bg-popover px-3.5 py-3 text-popover-foreground shadow-lg'
+      className='toast-entry pointer-events-auto flex w-fit max-w-sm items-start gap-2.5 rounded-lg border border-border bg-popover px-3.5 py-3 text-popover-foreground shadow-lg'
       role={isError ? 'alert' : 'status'}
     >
       {isError ? (
@@ -43,7 +43,7 @@ export function ToastViewport() {
       className='pointer-events-none fixed inset-x-0 top-4 z-[100] flex justify-center px-4'
       aria-live='polite'
     >
-      <div className='flex w-full max-w-sm flex-col gap-2'>
+      <div className='flex max-w-sm flex-col items-center gap-2'>
         {items.map((item) => (
           <ToastEntry key={item.id} item={item} />
         ))}
