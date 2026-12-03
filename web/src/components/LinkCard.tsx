@@ -28,7 +28,7 @@ const TILE_LINK_CLASS =
   'group relative flex flex-col items-center gap-1.5 rounded-xl px-1 py-2 transition-colors hover:bg-black/[0.04] dark:hover:bg-white/[0.06] select-none'
 
 // 磁贴图标随列数收窄，保证密集列下仍有间距。
-const TILE_ICON_SIZE: Record<number, number> = { 4: 44, 5: 38 }
+const TILE_ICON_SIZE: Record<number, number> = { 4: 40, 5: 34 }
 const DEFAULT_TILE_COLUMNS = 5
 
 interface LinkCardProps {
@@ -128,10 +128,10 @@ export function LinkCard({
             <div
               className={
                 isTile
-                  ? 'relative flex shrink-0 items-center justify-center'
+                  ? 'relative flex shrink-0 items-center justify-center rounded-2xl bg-white p-1.5 shadow-[0_1px_3px_rgba(0,0,0,0.06),0_1px_2px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.04] dark:bg-zinc-800 dark:shadow-none dark:ring-white/[0.08]'
                   : 'relative flex size-10 shrink-0 items-center justify-center'
               }
-              style={isTile ? { width: tileIconSize, height: tileIconSize } : undefined}
+              style={isTile ? { width: tileIconSize + 12, height: tileIconSize + 12 } : undefined}
             >
               <SiteIcon
                 name={link.title}
