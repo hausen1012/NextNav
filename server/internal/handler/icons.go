@@ -192,7 +192,7 @@ func setIconResponseHeaders(w http.ResponseWriter, path string) {
 	w.Header().Set("Content-Type", iconContentType(path))
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	if strings.EqualFold(filepath.Ext(path), ".svg") {
-		w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; sandbox")
+		w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; sandbox; frame-ancestors 'none'")
 	}
 }
 

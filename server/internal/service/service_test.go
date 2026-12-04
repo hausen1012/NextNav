@@ -3,6 +3,7 @@ package service_test
 import (
 	"bytes"
 	"errors"
+	"strings"
 	"testing"
 
 	"nextnav/internal/service"
@@ -649,5 +650,33 @@ func TestFaviconServiceKeepsPortForLocalProxy(t *testing.T) {
 	}
 	if l2.IconURL == nil || *l2.IconURL != "https://www.google.com/s2/favicons?domain=nas.local" {
 		t.Fatalf("expected public service URL without port, got %v", l2.IconURL)
+	}
+}
+
+// 修改账号沿用与初始化一致的密码与用户名规则。
+func TestUpdateAccountValidatesCredentials(t *testing.T) {
+	svc, _ := newTestService(t)
+	if err := svc.InitAdmin("admin", "oldpass123", false); err != nil {
+		t.Fatalf("init admin: %v", err)
+	}
+
+	if _, err := svc.UpdateAccount("oldpass123", "", "1234567"); !errors.Is(err, service.ErrWeakPassword) {
+		t.Fatalf("短密码 err = %v, want ErrWeakPassword", err)
+	}
+	if _, err := svc.UpdateAccount("oldpass123", strings.Repeat("名", 33), ""); !errors.Is(err, service.ErrInvalidUsername) {
+		t.Fatalf("超长用户名 err = %v, want ErrInvalidUsername", err)
+	}
+	if _, err := svc.UpdateAccount("oldpass123", "   ", ""); err != nil {
+		t.Fatalf("空白用户名应视为不修改: %v", err)
+	}
+	if _, ok := svc.Authenticate("admin", "oldpass123"); !ok {
+		t.Fatal("校验失败不应改动既有密码")
+	}
+
+	if _, err := svc.UpdateAccount("oldpass123", "新账号", "newpass123"); err != nil {
+		t.Fatalf("更新账号: %v", err)
+	}
+	if name, ok := svc.Authenticate("新账号", "newpass123"); !ok || name != "新账号" {
+		t.Fatalf("新凭据不可用: name=%q ok=%v", name, ok)
 	}
 }

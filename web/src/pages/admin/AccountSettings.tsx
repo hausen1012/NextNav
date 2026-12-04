@@ -150,6 +150,7 @@ export function AdminAccountSettingsPage() {
               <Input
                 id='acc-username'
                 value={username}
+                maxLength={32}
                 onChange={(e) => setUsername(e.target.value)}
               />
             </Field>

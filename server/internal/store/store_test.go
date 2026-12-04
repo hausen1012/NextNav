@@ -1,6 +1,7 @@
 package store
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -285,3 +286,100 @@ func TestMoveLegacyDBMovesSidecars(t *testing.T) {
 }
 
 func strPtr(s string) *string { return &s }
+
+func int64Ptr(v int64) *int64 { return &v }
+
+// 备份内容不满足导入约束时整份拒绝，避免静默丢弃链接或改写分类层级。
+func TestBackupImportRejectsInvalidData(t *testing.T) {
+	cases := []struct {
+		name string
+		data *BackupData
+	}{
+		{
+			name: "链接地址使用非 http 协议",
+			data: &BackupData{
+				Categories: []BackupCategory{{ID: 1, Name: "c"}},
+				Links:      []BackupLink{{CategoryID: 1, Title: "XSS", URL: "javascript:alert(1)"}},
+			},
+		},
+		{
+			name: "备用地址使用非 http 协议",
+			data: &BackupData{
+				Categories: []BackupCategory{{ID: 1, Name: "c"}},
+				Links: []BackupLink{{
+					CategoryID: 1,
+					Title:      "L",
+					URL:        "https://a.test",
+					BackupURL:  strPtr("data:text/html,<script>alert(1)</script>"),
+				}},
+			},
+		},
+		{
+			name: "二级分类父级缺失",
+			data: &BackupData{
+				Categories: []BackupCategory{{ID: 1, Name: "子", ParentID: int64Ptr(9)}},
+			},
+		},
+		{
+			name: "链接指向不存在的分类",
+			data: &BackupData{
+				Categories: []BackupCategory{{ID: 1, Name: "c"}},
+				Links:      []BackupLink{{CategoryID: 2, Title: "L", URL: "https://a.test"}},
+			},
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			st, err := Open(t.TempDir())
+			if err != nil {
+				t.Fatalf("open store: %v", err)
+			}
+			defer st.Close()
+
+			if _, err := st.ImportData(tc.data, "overwrite"); !errors.Is(err, ErrInvalidBackup) {
+				t.Fatalf("err = %v, want ErrInvalidBackup", err)
+			}
+			if links, err := st.ListLinks(true); err != nil || len(links) != 0 {
+				t.Fatalf("非法备份不应写入数据: links=%d err=%v", len(links), err)
+			}
+		})
+	}
+}
+
+// 合法的两级分类备份仍可正常导入。
+func TestBackupImportAcceptsTwoLevelTree(t *testing.T) {
+	st, err := Open(t.TempDir())
+	if err != nil {
+		t.Fatalf("open store: %v", err)
+	}
+	defer st.Close()
+
+	data := &BackupData{
+		Categories: []BackupCategory{
+			{ID: 1, Name: "父"},
+			{ID: 2, Name: "子", ParentID: int64Ptr(1)},
+		},
+		Links: []BackupLink{{CategoryID: 2, Title: "L", URL: "https://a.test"}},
+	}
+	res, err := st.ImportData(data, "merge")
+	if err != nil {
+		t.Fatalf("import: %v", err)
+	}
+	if res.ImportedCategories != 2 || res.ImportedLinks != 1 {
+		t.Fatalf("import result = %+v, want 2 categories and 1 link", res)
+	}
+	cats, err := st.ListCategories()
+	if err != nil {
+		t.Fatalf("list categories: %v", err)
+	}
+	childCount := 0
+	for _, c := range cats {
+		if c.ParentID != nil {
+			childCount++
+		}
+	}
+	if childCount != 1 {
+		t.Fatalf("child categories = %d, want 1", childCount)
+	}
+}

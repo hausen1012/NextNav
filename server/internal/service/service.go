@@ -20,6 +20,8 @@ var (
 	ErrAlreadyRunning       = errors.New("already running")
 	ErrInvalidIconPath      = errors.New("invalid icon path")
 	ErrLoginRequired        = errors.New("login required")
+	ErrWeakPassword         = errors.New("password is too short")
+	ErrInvalidUsername      = errors.New("invalid admin username")
 )
 
 type Service struct {

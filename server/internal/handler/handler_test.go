@@ -2274,3 +2274,72 @@ func TestUnknownAPIPathReturnsJSON404(t *testing.T) {
 		t.Fatalf("unknown api path fell through to SPA shell: %s", rec.Body)
 	}
 }
+
+// 全站响应禁止被 iframe 嵌套，避免管理端被点击劫持。
+func TestSecurityHeadersApplied(t *testing.T) {
+	_, h := newTestAPI(t)
+	rec := do(t, h, "GET", "/", reqOpts{})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("index: %d %s", rec.Code, rec.Body)
+	}
+	if got := rec.Header().Get("X-Frame-Options"); got != "DENY" {
+		t.Fatalf("X-Frame-Options = %q, want DENY", got)
+	}
+	if got := rec.Header().Get("Content-Security-Policy"); !strings.Contains(got, "frame-ancestors 'none'") {
+		t.Fatalf("Content-Security-Policy = %q, want frame-ancestors 'none'", got)
+	}
+	if got := rec.Header().Get("X-Content-Type-Options"); got != "nosniff" {
+		t.Fatalf("X-Content-Type-Options = %q, want nosniff", got)
+	}
+	if got := rec.Header().Get("Referrer-Policy"); got != "strict-origin-when-cross-origin" {
+		t.Fatalf("Referrer-Policy = %q", got)
+	}
+}
+
+// 导入含 javascript: 链接的备份必须整份拒绝，不能落库。
+func TestBackupImportRejectsInvalidURL(t *testing.T) {
+	api, h := newTestAPI(t)
+	cookie := setupAdmin(t, api, false)
+
+	data := store.BackupData{
+		Version:    1,
+		Categories: []store.BackupCategory{{ID: 1, Name: "备份分类"}},
+		Links: []store.BackupLink{{
+			CategoryID: 1,
+			Title:      "脚本链接",
+			URL:        "javascript:alert(document.domain)",
+		}},
+	}
+	rec := do(t, h, "POST", "/api/backup/import", reqOpts{
+		cookie: cookie, origin: "http://example.com", fetchSite: "same-origin", body: data,
+	})
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("import invalid url: %d %s", rec.Code, rec.Body)
+	}
+	body := decode[httpx.ErrorBody](t, rec)
+	if body.Error.Code != "invalid_backup" {
+		t.Fatalf("error code = %q, want invalid_backup", body.Error.Code)
+	}
+	if !strings.Contains(body.Error.Message, "http://") {
+		t.Fatalf("message should explain the allowed schemes, got %q", body.Error.Message)
+	}
+}
+
+func TestUpdateAccountRejectsShortPassword(t *testing.T) {
+	api, h := newTestAPI(t)
+	cookie := setupAdmin(t, api, false)
+
+	rec := do(t, h, "POST", "/api/settings/account", reqOpts{
+		cookie: cookie, origin: "http://example.com", fetchSite: "same-origin",
+		body: map[string]string{
+			"currentPassword": "nextnav123",
+			"newPassword":     "short",
+		},
+	})
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("weak password: %d %s", rec.Code, rec.Body)
+	}
+	if field := decode[httpx.ErrorBody](t, rec).Error.Field; field != "newPassword" {
+		t.Fatalf("error field = %q, want newPassword", field)
+	}
+}

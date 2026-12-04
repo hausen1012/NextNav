@@ -88,12 +88,13 @@ func NewRouter(a *API) http.Handler {
 	// Everything else is the SPA (client-side routing + static assets).
 	mux.Handle("/", a.spaHandler)
 
-	// Middleware order matters: AccessLog → Auth → CSRF → mux.
+	// Middleware order matters: AccessLog → SecurityHeaders → Auth → CSRF → mux.
 	// CSRF needs the identity that Auth writes into the context, so it must
 	// run inside Auth.
 	var root http.Handler = mux
 	root = a.CSRF(root)
 	root = a.Auth(root)
+	root = a.SecurityHeaders(root)
 	root = a.AccessLog(root)
 	return root
 }

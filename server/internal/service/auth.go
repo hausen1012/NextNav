@@ -16,7 +16,20 @@ import (
 const (
 	apiTokenSettingKey = "api.token"
 	apiTokenAlphabet   = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+
+	// minAdminPasswordLen / maxAdminUsernameRunes 与初始化时的凭据规则保持一致。
+	minAdminPasswordLen   = 8
+	maxAdminUsernameRunes = 32
 )
+
+// normalizeAdminUsername 去除首尾空白并校验 1–32 字符。
+func normalizeAdminUsername(raw string) (string, error) {
+	name := strings.TrimSpace(raw)
+	if name == "" || len([]rune(name)) > maxAdminUsernameRunes {
+		return "", ErrInvalidUsername
+	}
+	return name, nil
+}
 
 // randomTokenBody 生成 n 位 base62 随机字符，拒绝采样保证均匀分布。
 func randomTokenBody(n int) (string, error) {
@@ -119,12 +132,12 @@ func (s *Service) InitAdmin(username, password string, seedSample bool) error {
 		return nil
 	}
 
-	username = strings.TrimSpace(username)
-	if username == "" || len([]rune(username)) > 32 {
-		return fmt.Errorf("admin username must be 1-32 characters, got %q", username)
+	username, err = normalizeAdminUsername(username)
+	if err != nil {
+		return fmt.Errorf("admin username must be 1-%d characters", maxAdminUsernameRunes)
 	}
-	if len(password) < 8 {
-		return fmt.Errorf("admin password must be at least 8 characters")
+	if len(password) < minAdminPasswordLen {
+		return fmt.Errorf("admin password must be at least %d characters", minAdminPasswordLen)
 	}
 
 	hash, err := auth.HashPassword(password)
@@ -202,7 +215,14 @@ func (s *Service) UpdateAccount(currentPassword, newUsername, newPassword string
 
 	user := adm.Username
 	if strings.TrimSpace(newUsername) != "" {
-		user = strings.TrimSpace(newUsername)
+		user, err = normalizeAdminUsername(newUsername)
+		if err != nil {
+			return "", err
+		}
+	}
+
+	if newPassword != "" && len(newPassword) < minAdminPasswordLen {
+		return "", ErrWeakPassword
 	}
 
 	hash := adm.PasswordHash

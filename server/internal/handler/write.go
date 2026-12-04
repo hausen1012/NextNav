@@ -475,6 +475,14 @@ func (a *API) UpdateAccount(w http.ResponseWriter, r *http.Request) {
 		httpx.FailField(w, http.StatusUnauthorized, "bad_credentials", "当前密码不正确", "currentPassword")
 		return
 	}
+	if errors.Is(err, service.ErrWeakPassword) {
+		httpx.FailField(w, http.StatusBadRequest, "weak_password", "密码至少 8 位", "newPassword")
+		return
+	}
+	if errors.Is(err, service.ErrInvalidUsername) {
+		httpx.FailField(w, http.StatusBadRequest, "invalid_name", "用户名需为 1–32 个字符", "username")
+		return
+	}
 	if err != nil {
 		slogx.Error("更新账户失败", "username", req.Username, "err", err)
 		httpx.Fail(w, http.StatusInternalServerError, "internal", "保存失败")
@@ -595,6 +603,10 @@ func (a *API) ImportBackup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	res, err := a.Service.ImportData(&data, mode)
+	if errors.Is(err, store.ErrInvalidBackup) {
+		httpx.Fail(w, http.StatusBadRequest, "invalid_backup", err.Error())
+		return
+	}
 	if err != nil {
 		slogx.Error("导入备份数据失败", "err", err)
 		httpx.Fail(w, http.StatusInternalServerError, "internal", "备份导入失败")
