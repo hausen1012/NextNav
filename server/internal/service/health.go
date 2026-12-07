@@ -84,10 +84,10 @@ func (s *Service) PerformCheck(targetURL string) (status string, ok bool, httpSt
 
 	resp, err := client.Do(req)
 
-	// If HEAD failed or gave 403/405/501 (some servers reject HEAD), fall back to GET
+	// HEAD 返回 403/404/405/501 时回退 GET，避免部分服务器对 HEAD 响应异常导致误判
 	shouldFallbackGet := false
 	if err == nil {
-		if resp.StatusCode == http.StatusMethodNotAllowed || resp.StatusCode == http.StatusNotImplemented || resp.StatusCode == http.StatusForbidden {
+		if resp.StatusCode == http.StatusMethodNotAllowed || resp.StatusCode == http.StatusNotImplemented || resp.StatusCode == http.StatusForbidden || resp.StatusCode == http.StatusNotFound {
 			shouldFallbackGet = true
 			_ = resp.Body.Close()
 		}

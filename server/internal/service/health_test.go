@@ -237,6 +237,21 @@ func TestPerformCheck(t *testing.T) {
 		t.Fatalf("expected dead 404, got status=%s, ok=%v, http=%v, errType=%v", status, ok, httpStatus, errType)
 	}
 
+	// HEAD 返回 404 但 GET 正常时回退 GET 判定为 ok
+	tsHead404 := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodHead {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer tsHead404.Close()
+
+	status, ok, httpStatus, _, errType = svc.PerformCheck(tsHead404.URL)
+	if status != "ok" || !ok || httpStatus == nil || *httpStatus != 200 || errType != nil {
+		t.Fatalf("expected ok 200 via GET fallback, got status=%s, ok=%v, http=%v, errType=%v", status, ok, httpStatus, errType)
+	}
+
 	// Test HTTP 500 Dead
 	ts500 := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusInternalServerError)
