@@ -16,7 +16,7 @@ func TestFetchSettingsOverrideAndPersist(t *testing.T) {
 	defer st.Close()
 
 	svc := New(st)
-	wantEmpty := FetchSettingsDTO{CheckInterval: defaultCheckInterval, PrivateAccess: PrivateAccessHealth}
+	wantEmpty := FetchSettingsDTO{CheckInterval: defaultCheckInterval, PrivateAccess: PrivateAccessHealth, InsecureSkipVerify: true}
 	if got := svc.GetFetchSettings(); got != wantEmpty {
 		t.Fatalf("expected unconfigured overrides to be empty, got %+v", got)
 	}
@@ -76,7 +76,7 @@ func TestFetchSettingsResetToDefault(t *testing.T) {
 	if err != nil {
 		t.Fatalf("reset overrides: %v", err)
 	}
-	wantEmpty := FetchSettingsDTO{CheckInterval: defaultCheckInterval, PrivateAccess: PrivateAccessHealth}
+	wantEmpty := FetchSettingsDTO{CheckInterval: defaultCheckInterval, PrivateAccess: PrivateAccessHealth, InsecureSkipVerify: true}
 	if reset != wantEmpty {
 		t.Fatalf("expected empty overrides after reset, got %+v", reset)
 	}
@@ -235,6 +235,52 @@ func TestFetchSettingsProxyPersistAndReset(t *testing.T) {
 	policy, _ = svc.fetchRuntime()
 	if policy.ProxyURL != nil {
 		t.Fatalf("expected runtime proxy cleared, got %v", policy.ProxyURL)
+	}
+}
+
+func TestFetchSettingsInsecureSkipVerify(t *testing.T) {
+	st, err := store.Open(t.TempDir())
+	if err != nil {
+		t.Fatalf("open store: %v", err)
+	}
+	defer st.Close()
+
+	svc := New(st)
+	if !svc.GetFetchSettings().InsecureSkipVerify {
+		t.Fatal("expected certificate verification to be skipped by default")
+	}
+	if policy, _ := svc.fetchRuntime(); !policy.InsecureSkipVerify {
+		t.Fatal("expected runtime policy to skip certificate verification by default")
+	}
+
+	disabled := false
+	updated, err := svc.UpdateFetchSettings(UpdateFetchSettingsInput{InsecureSkipVerify: &disabled})
+	if err != nil {
+		t.Fatalf("disable certificate verification skip: %v", err)
+	}
+	if updated.InsecureSkipVerify {
+		t.Fatalf("unexpected setting: %+v", updated)
+	}
+	if policy, _ := svc.fetchRuntime(); policy.InsecureSkipVerify {
+		t.Fatal("expected runtime policy to verify certificates")
+	}
+	if got := st.GetSetting(settingFetchInsecureSkipTLS, ""); got != "0" {
+		t.Fatalf("stored value = %q, want %q", got, "0")
+	}
+	if got := New(st).GetFetchSettings().InsecureSkipVerify; got {
+		t.Fatal("disabled state not persisted")
+	}
+
+	enabled := true
+	reset, err := svc.UpdateFetchSettings(UpdateFetchSettingsInput{InsecureSkipVerify: &enabled})
+	if err != nil {
+		t.Fatalf("reset certificate verification skip: %v", err)
+	}
+	if !reset.InsecureSkipVerify {
+		t.Fatalf("unexpected reset setting: %+v", reset)
+	}
+	if got := st.GetSetting(settingFetchInsecureSkipTLS, ""); got != "" {
+		t.Fatalf("expected default value to clear stored setting, got %q", got)
 	}
 }
 

@@ -384,6 +384,23 @@ func TestCheckClientUsesHealthTimeoutForResponseHeaders(t *testing.T) {
 	if transport.ResponseHeaderTimeout != policy.HealthTimeout {
 		t.Fatalf("response header timeout = %v, want %v", transport.ResponseHeaderTimeout, policy.HealthTimeout)
 	}
+	if transport.TLSClientConfig == nil || !transport.TLSClientConfig.InsecureSkipVerify {
+		t.Fatal("expected health client to skip certificate verification by default")
+	}
+
+	policy.InsecureSkipVerify = false
+	client = newCheckClient(policy)
+	safe, ok = client.Transport.(safeOutboundTransport)
+	if !ok {
+		t.Fatalf("unexpected transport type %T", client.Transport)
+	}
+	transport, ok = safe.base.(*http.Transport)
+	if !ok {
+		t.Fatalf("unexpected base transport type %T", safe.base)
+	}
+	if transport.TLSClientConfig == nil || transport.TLSClientConfig.InsecureSkipVerify {
+		t.Fatal("expected health client to verify certificates when disabled")
+	}
 }
 
 func TestCheckClientUsesConfiguredProxy(t *testing.T) {

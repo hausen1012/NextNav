@@ -155,6 +155,7 @@ export interface FetchSettingsDTO {
   faviconAllowedDomains: string
   faviconFallbacks: string
   proxyUrl: string
+  insecureSkipVerify: boolean
 }
 
 export interface IconRefDTO {

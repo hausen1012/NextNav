@@ -190,6 +190,33 @@ func TestSafeHTTPClientRejectsPrivateRedirect(t *testing.T) {
 	}
 }
 
+func TestSafeHTTPClientCertificateVerificationPolicy(t *testing.T) {
+	ts := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte("ok"))
+	}))
+	defer ts.Close()
+
+	policy := defaultFetchPolicy()
+	policy.AllowPrivateFetch = true
+	client := newSafeHTTPClientForPolicy(policy)
+
+	resp, err := client.Get(ts.URL)
+	if err != nil {
+		t.Fatalf("default policy should ignore certificate errors: %v", err)
+	}
+	_ = resp.Body.Close()
+
+	policy.InsecureSkipVerify = false
+	client = newSafeHTTPClientForPolicy(policy)
+	resp, err = client.Get(ts.URL)
+	if resp != nil {
+		_ = resp.Body.Close()
+	}
+	if err == nil {
+		t.Fatal("expected certificate verification error")
+	}
+}
+
 func TestValidateOutboundURL(t *testing.T) {
 	tests := []struct {
 		raw string

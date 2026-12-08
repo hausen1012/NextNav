@@ -22,6 +22,7 @@ const (
 	settingFetchHealthWorkers    = "fetch.health_concurrency"
 	settingFetchHealthPrivate    = "fetch.health_allow_private"
 	settingFetchAllowPrivate     = "fetch.allow_private"
+	settingFetchInsecureSkipTLS  = "fetch.insecure_skip_verify"
 	settingFaviconAllowedDomains = "favicon.allowed_domains"
 	settingFaviconFallbacks      = "favicon.fallback_services"
 	// 代理地址可能含账号密码，使用 secret. 前缀避免随备份导出。
@@ -77,6 +78,7 @@ type FetchSettingsDTO struct {
 	FaviconAllowedDomains string `json:"faviconAllowedDomains"`
 	FaviconFallbacks      string `json:"faviconFallbacks"`
 	ProxyURL              string `json:"proxyUrl"`
+	InsecureSkipVerify    bool   `json:"insecureSkipVerify"`
 }
 
 // UpdateFetchSettingsInput 的 nil 字段表示不修改；空字符串或 0 表示恢复代码默认值。
@@ -96,9 +98,10 @@ type UpdateFetchSettingsInput struct {
 	FaviconAllowedDomains *string `json:"faviconAllowedDomains"`
 	FaviconFallbacks      *string `json:"faviconFallbacks"`
 	ProxyURL              *string `json:"proxyUrl"`
+	InsecureSkipVerify    *bool   `json:"insecureSkipVerify"`
 }
 
-// fetchSettingsFromStore 返回已持久化的覆盖配置；未配置字段保持零值，运行时由 fetchPolicyFromSettings 回退代码默认值。
+// fetchSettingsFromStore 返回已持久化的覆盖配置；未配置字段保持零值，布尔开关使用代码默认值。
 // 内网访问范围由健康检测与抓取两个存储项推导成单一状态，便于管理端展示。
 func (s *Service) fetchSettingsFromStore() FetchSettingsDTO {
 	return FetchSettingsDTO{
@@ -116,6 +119,7 @@ func (s *Service) fetchSettingsFromStore() FetchSettingsDTO {
 		FaviconAllowedDomains: s.store.GetSetting(settingFaviconAllowedDomains, ""),
 		FaviconFallbacks:      s.store.GetSetting(settingFaviconFallbacks, ""),
 		ProxyURL:              s.store.GetSetting(settingProxyURL, ""),
+		InsecureSkipVerify:    s.settingBool(settingFetchInsecureSkipTLS, defaultInsecureSkipVerify),
 	}
 }
 
@@ -170,6 +174,7 @@ func fetchPolicyFromSettings(d FetchSettingsDTO) FetchPolicy {
 	p.HealthConcurrency = fetchBounded(d.HealthConcurrency, 1, maxFetchWorkers, p.HealthConcurrency)
 	p.HealthAllowPrivate = d.PrivateAccess != PrivateAccessNone
 	p.AllowPrivateFetch = d.PrivateAccess == PrivateAccessAll
+	p.InsecureSkipVerify = d.InsecureSkipVerify
 	if list := parseFaviconFallbacks(d.FaviconFallbacks); len(list) > 0 {
 		p.FaviconFallbacks = list
 	}
@@ -354,6 +359,9 @@ func (s *Service) UpdateFetchSettings(input UpdateFetchSettingsInput) (FetchSett
 		return FetchSettingsDTO{}, err
 	}
 	if err := s.writeFetchString(settingProxyURL, input.ProxyURL); err != nil {
+		return FetchSettingsDTO{}, err
+	}
+	if err := s.writeFetchBool(settingFetchInsecureSkipTLS, input.InsecureSkipVerify, defaultInsecureSkipVerify); err != nil {
 		return FetchSettingsDTO{}, err
 	}
 	if err := s.writeFetchString(settingCheckInterval, input.CheckInterval); err != nil {

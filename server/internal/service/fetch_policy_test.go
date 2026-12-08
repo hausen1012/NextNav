@@ -41,6 +41,9 @@ func TestDefaultFetchPolicy(t *testing.T) {
 	if p.ProxyURL != nil {
 		t.Fatalf("expected no proxy by default, got %v", p.ProxyURL)
 	}
+	if !p.InsecureSkipVerify {
+		t.Fatal("expected certificate verification to be skipped by default")
+	}
 }
 
 func TestNewFetchRequest(t *testing.T) {

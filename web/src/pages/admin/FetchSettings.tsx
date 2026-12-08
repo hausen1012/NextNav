@@ -102,6 +102,22 @@ export function AdminFetchSettingsPage() {
               />
             </Field>
 
+            <div className='flex items-center gap-2'>
+              <input
+                type='checkbox'
+                id='fetch-insecure-skip-verify'
+                checked={settings?.insecureSkipVerify ?? true}
+                onChange={(e) => setSettings((prev) => prev && { ...prev, insecureSkipVerify: e.target.checked })}
+                className='size-4 rounded border-input text-primary focus:ring-ring'
+              />
+              <label
+                htmlFor='fetch-insecure-skip-verify'
+                className='text-sm text-foreground select-none cursor-pointer'
+              >
+                忽略 HTTPS 证书校验
+              </label>
+            </div>
+
             <Field
               label={
                 <>

@@ -50,7 +50,7 @@ func newCheckClient(policy FetchPolicy) *http.Client {
 		policy.HealthTimeout, policy.HealthMaxRedirects, policy.HealthAllowPrivate,
 		func(transport *http.Transport) {
 			transport.DisableKeepAlives = true
-			transport.TLSClientConfig = &tls.Config{InsecureSkipVerify: false}
+			transport.TLSClientConfig = &tls.Config{InsecureSkipVerify: policy.InsecureSkipVerify}
 			transport.ResponseHeaderTimeout = policy.HealthTimeout
 		},
 	)

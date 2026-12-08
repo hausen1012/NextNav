@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"net"
 	"net/http"
@@ -73,6 +74,7 @@ func newSafeHTTPClientWithOptions(policy FetchPolicy, resolver outboundResolver,
 		Proxy:                 proxyFromPolicy(policy),
 		DialContext:           safeOutboundDialContextWithPolicy(resolver, dial, policy),
 		TLSHandshakeTimeout:   policy.TLSHandshakeTimeout,
+		TLSClientConfig:       &tls.Config{InsecureSkipVerify: policy.InsecureSkipVerify},
 		ResponseHeaderTimeout: policy.ResponseHeaderTimeout,
 	}
 	if allowPrivate || policy.ProxyURL != nil {

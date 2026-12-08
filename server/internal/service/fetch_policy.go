@@ -7,9 +7,10 @@ import (
 )
 
 const (
-	defaultHTMLMaxBytes     = 2 * 1024 * 1024
-	defaultIconMaxBytes     = 1024 * 1024
-	defaultHealthDrainBytes = 512
+	defaultHTMLMaxBytes       = 2 * 1024 * 1024
+	defaultIconMaxBytes       = 1024 * 1024
+	defaultHealthDrainBytes   = 512
+	defaultInsecureSkipVerify = true
 )
 
 const (
@@ -61,6 +62,7 @@ type FetchPolicy struct {
 	DialTimeout             time.Duration
 	KeepAlive               time.Duration
 	TLSHandshakeTimeout     time.Duration
+	InsecureSkipVerify      bool
 	ResponseHeaderTimeout   time.Duration
 	MaxRedirects            int
 	MetaTimeout             time.Duration
@@ -90,6 +92,7 @@ func defaultFetchPolicy() FetchPolicy {
 		DialTimeout:             30 * time.Second,
 		KeepAlive:               30 * time.Second,
 		TLSHandshakeTimeout:     30 * time.Second,
+		InsecureSkipVerify:      defaultInsecureSkipVerify,
 		ResponseHeaderTimeout:   30 * time.Second,
 		MaxRedirects:            5,
 		MetaTimeout:             10 * time.Second,
