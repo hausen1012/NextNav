@@ -57,6 +57,7 @@ type PublicSiteDTO struct {
 	DefaultTheme              string            `json:"defaultTheme"`
 	CardDensity               string            `json:"cardDensity"`
 	SidebarWidth              string            `json:"sidebarWidth"`
+	ContentWidth              string            `json:"contentWidth"`
 	SubCategoryLayout         string            `json:"subCategoryLayout"`
 	CategoryInitialState      string            `json:"categoryInitialState"`
 	CategoryAccordion         bool              `json:"categoryAccordion"`

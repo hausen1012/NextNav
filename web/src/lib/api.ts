@@ -48,6 +48,7 @@ export interface GroupDTO {
 
 export type CardDensity = 'loose' | 'comfortable' | 'compact' | 'dense'
 export type SidebarWidth = 'narrow' | 'normal' | 'wide'
+export type ContentWidth = 'narrow' | 'normal' | 'wide' | 'full'
 export type DefaultTheme = 'system' | 'light' | 'dark'
 export type LogoMode = 'text' | 'text_only' | 'image'
 export type SubCategoryLayout = 'stack' | 'tabs'
@@ -74,6 +75,7 @@ export interface SiteDTO {
   defaultTheme: DefaultTheme
   cardDensity: CardDensity
   sidebarWidth: SidebarWidth
+  contentWidth: ContentWidth
   subCategoryLayout: SubCategoryLayout
   categoryInitialState: CategoryInitialState
   categoryAccordion: boolean
@@ -112,6 +114,7 @@ export interface AppearanceSettingsDTO {
   logoUrl: string | null
   cardDensity: CardDensity
   sidebarWidth: SidebarWidth
+  contentWidth: ContentWidth
   subCategoryLayout: SubCategoryLayout
   categoryInitialState: CategoryInitialState
   categoryAccordion: boolean

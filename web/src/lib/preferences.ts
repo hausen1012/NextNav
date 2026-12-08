@@ -1,6 +1,7 @@
 import type {
   CardDensity,
   CategoryInitialState,
+  ContentWidth,
   MobileLayout,
   SidebarWidth,
   SubCategoryLayout,
@@ -11,6 +12,7 @@ export interface VisitorPreferences {
   cardDensity?: CardDensity
   mobileLayout?: MobileLayout
   sidebarWidth?: SidebarWidth
+  contentWidth?: ContentWidth
   subCategoryLayout?: SubCategoryLayout
   categoryInitialState?: CategoryInitialState
   categoryAccordion?: boolean
@@ -21,6 +23,7 @@ export interface ResolvedAppearance {
   cardDensity: CardDensity
   mobileLayout: MobileLayout
   sidebarWidth: SidebarWidth
+  contentWidth: ContentWidth
   subCategoryLayout: SubCategoryLayout
   categoryInitialState: CategoryInitialState
   categoryAccordion: boolean
@@ -31,6 +34,7 @@ const KEY = 'nn-preferences'
 const CARD_DENSITIES: CardDensity[] = ['loose', 'comfortable', 'compact', 'dense']
 const MOBILE_LAYOUTS: MobileLayout[] = ['cards', 'tiles']
 const SIDEBAR_WIDTHS: SidebarWidth[] = ['narrow', 'normal', 'wide']
+const CONTENT_WIDTHS: ContentWidth[] = ['narrow', 'normal', 'wide', 'full']
 const SUB_CATEGORY_LAYOUTS: SubCategoryLayout[] = ['stack', 'tabs']
 const CATEGORY_INITIAL_STATES: CategoryInitialState[] = ['expanded', 'collapsed']
 
@@ -58,6 +62,9 @@ export function parsePreferences(raw: string | null): VisitorPreferences {
   }
   if (SIDEBAR_WIDTHS.includes(value.sidebarWidth as SidebarWidth)) {
     result.sidebarWidth = value.sidebarWidth as SidebarWidth
+  }
+  if (CONTENT_WIDTHS.includes(value.contentWidth as ContentWidth)) {
+    result.contentWidth = value.contentWidth as ContentWidth
   }
   if (SUB_CATEGORY_LAYOUTS.includes(value.subCategoryLayout as SubCategoryLayout)) {
     result.subCategoryLayout = value.subCategoryLayout as SubCategoryLayout
@@ -115,6 +122,7 @@ export function resolveAppearance(
     cardDensity: preferences.cardDensity ?? site.cardDensity,
     mobileLayout: preferences.mobileLayout ?? site.mobileLayout,
     sidebarWidth: preferences.sidebarWidth ?? site.sidebarWidth,
+    contentWidth: preferences.contentWidth ?? site.contentWidth,
     subCategoryLayout: preferences.subCategoryLayout ?? site.subCategoryLayout,
     categoryInitialState: preferences.categoryInitialState ?? site.categoryInitialState,
     categoryAccordion: preferences.categoryAccordion ?? site.categoryAccordion,

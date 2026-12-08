@@ -77,6 +77,10 @@ func (s *Service) GetPublicSite() PublicSiteDTO {
 	if !validSidebarWidth(sidebarWidth) {
 		sidebarWidth = SidebarWidthNormal
 	}
+	contentWidth := s.siteSetting(settingSiteContentWidth, ContentWidthNormal)
+	if !validContentWidth(contentWidth) {
+		contentWidth = ContentWidthNormal
+	}
 	subLayout := s.siteSetting(settingSiteSubCategoryLayout, SubCategoryLayoutStack)
 	if !validSubCategoryLayout(subLayout) {
 		subLayout = SubCategoryLayoutStack
@@ -118,6 +122,7 @@ func (s *Service) GetPublicSite() PublicSiteDTO {
 		DefaultTheme:              theme,
 		CardDensity:               density,
 		SidebarWidth:              sidebarWidth,
+		ContentWidth:              contentWidth,
 		SubCategoryLayout:         subLayout,
 		CategoryInitialState:      categoryInitialState,
 		CategoryAccordion:         s.siteBool(settingSiteCategoryAccordion, false),

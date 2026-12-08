@@ -30,6 +30,11 @@ const (
 	SidebarWidthNormal = "normal"
 	SidebarWidthWide   = "wide"
 
+	ContentWidthNarrow = "narrow"
+	ContentWidthNormal = "normal"
+	ContentWidthWide   = "wide"
+	ContentWidthFull   = "full"
+
 	// LogoModeIconText 沿用既有设置值 text，表示图标加文字。
 	LogoModeIconText = "text"
 	LogoModeTextOnly = "text_only"
@@ -65,6 +70,7 @@ const (
 	settingSiteDefaultTheme         = "site.default_theme"
 	settingSiteCardDensity          = "site.card_density"
 	settingSiteSidebarWidth         = "site.sidebar_width"
+	settingSiteContentWidth         = "site.content_width"
 	settingSiteSubCategoryLayout    = "site.sub_category_layout"
 	settingSiteCategoryInitialState = "site.category_initial_state"
 	settingSiteCategoryAccordion    = "site.category_accordion"
@@ -109,6 +115,7 @@ type AppearanceSettingsDTO struct {
 	LogoURL                   *string           `json:"logoUrl"`
 	CardDensity               string            `json:"cardDensity"`
 	SidebarWidth              string            `json:"sidebarWidth"`
+	ContentWidth              string            `json:"contentWidth"`
 	SubCategoryLayout         string            `json:"subCategoryLayout"`
 	CategoryInitialState      string            `json:"categoryInitialState"`
 	CategoryAccordion         bool              `json:"categoryAccordion"`
@@ -137,6 +144,7 @@ type UpdateAppearanceSettingsInput struct {
 	LogoText                  *string            `json:"logoText"`
 	CardDensity               *string            `json:"cardDensity"`
 	SidebarWidth              *string            `json:"sidebarWidth"`
+	ContentWidth              *string            `json:"contentWidth"`
 	SubCategoryLayout         *string            `json:"subCategoryLayout"`
 	CategoryInitialState      *string            `json:"categoryInitialState"`
 	CategoryAccordion         *bool              `json:"categoryAccordion"`
@@ -169,6 +177,7 @@ func (s *Service) GetAppearanceSettings() AppearanceSettingsDTO {
 		LogoURL:                   site.LogoURL,
 		CardDensity:               site.CardDensity,
 		SidebarWidth:              site.SidebarWidth,
+		ContentWidth:              site.ContentWidth,
 		SubCategoryLayout:         site.SubCategoryLayout,
 		CategoryInitialState:      site.CategoryInitialState,
 		CategoryAccordion:         site.CategoryAccordion,
@@ -237,6 +246,13 @@ func (s *Service) UpdateAppearanceSettings(input UpdateAppearanceSettingsInput) 
 			return AppearanceSettingsDTO{}, fmt.Errorf("%w: 侧边栏宽度需为 narrow、normal 或 wide", ErrInvalidSetting)
 		}
 		values[settingSiteSidebarWidth] = width
+	}
+	if input.ContentWidth != nil {
+		width := strings.ToLower(strings.TrimSpace(*input.ContentWidth))
+		if !validContentWidth(width) {
+			return AppearanceSettingsDTO{}, fmt.Errorf("%w: 内容宽度需为 narrow、normal、wide 或 full", ErrInvalidSetting)
+		}
+		values[settingSiteContentWidth] = width
 	}
 	if input.SubCategoryLayout != nil {
 		layout := strings.ToLower(strings.TrimSpace(*input.SubCategoryLayout))
@@ -386,6 +402,10 @@ func validCardDensity(v string) bool {
 
 func validSidebarWidth(v string) bool {
 	return v == SidebarWidthNarrow || v == SidebarWidthNormal || v == SidebarWidthWide
+}
+
+func validContentWidth(v string) bool {
+	return v == ContentWidthNarrow || v == ContentWidthNormal || v == ContentWidthWide || v == ContentWidthFull
 }
 
 func validSubCategoryLayout(v string) bool {

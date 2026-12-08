@@ -37,6 +37,7 @@ func TestAppearanceDisplayAndContentSettings(t *testing.T) {
 	theme := service.ThemeDark
 	density := service.CardDensityDense
 	sidebarWidth := service.SidebarWidthWide
+	contentWidth := service.ContentWidthFull
 	subLayout := service.SubCategoryLayoutTabs
 	categoryState := service.CategoryInitialStateCollapsed
 	categoryAccordion := true
@@ -56,6 +57,7 @@ func TestAppearanceDisplayAndContentSettings(t *testing.T) {
 		DefaultTheme:         &theme,
 		CardDensity:          &density,
 		SidebarWidth:         &sidebarWidth,
+		ContentWidth:         &contentWidth,
 		SubCategoryLayout:    &subLayout,
 		CategoryInitialState: &categoryState,
 		CategoryAccordion:    &categoryAccordion,
@@ -77,6 +79,9 @@ func TestAppearanceDisplayAndContentSettings(t *testing.T) {
 	}
 	if appearance.SidebarWidth != service.SidebarWidthWide {
 		t.Errorf("侧边栏宽度 = %q，期望 %q", appearance.SidebarWidth, service.SidebarWidthWide)
+	}
+	if appearance.ContentWidth != service.ContentWidthFull {
+		t.Errorf("内容宽度 = %q，期望 %q", appearance.ContentWidth, service.ContentWidthFull)
 	}
 	if appearance.SubCategoryLayout != service.SubCategoryLayoutTabs {
 		t.Errorf("二级分类展示方式 = %q，期望 %q", appearance.SubCategoryLayout, service.SubCategoryLayoutTabs)
@@ -106,6 +111,7 @@ func TestAppearanceDisplayAndContentSettings(t *testing.T) {
 
 	public := svc.GetPublicSite()
 	if public.DefaultTheme != appearance.DefaultTheme || public.SidebarWidth != appearance.SidebarWidth ||
+		public.ContentWidth != appearance.ContentWidth ||
 		public.CustomHeader != appearance.CustomHeader || public.CustomFooter != appearance.CustomFooter {
 		t.Errorf("公开站点未反映外观设置: %+v", public)
 	}
@@ -212,6 +218,9 @@ func TestAppearanceSettingsDefaults(t *testing.T) {
 	if appearance.SidebarWidth != service.SidebarWidthNormal {
 		t.Errorf("侧边栏宽度 = %q，期望 %q", appearance.SidebarWidth, service.SidebarWidthNormal)
 	}
+	if appearance.ContentWidth != service.ContentWidthNormal {
+		t.Errorf("内容宽度 = %q，期望 %q", appearance.ContentWidth, service.ContentWidthNormal)
+	}
 	if appearance.SubCategoryLayout != service.SubCategoryLayoutStack {
 		t.Errorf("二级分类展示方式 = %q，期望 %q", appearance.SubCategoryLayout, service.SubCategoryLayoutStack)
 	}
@@ -249,6 +258,7 @@ func TestAppearanceSettingsValidation(t *testing.T) {
 	longLogoText := strings.Repeat("a", 33)
 	badDensity := "wide"
 	badSidebarWidth := "huge"
+	badContentWidth := "huge"
 	badSubLayout := "carousel"
 	badCategoryState := "hidden"
 	tooMany := make([]service.SearchEngineDTO, 9)
@@ -283,6 +293,7 @@ func TestAppearanceSettingsValidation(t *testing.T) {
 		{"标识文字过长", service.UpdateAppearanceSettingsInput{LogoText: &longLogoText}},
 		{"无效密度", service.UpdateAppearanceSettingsInput{CardDensity: &badDensity}},
 		{"无效侧边栏宽度", service.UpdateAppearanceSettingsInput{SidebarWidth: &badSidebarWidth}},
+		{"无效内容宽度", service.UpdateAppearanceSettingsInput{ContentWidth: &badContentWidth}},
 		{"无效二级分类展示方式", service.UpdateAppearanceSettingsInput{SubCategoryLayout: &badSubLayout}},
 		{"无效分类初始状态", service.UpdateAppearanceSettingsInput{CategoryInitialState: &badCategoryState}},
 		{"引擎过多", service.UpdateAppearanceSettingsInput{SearchEngines: &tooMany}},

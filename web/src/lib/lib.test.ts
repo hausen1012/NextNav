@@ -469,6 +469,7 @@ describe('访客外观偏好', () => {
     cardDensity: 'comfortable' as const,
     mobileLayout: 'cards' as const,
     sidebarWidth: 'normal' as const,
+    contentWidth: 'normal' as const,
     subCategoryLayout: 'stack' as const,
     categoryInitialState: 'expanded' as const,
     categoryAccordion: false,
@@ -491,6 +492,7 @@ describe('访客外观偏好', () => {
       cardDensity: 'huge',
       mobileLayout: 'grid',
       sidebarWidth: 'huge',
+      contentWidth: 'huge',
       subCategoryLayout: 'tabs',
       categoryInitialState: 'hidden',
       categoryAccordion: true,
@@ -498,6 +500,7 @@ describe('访客外观偏好', () => {
     }))).toEqual({ subCategoryLayout: 'tabs', categoryAccordion: true })
     expect(parsePreferences(JSON.stringify({ searchEnabled: false }))).toEqual({ searchEnabled: false })
     expect(parsePreferences(JSON.stringify({ sidebarWidth: 'wide' }))).toEqual({ sidebarWidth: 'wide' })
+    expect(parsePreferences(JSON.stringify({ contentWidth: 'wide' }))).toEqual({ contentWidth: 'wide' })
     expect(parsePreferences(JSON.stringify({ mobileLayout: 'tiles' }))).toEqual({ mobileLayout: 'tiles' })
   })
 
@@ -537,6 +540,7 @@ describe('访客外观偏好', () => {
       cardDensity: 'compact',
       mobileLayout: 'cards',
       sidebarWidth: 'normal',
+      contentWidth: 'normal',
       subCategoryLayout: 'tabs',
       categoryInitialState: 'collapsed',
       categoryAccordion: true,
@@ -573,6 +577,16 @@ describe('访客外观偏好', () => {
     expect(resolveAppearance(site)).toEqual({ ...site, sidebarWidth: 'wide' })
     savePreference('sidebarWidth', 'narrow')
     expect(resolveAppearance(site)).toEqual({ ...site, sidebarWidth: 'narrow' })
+    clearPreferences()
+    expect(resolveAppearance(site)).toEqual(site)
+  })
+
+  it('内容宽度偏好可覆盖站点默认', () => {
+    expect(resolveAppearance(site)).toEqual(site)
+    savePreference('contentWidth', 'full')
+    expect(resolveAppearance(site)).toEqual({ ...site, contentWidth: 'full' })
+    savePreference('contentWidth', 'narrow')
+    expect(resolveAppearance(site)).toEqual({ ...site, contentWidth: 'narrow' })
     clearPreferences()
     expect(resolveAppearance(site)).toEqual(site)
   })

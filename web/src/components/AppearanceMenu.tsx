@@ -2,6 +2,7 @@ import { Paintbrush, RotateCcw } from 'lucide-react'
 import type {
   CardDensity,
   CategoryInitialState,
+  ContentWidth,
   MobileLayout,
   SidebarWidth,
   SubCategoryLayout,
@@ -26,6 +27,7 @@ interface AppearanceMenuProps {
   showMobileLayout: boolean
   tileMode: boolean
   sidebarWidth: SidebarWidth
+  contentWidth: ContentWidth
   subCategoryLayout: SubCategoryLayout
   categoryInitialState: CategoryInitialState
   categoryAccordion: boolean
@@ -34,6 +36,7 @@ interface AppearanceMenuProps {
   onCardDensityChange: (density: CardDensity) => void
   onMobileLayoutChange: (layout: MobileLayout) => void
   onSidebarWidthChange: (width: SidebarWidth) => void
+  onContentWidthChange: (width: ContentWidth) => void
   onSubCategoryLayoutChange: (layout: SubCategoryLayout) => void
   onCategoryInitialStateChange: (state: CategoryInitialState) => void
   onCategoryAccordionChange: (enabled: boolean) => void
@@ -57,6 +60,13 @@ const SIDEBAR_WIDTH_OPTIONS: { value: SidebarWidth; label: string }[] = [
   { value: 'narrow', label: '窄' },
   { value: 'normal', label: '标准' },
   { value: 'wide', label: '宽' },
+]
+
+const CONTENT_WIDTH_OPTIONS: { value: ContentWidth; label: string }[] = [
+  { value: 'narrow', label: '窄' },
+  { value: 'normal', label: '标准' },
+  { value: 'wide', label: '宽' },
+  { value: 'full', label: '铺满' },
 ]
 
 const LAYOUT_OPTIONS: { value: SubCategoryLayout; label: string }[] = [
@@ -122,6 +132,7 @@ export function AppearanceMenu({
   showMobileLayout,
   tileMode,
   sidebarWidth,
+  contentWidth,
   subCategoryLayout,
   categoryInitialState,
   categoryAccordion,
@@ -130,6 +141,7 @@ export function AppearanceMenu({
   onCardDensityChange,
   onMobileLayoutChange,
   onSidebarWidthChange,
+  onContentWidthChange,
   onSubCategoryLayoutChange,
   onCategoryInitialStateChange,
   onCategoryAccordionChange,
@@ -218,6 +230,26 @@ export function AppearanceMenu({
                   className={trackClass}
                 >
                   {SIDEBAR_WIDTH_OPTIONS.map((option) => (
+                    <DropdownMenuRadioItem
+                      key={option.value}
+                      value={option.value}
+                      onSelect={keepMenuOpen}
+                      className={segmentClass}
+                    >
+                      {option.label}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </div>
+
+              <div className='flex items-center gap-3 px-2'>
+                <span className={rowLabelClass}>内容宽度</span>
+                <DropdownMenuRadioGroup
+                  value={contentWidth}
+                  onValueChange={(value) => onContentWidthChange(value as ContentWidth)}
+                  className={trackClass}
+                >
+                  {CONTENT_WIDTH_OPTIONS.map((option) => (
                     <DropdownMenuRadioItem
                       key={option.value}
                       value={option.value}

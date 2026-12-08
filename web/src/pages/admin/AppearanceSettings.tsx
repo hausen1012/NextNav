@@ -5,6 +5,7 @@ import {
   type AppearanceSettingsDTO,
   type CardDensity,
   type CategoryInitialState,
+  type ContentWidth,
   type DefaultTheme,
   type LogoMode,
   type MobileLayout,
@@ -60,6 +61,7 @@ export function AdminAppearanceSettingsPage() {
   const [logoText, setLogoText] = useState('')
   const [cardDensity, setCardDensity] = useState<CardDensity>('comfortable')
   const [sidebarWidth, setSidebarWidth] = useState<SidebarWidth>('normal')
+  const [contentWidth, setContentWidth] = useState<ContentWidth>('normal')
   const [subCategoryLayout, setSubCategoryLayout] = useState<SubCategoryLayout>('stack')
   const [categoryInitialState, setCategoryInitialState] = useState<CategoryInitialState>('expanded')
   const [categoryAccordion, setCategoryAccordion] = useState(false)
@@ -90,6 +92,7 @@ export function AdminAppearanceSettingsPage() {
       setLogoText(appearance.logoText)
       setCardDensity(appearance.cardDensity)
       setSidebarWidth(appearance.sidebarWidth)
+      setContentWidth(appearance.contentWidth)
       setSubCategoryLayout(appearance.subCategoryLayout)
       setCategoryInitialState(appearance.categoryInitialState)
       setCategoryAccordion(appearance.categoryAccordion)
@@ -200,6 +203,7 @@ export function AdminAppearanceSettingsPage() {
         logoText,
         cardDensity,
         sidebarWidth,
+        contentWidth,
         subCategoryLayout,
         categoryInitialState,
         categoryAccordion,
@@ -411,7 +415,7 @@ export function AdminAppearanceSettingsPage() {
             <CardTitle>布局样式</CardTitle>
           </CardHeader>
           <CardContent className='space-y-4'>
-            <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
+            <div className='grid grid-cols-1 gap-4 sm:grid-cols-3'>
               <Field label='卡片排列' htmlFor='appearance-card-density'>
                 <select
                   id='appearance-card-density'
@@ -436,6 +440,20 @@ export function AdminAppearanceSettingsPage() {
                   <option value='narrow'>窄</option>
                   <option value='normal'>标准</option>
                   <option value='wide'>宽</option>
+                </select>
+              </Field>
+
+              <Field label='内容宽度' htmlFor='appearance-content-width'>
+                <select
+                  id='appearance-content-width'
+                  value={contentWidth}
+                  onChange={(e) => setContentWidth(e.target.value as ContentWidth)}
+                  className={selectClass}
+                >
+                  <option value='narrow'>窄</option>
+                  <option value='normal'>标准</option>
+                  <option value='wide'>宽</option>
+                  <option value='full'>铺满</option>
                 </select>
               </Field>
             </div>

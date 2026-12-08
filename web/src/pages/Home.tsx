@@ -14,6 +14,7 @@ import {
   type CardDensity,
   type CategoryDTO,
   type CategoryInitialState,
+  type ContentWidth,
   type GroupDTO,
   type LinkDTO,
   type MobileLayout,
@@ -108,6 +109,14 @@ const SIDEBAR_WIDTH: Record<SiteDTO['sidebarWidth'], { aside: string; main: stri
   narrow: { aside: 'w-50', main: 'md:ml-50' },
   normal: { aside: 'w-55', main: 'md:ml-55' },
   wide: { aside: 'w-65', main: 'md:ml-65' },
+}
+
+// 内容宽度映射到主体容器的最大宽度类名。
+const CONTENT_WIDTH: Record<SiteDTO['contentWidth'], string> = {
+  narrow: 'max-w-5xl',
+  normal: 'max-w-6xl',
+  wide: 'max-w-7xl',
+  full: 'max-w-none',
 }
 
 export function HomePage() {
@@ -432,6 +441,10 @@ export function HomePage() {
 
   const handleSidebarWidthChange = (value: SidebarWidth) => {
     setPreferences(savePreference('sidebarWidth', value))
+  }
+
+  const handleContentWidthChange = (value: ContentWidth) => {
+    setPreferences(savePreference('contentWidth', value))
   }
 
   const handleSubCategoryLayoutChange = (value: SubCategoryLayout) => {
@@ -827,7 +840,7 @@ export function HomePage() {
         )}
 
         <div
-          className={`w-full max-w-6xl mx-auto px-6 sm:px-10 lg:px-12 space-y-10 ${
+          className={`w-full ${CONTENT_WIDTH[appearance?.contentWidth ?? data.site.contentWidth] ?? CONTENT_WIDTH.normal} mx-auto px-6 sm:px-10 lg:px-12 space-y-10 ${
             detachedSearch ? 'pt-12 pb-8' : 'py-8'
           }`}
         >
@@ -1239,6 +1252,7 @@ export function HomePage() {
             showMobileLayout={isMobile}
             tileMode={tileMode}
             sidebarWidth={appearance?.sidebarWidth ?? 'normal'}
+            contentWidth={appearance?.contentWidth ?? 'normal'}
             subCategoryLayout={appearance?.subCategoryLayout ?? 'stack'}
             categoryInitialState={categoryInitialState}
             categoryAccordion={categoryAccordion}
@@ -1247,6 +1261,7 @@ export function HomePage() {
             onCardDensityChange={handleCardDensityChange}
             onMobileLayoutChange={handleMobileLayoutChange}
             onSidebarWidthChange={handleSidebarWidthChange}
+            onContentWidthChange={handleContentWidthChange}
             onSubCategoryLayoutChange={handleSubCategoryLayoutChange}
             onCategoryInitialStateChange={handleCategoryInitialStateChange}
             onCategoryAccordionChange={handleCategoryAccordionChange}
