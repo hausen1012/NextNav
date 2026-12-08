@@ -105,9 +105,9 @@ const CARD_GRID: Record<SiteDTO['cardDensity'], { mobile: string; sm: string; wi
 
 // 侧边栏宽度映射到侧栏与主内容区的响应式类名。
 const SIDEBAR_WIDTH: Record<SiteDTO['sidebarWidth'], { aside: string; main: string }> = {
-  narrow: { aside: 'w-52', main: 'md:ml-52' },
-  normal: { aside: 'w-60', main: 'md:ml-60' },
-  wide: { aside: 'w-72', main: 'md:ml-72' },
+  narrow: { aside: 'w-50', main: 'md:ml-50' },
+  normal: { aside: 'w-55', main: 'md:ml-55' },
+  wide: { aside: 'w-65', main: 'md:ml-65' },
 }
 
 export function HomePage() {
