@@ -68,7 +68,6 @@ import {
   User,
   LogOut,
   Menu,
-  SquarePen,
   Download,
   Copy,
   Check,
@@ -1042,11 +1041,12 @@ export function HomePage() {
                       {isAdmin && (
                         <button
                           type='button'
-                          onClick={() => openEditCategoryModal(group)}
+                          onClick={() => openCreateLinkModal(group.id)}
                           className='opacity-0 group-hover/root:opacity-100 focus-visible:opacity-100 flex size-7 items-center justify-center rounded-lg border border-black/[0.06] bg-white text-zinc-400 shadow-2xs hover:border-black/20 hover:text-zinc-900 dark:border-white/[0.08] dark:bg-zinc-800/80 dark:text-zinc-400 dark:hover:text-white dark:hover:border-white/20 transition'
-                          title='编辑此分类'
+                          title='添加链接'
+                          aria-label='添加链接'
                         >
-                          <SquarePen className='size-3.5' />
+                          <Plus className='size-3.5' />
                         </button>
                       )}
                       {allGroupLinks.length > 0 && (
@@ -1113,11 +1113,12 @@ export function HomePage() {
                       {isAdmin && groupActiveSub && (
                         <button
                           type='button'
-                          onClick={() => openEditCategoryModal({ ...groupActiveSub, parentId: group.id })}
+                          onClick={() => openCreateLinkModal(groupActiveSub.id)}
                           className='ml-1 opacity-0 group-hover/root:opacity-100 focus-visible:opacity-100 flex size-6 items-center justify-center rounded-md border border-black/[0.06] bg-white text-zinc-400 hover:border-black/20 hover:text-zinc-900 dark:border-white/[0.08] dark:bg-zinc-800/80 dark:hover:text-white dark:hover:border-white/20 transition'
-                          title='编辑此二级分类'
+                          title='添加链接'
+                          aria-label='添加链接'
                         >
-                          <SquarePen className='size-3' />
+                          <Plus className='size-3' />
                         </button>
                       )}
                     </div>
@@ -1154,11 +1155,12 @@ export function HomePage() {
                               {isAdmin && (
                                 <button
                                   type='button'
-                                  onClick={() => openEditCategoryModal({ ...sub, parentId: group.id })}
+                                  onClick={() => openCreateLinkModal(sub.id)}
                                   className='opacity-0 group-hover/sub:opacity-100 focus-visible:opacity-100 flex size-6 items-center justify-center rounded-md border border-black/[0.06] bg-white text-zinc-400 hover:border-black/20 hover:text-zinc-900 dark:border-white/[0.08] dark:bg-zinc-800/80 dark:hover:text-white dark:hover:border-white/20 transition'
-                                  title='编辑子分类'
+                                  title='添加链接'
+                                  aria-label='添加链接'
                                 >
-                                  <SquarePen className='size-3' />
+                                  <Plus className='size-3' />
                                 </button>
                               )}
                               {sub.links.length > 0 && (
