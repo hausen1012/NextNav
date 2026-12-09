@@ -629,6 +629,7 @@ export function HomePage() {
   const isInitialEmpty = displayGroups.every(
     (g) => g.links.length === 0 && g.categories.every((c) => c.links.length === 0),
   )
+  const showCategoryIcons = !data.site.hideCategoryIcons
   const cardGrid = CARD_GRID[appearance?.cardDensity ?? 'comfortable'] ?? CARD_GRID.comfortable
   const sidebarWidth = SIDEBAR_WIDTH[appearance?.sidebarWidth ?? data.site.sidebarWidth] ?? SIDEBAR_WIDTH.normal
   const searchEnabled = appearance?.searchEnabled ?? data.site.searchEnabled
@@ -700,11 +701,13 @@ export function HomePage() {
                     onDelete={() => setDeletingCategory({ id: group.id, name: group.name })}
                   >
                     <div className='flex items-center gap-2.5 truncate'>
-                      <CategoryIcon
-                        icon={group.icon || group.iconUrl}
-                        isRoot={true}
-                        className={`size-4 shrink-0 ${isGroupActive ? 'text-zinc-900 dark:text-zinc-100' : 'text-zinc-400 group-hover:text-zinc-700 dark:text-zinc-500 dark:group-hover:text-zinc-300'}`}
-                      />
+                      {showCategoryIcons && (
+                        <CategoryIcon
+                          icon={group.icon || group.iconUrl}
+                          isRoot={true}
+                          className={`size-4 shrink-0 ${isGroupActive ? 'text-zinc-900 dark:text-zinc-100' : 'text-zinc-400 group-hover:text-zinc-700 dark:text-zinc-500 dark:group-hover:text-zinc-300'}`}
+                        />
+                      )}
                       <span className='truncate'>{group.name}</span>
                     </div>
 
@@ -735,11 +738,13 @@ export function HomePage() {
                     onClick={() => scrollToCategory(`group-${group.id}`)}
                   >
                     <div className='flex items-center gap-2.5 truncate'>
-                      <CategoryIcon
-                        icon={group.icon || group.iconUrl}
-                        isRoot={true}
-                        className={`size-4 shrink-0 ${isGroupActive ? 'text-zinc-900 dark:text-zinc-100' : 'text-zinc-400 group-hover:text-zinc-700 dark:text-zinc-500 dark:group-hover:text-zinc-300'}`}
-                      />
+                      {showCategoryIcons && (
+                        <CategoryIcon
+                          icon={group.icon || group.iconUrl}
+                          isRoot={true}
+                          className={`size-4 shrink-0 ${isGroupActive ? 'text-zinc-900 dark:text-zinc-100' : 'text-zinc-400 group-hover:text-zinc-700 dark:text-zinc-500 dark:group-hover:text-zinc-300'}`}
+                        />
+                      )}
                       <span className='truncate'>{group.name}</span>
                     </div>
 
@@ -778,11 +783,13 @@ export function HomePage() {
                           onEdit={() => openEditCategoryModal({ ...sub, parentId: group.id })}
                           onDelete={() => setDeletingCategory({ id: sub.id, name: sub.name })}
                         >
-                          <CategoryIcon
-                            icon={sub.icon || sub.iconUrl}
-                            isRoot={false}
-                            className='size-3 shrink-0 text-zinc-400 dark:text-zinc-500'
-                          />
+                          {showCategoryIcons && (
+                            <CategoryIcon
+                              icon={sub.icon || sub.iconUrl}
+                              isRoot={false}
+                              className='size-3 shrink-0 text-zinc-400 dark:text-zinc-500'
+                            />
+                          )}
                           <span className='truncate'>{sub.name}</span>
                         </CategoryContextMenu>
                       ) : (
@@ -795,11 +802,13 @@ export function HomePage() {
                               : 'text-zinc-500 hover:bg-zinc-200/40 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800/40 dark:hover:text-zinc-200'
                           }`}
                         >
-                          <CategoryIcon
-                            icon={sub.icon || sub.iconUrl}
-                            isRoot={false}
-                            className='size-3 shrink-0 text-zinc-400 dark:text-zinc-500'
-                          />
+                          {showCategoryIcons && (
+                            <CategoryIcon
+                              icon={sub.icon || sub.iconUrl}
+                              isRoot={false}
+                              className='size-3 shrink-0 text-zinc-400 dark:text-zinc-500'
+                            />
+                          )}
                           <span className='truncate'>{sub.name}</span>
                         </div>
                       )
@@ -1034,11 +1043,13 @@ export function HomePage() {
                   <div className='flex items-center justify-between pt-2'>
                     <div className='flex items-baseline gap-2.5'>
                       <div className='flex items-center gap-2'>
-                        <CategoryIcon
-                          icon={group.icon || group.iconUrl}
-                          isRoot={true}
-                          className='size-4 text-zinc-800 dark:text-zinc-200'
-                        />
+                        {showCategoryIcons && (
+                          <CategoryIcon
+                            icon={group.icon || group.iconUrl}
+                            isRoot={true}
+                            className='size-4 text-zinc-800 dark:text-zinc-200'
+                          />
+                        )}
                         <h2 className='text-lg font-bold text-zinc-900 dark:text-zinc-100'>
                           {group.name}
                         </h2>
@@ -1149,11 +1160,13 @@ export function HomePage() {
                         {!tabsLayout && (
                           <div className='flex items-center justify-between'>
                             <div className='flex items-center gap-2'>
-                              <CategoryIcon
-                                icon={sub.icon || sub.iconUrl}
-                                isRoot={false}
-                                className='size-3.5 text-zinc-400 dark:text-zinc-500'
-                              />
+                              {showCategoryIcons && (
+                                <CategoryIcon
+                                  icon={sub.icon || sub.iconUrl}
+                                  isRoot={false}
+                                  className='size-3.5 text-zinc-400 dark:text-zinc-500'
+                                />
+                              )}
                               <h3 className='text-sm font-semibold text-zinc-800 dark:text-zinc-200'>
                                 {sub.name}
                               </h3>

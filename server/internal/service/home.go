@@ -126,6 +126,7 @@ func (s *Service) GetPublicSite() PublicSiteDTO {
 		SubCategoryLayout:         subLayout,
 		CategoryInitialState:      categoryInitialState,
 		CategoryAccordion:         s.siteBool(settingSiteCategoryAccordion, false),
+		HideCategoryIcons:         s.siteBool(settingSiteHideCategoryIcons, false),
 		SearchEnabled:             s.siteBool(settingSiteSearchEnabled, true),
 		SearchEngines:             engines,
 		SearchEngine:              engineIndex,

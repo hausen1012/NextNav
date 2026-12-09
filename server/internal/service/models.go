@@ -61,6 +61,7 @@ type PublicSiteDTO struct {
 	SubCategoryLayout         string            `json:"subCategoryLayout"`
 	CategoryInitialState      string            `json:"categoryInitialState"`
 	CategoryAccordion         bool              `json:"categoryAccordion"`
+	HideCategoryIcons         bool              `json:"hideCategoryIcons"`
 	SearchEnabled             bool              `json:"searchEnabled"`
 	SearchEngines             []SearchEngineDTO `json:"searchEngines"`
 	SearchEngine              int               `json:"searchEngine"`

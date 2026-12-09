@@ -65,6 +65,7 @@ export function AdminAppearanceSettingsPage() {
   const [subCategoryLayout, setSubCategoryLayout] = useState<SubCategoryLayout>('stack')
   const [categoryInitialState, setCategoryInitialState] = useState<CategoryInitialState>('expanded')
   const [categoryAccordion, setCategoryAccordion] = useState(false)
+  const [hideCategoryIcons, setHideCategoryIcons] = useState(false)
   const [backgroundLight, setBackgroundLight] = useState('')
   const [backgroundDark, setBackgroundDark] = useState('')
   const [searchEnabled, setSearchEnabled] = useState(true)
@@ -96,6 +97,7 @@ export function AdminAppearanceSettingsPage() {
       setSubCategoryLayout(appearance.subCategoryLayout)
       setCategoryInitialState(appearance.categoryInitialState)
       setCategoryAccordion(appearance.categoryAccordion)
+      setHideCategoryIcons(appearance.hideCategoryIcons)
       setBackgroundLight(appearance.backgroundLight)
       setBackgroundDark(appearance.backgroundDark)
       setSearchEnabled(appearance.searchEnabled)
@@ -207,6 +209,7 @@ export function AdminAppearanceSettingsPage() {
         subCategoryLayout,
         categoryInitialState,
         categoryAccordion,
+        hideCategoryIcons,
         backgroundLight,
         backgroundDark,
         searchEnabled,
@@ -670,6 +673,22 @@ export function AdminAppearanceSettingsPage() {
                   <option value='collapsed'>全收缩</option>
                 </select>
               </Field>
+            </div>
+
+            <div className='flex items-center gap-2'>
+              <input
+                type='checkbox'
+                id='appearance-hide-category-icons'
+                checked={hideCategoryIcons}
+                onChange={(e) => setHideCategoryIcons(e.target.checked)}
+                className='size-4 rounded border-input text-primary focus:ring-ring'
+              />
+              <label
+                htmlFor='appearance-hide-category-icons'
+                className='text-sm text-foreground select-none cursor-pointer'
+              >
+                隐藏分类图标
+              </label>
             </div>
 
             {categoryInitialState === 'collapsed' && (

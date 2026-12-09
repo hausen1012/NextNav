@@ -74,6 +74,7 @@ const (
 	settingSiteSubCategoryLayout    = "site.sub_category_layout"
 	settingSiteCategoryInitialState = "site.category_initial_state"
 	settingSiteCategoryAccordion    = "site.category_accordion"
+	settingSiteHideCategoryIcons    = "site.hide_category_icons"
 	settingSiteSearchEnabled        = "site.search_enabled"
 	settingSiteSearchEngines        = "site.search_engines"
 	settingSiteSearchEngine         = "site.search_engine"
@@ -119,6 +120,7 @@ type AppearanceSettingsDTO struct {
 	SubCategoryLayout         string            `json:"subCategoryLayout"`
 	CategoryInitialState      string            `json:"categoryInitialState"`
 	CategoryAccordion         bool              `json:"categoryAccordion"`
+	HideCategoryIcons         bool              `json:"hideCategoryIcons"`
 	BackgroundLight           string            `json:"backgroundLight"`
 	BackgroundDark            string            `json:"backgroundDark"`
 	SearchEnabled             bool              `json:"searchEnabled"`
@@ -148,6 +150,7 @@ type UpdateAppearanceSettingsInput struct {
 	SubCategoryLayout         *string            `json:"subCategoryLayout"`
 	CategoryInitialState      *string            `json:"categoryInitialState"`
 	CategoryAccordion         *bool              `json:"categoryAccordion"`
+	HideCategoryIcons         *bool              `json:"hideCategoryIcons"`
 	BackgroundLight           *string            `json:"backgroundLight"`
 	BackgroundDark            *string            `json:"backgroundDark"`
 	SearchEnabled             *bool              `json:"searchEnabled"`
@@ -181,6 +184,7 @@ func (s *Service) GetAppearanceSettings() AppearanceSettingsDTO {
 		SubCategoryLayout:         site.SubCategoryLayout,
 		CategoryInitialState:      site.CategoryInitialState,
 		CategoryAccordion:         site.CategoryAccordion,
+		HideCategoryIcons:         site.HideCategoryIcons,
 		BackgroundLight:           site.BackgroundLight,
 		BackgroundDark:            site.BackgroundDark,
 		SearchEnabled:             site.SearchEnabled,
@@ -270,6 +274,9 @@ func (s *Service) UpdateAppearanceSettings(input UpdateAppearanceSettingsInput) 
 	}
 	if input.CategoryAccordion != nil {
 		values[settingSiteCategoryAccordion] = boolSetting(*input.CategoryAccordion)
+	}
+	if input.HideCategoryIcons != nil {
+		values[settingSiteHideCategoryIcons] = boolSetting(*input.HideCategoryIcons)
 	}
 	if input.SearchEnabled != nil {
 		values[settingSiteSearchEnabled] = boolSetting(*input.SearchEnabled)

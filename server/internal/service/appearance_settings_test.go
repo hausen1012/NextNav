@@ -227,6 +227,9 @@ func TestAppearanceSettingsDefaults(t *testing.T) {
 	if appearance.CategoryInitialState != service.CategoryInitialStateExpanded || appearance.CategoryAccordion {
 		t.Errorf("分类展开配置默认值不正确: %+v", appearance)
 	}
+	if appearance.HideCategoryIcons {
+		t.Errorf("分类图标默认应展示: %+v", appearance)
+	}
 	if !appearance.SearchEnabled {
 		t.Errorf("搜索开关默认值不正确: %+v", appearance)
 	}
@@ -247,6 +250,35 @@ func TestAppearanceSettingsDefaults(t *testing.T) {
 	}
 	if len(appearance.MobileHiddenCategoryIDs) != 0 {
 		t.Errorf("移动端隐藏分类默认应为空: %+v", appearance)
+	}
+}
+
+func TestAppearanceHideCategoryIcons(t *testing.T) {
+	svc, _ := newTestService(t)
+
+	hidden := true
+	appearance, err := svc.UpdateAppearanceSettings(service.UpdateAppearanceSettingsInput{
+		HideCategoryIcons: &hidden,
+	})
+	if err != nil {
+		t.Fatalf("隐藏分类图标: %v", err)
+	}
+	if !appearance.HideCategoryIcons {
+		t.Errorf("外观设置未反映隐藏分类图标: %+v", appearance)
+	}
+	if !svc.GetPublicSite().HideCategoryIcons {
+		t.Error("公开站点未反映隐藏分类图标")
+	}
+
+	shown := false
+	appearance, err = svc.UpdateAppearanceSettings(service.UpdateAppearanceSettingsInput{
+		HideCategoryIcons: &shown,
+	})
+	if err != nil {
+		t.Fatalf("恢复分类图标: %v", err)
+	}
+	if appearance.HideCategoryIcons || svc.GetPublicSite().HideCategoryIcons {
+		t.Errorf("恢复展示后仍有残留: %+v", appearance)
 	}
 }
 

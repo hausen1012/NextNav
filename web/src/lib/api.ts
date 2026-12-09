@@ -79,6 +79,7 @@ export interface SiteDTO {
   subCategoryLayout: SubCategoryLayout
   categoryInitialState: CategoryInitialState
   categoryAccordion: boolean
+  hideCategoryIcons: boolean
   searchEnabled: boolean
   searchEngines: SearchEngineDTO[]
   searchEngine: number
@@ -118,6 +119,7 @@ export interface AppearanceSettingsDTO {
   subCategoryLayout: SubCategoryLayout
   categoryInitialState: CategoryInitialState
   categoryAccordion: boolean
+  hideCategoryIcons: boolean
   backgroundLight: string
   backgroundDark: string
   searchEnabled: boolean
