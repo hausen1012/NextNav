@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react'
-import { CheckCircle2, CircleAlert, X } from 'lucide-react'
+import { CheckCircle2, CircleAlert } from 'lucide-react'
 import { dismissToast, getToasts, subscribeToasts, type ToastItem } from '@/lib/toast'
 
 const AUTO_DISMISS_MS = 3500
@@ -23,14 +23,6 @@ function ToastEntry({ item }: { item: ToastItem }) {
         <CheckCircle2 className='mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400' />
       )}
       <p className='min-w-0 flex-1 break-words text-sm leading-5'>{item.message}</p>
-      <button
-        type='button'
-        onClick={() => dismissToast(item.id)}
-        aria-label='关闭提示'
-        className='-mr-1 -mt-1 rounded p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground'
-      >
-        <X className='size-3.5' />
-      </button>
     </div>
   )
 }
