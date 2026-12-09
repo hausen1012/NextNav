@@ -89,6 +89,7 @@ export interface SiteDTO {
   customHeader: string
   customFooter: string
   requireLogin: boolean
+  hideLoginIcon: boolean
   mobileLayout: MobileLayout
   mobileTileColumns: number
   mobileSearchEnabled: boolean
@@ -105,6 +106,7 @@ export interface BasicSiteSettingsDTO {
   faviconServiceUrl: string
   openInNewTab: boolean
   requireLogin: boolean
+  hideLoginIcon: boolean
 }
 
 // 外观设置读模型：logoUrl 由已上传图片派生，只读。
@@ -371,6 +373,7 @@ export const api = {
     openInNewTab: boolean
     faviconServiceUrl: string
     requireLogin: boolean
+    hideLoginIcon: boolean
   }>) => request<{ site: BasicSiteSettingsDTO }>('/api/settings', { method: 'PATCH', ...json(patch) }),
 
   createLink: (body: {

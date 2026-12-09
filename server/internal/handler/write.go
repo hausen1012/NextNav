@@ -370,6 +370,7 @@ func (a *API) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 		FaviconServiceURL *string `json:"faviconServiceUrl"`
 		OpenInNewTab      *bool   `json:"openInNewTab"`
 		RequireLogin      *bool   `json:"requireLogin"`
+		HideLoginIcon     *bool   `json:"hideLoginIcon"`
 	}
 	if err := httpx.DecodeJSON(r, &req); err != nil {
 		httpx.Fail(w, http.StatusBadRequest, "bad_request", "请求格式不正确")
@@ -390,6 +391,7 @@ func (a *API) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 		FaviconServiceURL: req.FaviconServiceURL,
 		OpenInNewTab:      req.OpenInNewTab,
 		RequireLogin:      req.RequireLogin,
+		HideLoginIcon:     req.HideLoginIcon,
 	})
 	if errors.Is(err, service.ErrInvalidSetting) {
 		httpx.Fail(w, http.StatusBadRequest, "invalid_setting", err.Error())

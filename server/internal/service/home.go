@@ -136,6 +136,7 @@ func (s *Service) GetPublicSite() PublicSiteDTO {
 		CustomHeader:              s.store.GetSetting(settingSiteCustomHeader, ""),
 		CustomFooter:              s.store.GetSetting(settingSiteCustomFooter, ""),
 		RequireLogin:              basic.RequireLogin,
+		HideLoginIcon:             basic.HideLoginIcon,
 		MobileLayout:              mobileLayout,
 		MobileTileColumns:         mobileTileColumns,
 		MobileSearchEnabled:       s.siteBool(settingSiteMobileSearchEnabled, true),

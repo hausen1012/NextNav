@@ -13,7 +13,8 @@ const (
 	maxSiteSubtitleLen = 64
 	maxSiteTextLen     = 200
 
-	settingSiteRequireLogin = "site.require_login"
+	settingSiteRequireLogin  = "site.require_login"
+	settingSiteHideLoginIcon = "site.hide_login_icon"
 )
 
 // BasicSettingsDTO 是公开的基础站点信息，供前台标题、图标服务与访问控制使用；
@@ -25,6 +26,7 @@ type BasicSettingsDTO struct {
 	FaviconServiceURL string `json:"faviconServiceUrl"`
 	OpenInNewTab      bool   `json:"openInNewTab"`
 	RequireLogin      bool   `json:"requireLogin"`
+	HideLoginIcon     bool   `json:"hideLoginIcon"`
 }
 
 // UpdateSettingsInput 描述基础站点信息与访问偏好；空值表示不修改。
@@ -35,6 +37,7 @@ type UpdateSettingsInput struct {
 	FaviconServiceURL *string
 	OpenInNewTab      *bool
 	RequireLogin      *bool
+	HideLoginIcon     *bool
 }
 
 // GetBasicSettings 返回基础站点设置。
@@ -46,6 +49,7 @@ func (s *Service) GetBasicSettings() BasicSettingsDTO {
 		FaviconServiceURL: s.store.GetSetting("site.favicon_service_url", ""),
 		OpenInNewTab:      s.store.GetSetting("link.open_in_new_tab", "1") == "1",
 		RequireLogin:      s.RequireLogin(),
+		HideLoginIcon:     s.hideLoginIcon(),
 	}
 }
 
@@ -78,6 +82,12 @@ func (s *Service) UpdateSettings(input UpdateSettingsInput) (BasicSettingsDTO, e
 	if input.RequireLogin != nil {
 		values[settingSiteRequireLogin] = boolSetting(*input.RequireLogin)
 	}
+	if input.HideLoginIcon != nil {
+		values[settingSiteHideLoginIcon] = boolSetting(*input.HideLoginIcon)
+	}
+	if err := s.validateLoginEntry(input); err != nil {
+		return BasicSettingsDTO{}, err
+	}
 	if err := s.store.SetSettings(values); err != nil {
 		return BasicSettingsDTO{}, fmt.Errorf("保存站点设置: %w", err)
 	}
@@ -87,6 +97,27 @@ func (s *Service) UpdateSettings(input UpdateSettingsInput) (BasicSettingsDTO, e
 // RequireLogin 表示访客必须登录后才能读取导航内容。
 func (s *Service) RequireLogin() bool {
 	return s.siteBool(settingSiteRequireLogin, false)
+}
+
+// hideLoginIcon 读取前台是否隐藏右下角登录入口，未配置时为 false。
+func (s *Service) hideLoginIcon() bool {
+	return s.siteBool(settingSiteHideLoginIcon, false)
+}
+
+// validateLoginEntry 校验本次提交后的访问偏好组合：整站仅登录可见时必须保留登录入口。
+func (s *Service) validateLoginEntry(input UpdateSettingsInput) error {
+	requireLogin := s.RequireLogin()
+	if input.RequireLogin != nil {
+		requireLogin = *input.RequireLogin
+	}
+	hideLoginIcon := s.hideLoginIcon()
+	if input.HideLoginIcon != nil {
+		hideLoginIcon = *input.HideLoginIcon
+	}
+	if requireLogin && hideLoginIcon {
+		return fmt.Errorf("%w: 整站仅登录可见时不能隐藏登录入口", ErrInvalidSetting)
+	}
+	return nil
 }
 
 func (s *Service) siteSetting(key, def string) string {

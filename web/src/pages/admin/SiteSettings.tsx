@@ -22,6 +22,7 @@ export function AdminSiteSettingsPage() {
   const [faviconServiceUrl, setFaviconServiceUrl] = useState('')
   const [openInNewTab, setOpenInNewTab] = useState(true)
   const [requireLogin, setRequireLogin] = useState(false)
+  const [hideLoginIcon, setHideLoginIcon] = useState(false)
 
   const [saving, setSaving] = useState(false)
 
@@ -33,6 +34,7 @@ export function AdminSiteSettingsPage() {
       setFaviconServiceUrl(settings.site.faviconServiceUrl || '')
       setOpenInNewTab(settings.site.openInNewTab ?? true)
       setRequireLogin(settings.site.requireLogin ?? false)
+      setHideLoginIcon(settings.site.hideLoginIcon ?? false)
     }
   }, [settings])
 
@@ -47,6 +49,7 @@ export function AdminSiteSettingsPage() {
         faviconServiceUrl,
         openInNewTab,
         requireLogin,
+        hideLoginIcon,
       })
       qc.setQueryData(['settings'], res)
       void refreshHome()
@@ -137,11 +140,31 @@ export function AdminSiteSettingsPage() {
                 type='checkbox'
                 id='site-require-login'
                 checked={requireLogin}
-                onChange={(e) => setRequireLogin(e.target.checked)}
+                onChange={(e) => {
+                  setRequireLogin(e.target.checked)
+                  if (e.target.checked) setHideLoginIcon(false)
+                }}
                 className='size-4 rounded border-input text-primary focus:ring-ring'
               />
               <label htmlFor='site-require-login' className='text-sm text-foreground select-none cursor-pointer'>
                 整站内容仅登录后可见
+              </label>
+            </div>
+
+            <div className='flex items-center gap-2'>
+              <input
+                type='checkbox'
+                id='site-hide-login-icon'
+                checked={hideLoginIcon}
+                disabled={requireLogin}
+                onChange={(e) => setHideLoginIcon(e.target.checked)}
+                className='size-4 rounded border-input text-primary focus:ring-ring disabled:opacity-50'
+              />
+              <label
+                htmlFor='site-hide-login-icon'
+                className={`text-sm text-foreground select-none ${requireLogin ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}
+              >
+                隐藏前台右下角登录入口
               </label>
             </div>
           </CardContent>

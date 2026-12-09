@@ -71,6 +71,7 @@ type PublicSiteDTO struct {
 	CustomHeader              string            `json:"customHeader"`
 	CustomFooter              string            `json:"customFooter"`
 	RequireLogin              bool              `json:"requireLogin"`
+	HideLoginIcon             bool              `json:"hideLoginIcon"`
 	MobileLayout              string            `json:"mobileLayout"`
 	MobileTileColumns         int               `json:"mobileTileColumns"`
 	MobileSearchEnabled       bool              `json:"mobileSearchEnabled"`

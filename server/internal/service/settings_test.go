@@ -54,6 +54,48 @@ func TestSiteAccessSettings(t *testing.T) {
 	}
 }
 
+func TestSiteHideLoginIcon(t *testing.T) {
+	svc, _ := newTestService(t)
+
+	hide := true
+	site, err := svc.UpdateSettings(service.UpdateSettingsInput{HideLoginIcon: &hide})
+	if err != nil {
+		t.Fatalf("隐藏登录入口: %v", err)
+	}
+	if !site.HideLoginIcon || !svc.GetPublicSite().HideLoginIcon {
+		t.Errorf("隐藏登录入口未生效: %+v", site)
+	}
+
+	show := false
+	site, err = svc.UpdateSettings(service.UpdateSettingsInput{HideLoginIcon: &show})
+	if err != nil {
+		t.Fatalf("恢复登录入口: %v", err)
+	}
+	if site.HideLoginIcon || svc.GetPublicSite().HideLoginIcon {
+		t.Errorf("恢复登录入口未生效: %+v", site)
+	}
+}
+
+func TestSiteHideLoginIconRejectsLockout(t *testing.T) {
+	svc, _ := newTestService(t)
+
+	requireLogin := true
+	hide := true
+	if _, err := svc.UpdateSettings(service.UpdateSettingsInput{RequireLogin: &requireLogin, HideLoginIcon: &hide}); !errors.Is(err, service.ErrInvalidSetting) {
+		t.Fatalf("同时开启整站登录与隐藏入口应被拒绝，实际 %v", err)
+	}
+
+	if _, err := svc.UpdateSettings(service.UpdateSettingsInput{RequireLogin: &requireLogin}); err != nil {
+		t.Fatalf("开启整站登录: %v", err)
+	}
+	if _, err := svc.UpdateSettings(service.UpdateSettingsInput{HideLoginIcon: &hide}); !errors.Is(err, service.ErrInvalidSetting) {
+		t.Fatalf("整站登录开启后隐藏登录入口应被拒绝，实际 %v", err)
+	}
+	if svc.GetBasicSettings().HideLoginIcon {
+		t.Error("被拒绝的配置不应写入")
+	}
+}
+
 func TestSiteSettingsValidation(t *testing.T) {
 	svc, _ := newTestService(t)
 

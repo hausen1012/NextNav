@@ -1306,15 +1306,17 @@ export function HomePage() {
               <Settings className='size-4' />
             </Link>
           ) : (
-            <button
-              type='button'
-              onClick={() => setLoginOpen(true)}
-              className='flex size-9 items-center justify-center rounded-xl text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white transition'
-              title='登录'
-              aria-label='登录'
-            >
-              <User className='size-4' />
-            </button>
+            !data.site.hideLoginIcon && (
+              <button
+                type='button'
+                onClick={() => setLoginOpen(true)}
+                className='flex size-9 items-center justify-center rounded-xl text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white transition'
+                title='登录'
+                aria-label='登录'
+              >
+                <User className='size-4' />
+              </button>
+            )
           )}
 
           {isAdmin && (
@@ -1341,7 +1343,9 @@ export function HomePage() {
         )}
       </div>
 
-      <LoginDialog open={loginOpen} onClose={() => setLoginOpen(false)} />
+      {!data.site.hideLoginIcon && (
+        <LoginDialog open={loginOpen} onClose={() => setLoginOpen(false)} />
+      )}
 
       <AddDialog
         open={addOpen}
