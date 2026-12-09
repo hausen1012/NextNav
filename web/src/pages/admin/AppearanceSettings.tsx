@@ -20,8 +20,9 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field } from '@/components/Field'
-import { Plus, Trash2, Upload } from 'lucide-react'
+import { ChevronDown, Plus, Trash2, Upload } from 'lucide-react'
 import { NativeSelect, OptionGroup, SettingsCard, SettingsToolbar, Toggle } from '@/components/admin/SettingsForm'
 import { SiteBrand } from '@/components/SiteBrand'
 import { useConfirm } from '@/components/ui/confirm-dialog'
@@ -136,6 +137,7 @@ export function AdminAppearanceSettingsPage() {
   const [mobileSearchPosition, setMobileSearchPosition] = useState<MobileSearchPosition>('hero')
   const [mobileAnnouncementEnabled, setMobileAnnouncementEnabled] = useState(false)
   const [mobileHiddenCategoryIds, setMobileHiddenCategoryIds] = useState<number[]>([])
+  const [categoryPickerOpen, setCategoryPickerOpen] = useState(false)
   const [saving, setSaving] = useState(false)
   const [uploadingLogo, setUploadingLogo] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -244,6 +246,19 @@ export function AdminAppearanceSettingsPage() {
   // 至少保留一个一级分类在小屏展示，避免移动端整页空白。
   const allRootsHidden =
     categoryGroups.length > 0 && categoryGroups.every((group) => mobileHiddenCategoryIds.includes(group.id))
+
+  // 触发框内展示仍在小屏显示的一级分类名称。
+  const visibleCategoryNames = categoryGroups
+    .filter((group) => !mobileHiddenCategoryIds.includes(group.id))
+    .map((group) => group.name)
+
+  const allCategoriesVisible =
+    categoryGroups.length > 0 &&
+    categoryGroups.every(
+      (group) =>
+        !mobileHiddenCategoryIds.includes(group.id) &&
+        group.categories.every((category) => !mobileHiddenCategoryIds.includes(category.id)),
+    )
 
   // 与已保存数据逐字段比较，决定保存按钮是否可用。
   const dirty =
@@ -673,39 +688,42 @@ export function AdminAppearanceSettingsPage() {
             </SettingsCard>
 
             <SettingsCard title='移动端内容' description='小屏下的搜索、公告与分类可见性。'>
-              <Toggle
-                id='appearance-mobile-search'
-                checked={searchEnabled && mobileSearchEnabled}
-                disabled={!searchEnabled}
-                onChange={setMobileSearchEnabled}
-                label='在小屏显示搜索栏'
-                description={searchEnabled ? undefined : '需先开启搜索栏。'}
-              />
+              <Field label='展示分类' htmlFor='appearance-mobile-categories'>
+                <button
+                  type='button'
+                  id='appearance-mobile-categories'
+                  aria-haspopup='dialog'
+                  disabled={categoryGroups.length === 0}
+                  onClick={() => setCategoryPickerOpen(true)}
+                  className='flex h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none transition-[color,box-shadow] hover:border-ring/60 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30'
+                >
+                  <span
+                    className={cn(
+                      'min-w-0 truncate',
+                      !allCategoriesVisible && 'text-foreground',
+                      allRootsHidden && 'text-destructive',
+                    )}
+                  >
+                    {categoryGroups.length === 0
+                      ? '暂无分类'
+                      : allCategoriesVisible
+                        ? '全部分类'
+                        : visibleCategoryNames.length === 0
+                          ? '未选择分类'
+                          : visibleCategoryNames.join('、')}
+                  </span>
+                  <ChevronDown className='size-4 shrink-0 text-muted-foreground' />
+                </button>
+              </Field>
 
-              {mobileLayout === 'tiles' && searchEnabled && mobileSearchEnabled && (
-                <Field label='搜索栏位置' hint='品牌下方保留更大留白，接近浏览器起始页。'>
-                  <OptionGroup
-                    label='搜索栏位置'
-                    value={mobileSearchPosition}
-                    onChange={setMobileSearchPosition}
-                    options={MOBILE_SEARCH_POSITION_OPTIONS}
-                  />
-                </Field>
-              )}
+              <Dialog open={categoryPickerOpen} onOpenChange={setCategoryPickerOpen}>
+                <DialogContent className='sm:max-w-md'>
+                  <DialogHeader>
+                    <DialogTitle>小屏展示分类</DialogTitle>
+                    <DialogDescription>取消勾选的分类及其链接仅在移动端隐藏。</DialogDescription>
+                  </DialogHeader>
 
-              <Toggle
-                id='appearance-mobile-announcement'
-                checked={mobileAnnouncementEnabled}
-                onChange={setMobileAnnouncementEnabled}
-                label='在小屏显示公告'
-                description='默认不展示，开启后与桌面一致。'
-              />
-
-              <Field label='展示分类' hint='取消勾选后该分类及其链接仅在小屏隐藏。'>
-                {categoryGroups.length === 0 ? (
-                  <p className='text-xs text-muted-foreground'>暂无分类。</p>
-                ) : (
-                  <div className='max-h-72 space-y-0.5 overflow-y-auto rounded-lg border border-zinc-200 p-1.5 dark:border-zinc-800'>
+                  <div className='max-h-80 space-y-0.5 overflow-y-auto rounded-lg border border-zinc-200 p-1.5 dark:border-zinc-800'>
                     {categoryGroups.map((group) => {
                       const groupHidden = mobileHiddenCategoryIds.includes(group.id)
                       return (
@@ -750,9 +768,44 @@ export function AdminAppearanceSettingsPage() {
                       )
                     })}
                   </div>
-                )}
-                {allRootsHidden && <p className='text-xs text-destructive'>至少保留一个分类在小屏展示。</p>}
-              </Field>
+
+                  {allRootsHidden && <p className='text-xs text-destructive'>至少保留一个分类在小屏展示。</p>}
+
+                  <DialogFooter>
+                    <Button type='button' onClick={() => setCategoryPickerOpen(false)}>
+                      完成
+                    </Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
+
+              <Toggle
+                id='appearance-mobile-announcement'
+                checked={mobileAnnouncementEnabled}
+                onChange={setMobileAnnouncementEnabled}
+                label='在小屏显示公告'
+                description='默认不展示，开启后与桌面一致。'
+              />
+
+              <Toggle
+                id='appearance-mobile-search'
+                checked={searchEnabled && mobileSearchEnabled}
+                disabled={!searchEnabled}
+                onChange={setMobileSearchEnabled}
+                label='在小屏显示搜索栏'
+                description={searchEnabled ? undefined : '需先开启搜索栏。'}
+              />
+
+              {mobileLayout === 'tiles' && searchEnabled && mobileSearchEnabled && (
+                <Field label='搜索栏位置' hint='品牌下方保留更大留白，接近浏览器起始页。'>
+                  <OptionGroup
+                    label='搜索栏位置'
+                    value={mobileSearchPosition}
+                    onChange={setMobileSearchPosition}
+                    options={MOBILE_SEARCH_POSITION_OPTIONS}
+                  />
+                </Field>
+              )}
             </SettingsCard>
           </div>
         )}
