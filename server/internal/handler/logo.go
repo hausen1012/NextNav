@@ -37,7 +37,7 @@ func (a *API) UploadLogo(w http.ResponseWriter, r *http.Request) {
 
 	logoURL, err := a.Service.SaveLogo(data, header.Filename)
 	if errors.Is(err, service.ErrInvalidImageType) {
-		httpx.Fail(w, http.StatusBadRequest, "invalid_type", "仅支持 PNG、JPEG 或 WebP 格式的图片")
+		httpx.Fail(w, http.StatusBadRequest, "invalid_type", "仅支持 PNG、JPEG、WebP、ICO、SVG、GIF、BMP 或 AVIF 格式的图片")
 		return
 	}
 	if err != nil {

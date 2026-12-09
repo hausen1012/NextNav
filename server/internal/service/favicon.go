@@ -28,7 +28,7 @@ const maxFaviconCandidates = 6
 // FaviconRetryDelay 是抓取失败后不再回源的冷却时长，避免每次刷新都重跑完整抓取链路。
 const FaviconRetryDelay = 10 * time.Minute
 
-var faviconCacheExts = []string{".ico", ".png", ".jpg", ".webp", ".svg"}
+var faviconCacheExts = []string{".ico", ".png", ".jpg", ".webp", ".svg", ".gif", ".bmp", ".avif"}
 
 // faviconFetch 记录在途抓取或失败冷却；成功结果以磁盘缓存为准，不在此记录。
 type faviconFetch struct {

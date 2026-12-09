@@ -361,7 +361,7 @@ export function LinkDialog({
             label={
               <>
                 图标
-                <FieldHint>支持 PNG、JPEG、WebP、ICO</FieldHint>
+                <FieldHint>支持 PNG、JPEG、WebP、GIF、BMP、AVIF、SVG、ICO</FieldHint>
               </>
             }
             htmlFor='link-form-icon-file'
@@ -388,7 +388,7 @@ export function LinkDialog({
                 <input
                   ref={iconInputRef}
                   type='file'
-                  accept='image/png,image/jpeg,image/webp,image/x-icon'
+                  accept='image/png,image/jpeg,image/webp,image/gif,image/bmp,image/avif,image/svg+xml,image/x-icon'
                   className='hidden'
                   id='link-form-icon-file'
                   onChange={handleIconFileChange}

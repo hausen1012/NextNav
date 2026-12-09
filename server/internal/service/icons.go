@@ -27,8 +27,19 @@ const (
 	iconSourceFetch  = "fetched"
 )
 
+// supportedIconExts 列出图标上传与管理链路共用的格式白名单。
+var supportedIconExts = []string{".png", ".jpg", ".jpeg", ".webp", ".ico", ".svg", ".gif", ".bmp", ".avif"}
+
+func isSupportedIconExt(ext string) bool {
+	for _, candidate := range supportedIconExts {
+		if ext == candidate {
+			return true
+		}
+	}
+	return false
+}
+
 // DetectImageType 按魔数、MIME 与扩展名识别图标格式，返回规范扩展名。
-// SVG 仅在 favicon 缓存路径使用，用户上传路径另行拒绝。
 func DetectImageType(data []byte, filename string) (string, error) {
 	if len(data) == 0 {
 		return "", ErrInvalidImageType
@@ -51,6 +62,19 @@ func DetectImageType(data []byte, filename string) (string, error) {
 	if len(data) >= 4 && data[0] == 0x00 && data[1] == 0x00 && data[2] == 0x01 && data[3] == 0x00 {
 		return ".ico", nil
 	}
+	// GIF: GIF87a / GIF89a
+	if len(data) >= 6 && (string(data[:6]) == "GIF87a" || string(data[:6]) == "GIF89a") {
+		return ".gif", nil
+	}
+	// BMP: BM
+	if len(data) >= 2 && data[0] == 'B' && data[1] == 'M' {
+		return ".bmp", nil
+	}
+	// AVIF: 偏移 4 处 ftyp，偏移 8 处 avif / avis 品牌。
+	if len(data) >= 12 && string(data[4:8]) == "ftyp" &&
+		(string(data[8:12]) == "avif" || string(data[8:12]) == "avis") {
+		return ".avif", nil
+	}
 	// SVG: XML 声明或根元素开头，且包含 <svg 标签。
 	trimmed := bytes.TrimSpace(data)
 	if (bytes.HasPrefix(trimmed, []byte("<?xml")) && bytes.Contains(trimmed, []byte("<svg"))) ||
@@ -72,16 +96,22 @@ func DetectImageType(data []byte, filename string) (string, error) {
 	if strings.Contains(ct, "x-icon") || strings.Contains(ct, "vnd.microsoft.icon") {
 		return ".ico", nil
 	}
+	if strings.Contains(ct, "gif") {
+		return ".gif", nil
+	}
+	if strings.Contains(ct, "bmp") {
+		return ".bmp", nil
+	}
+	if strings.Contains(ct, "avif") {
+		return ".avif", nil
+	}
 	if strings.Contains(ct, "xml") && bytes.Contains(data, []byte("<svg")) {
 		return ".svg", nil
 	}
 
 	// 3. Fallback to extension check
 	ext := strings.ToLower(filepath.Ext(filename))
-	if ext == ".svg" {
-		return ".svg", nil
-	}
-	if ext == ".ico" || ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".webp" {
+	if isSupportedIconExt(ext) {
 		if ext == ".jpeg" {
 			ext = ".jpg"
 		}
@@ -138,9 +168,6 @@ func (s *Service) SaveIconContent(data []byte, filename string) (string, error) 
 	ext, err := s.validateIconContent(data, filename)
 	if err != nil {
 		return "", err
-	}
-	if ext == ".svg" {
-		return "", ErrInvalidImageType
 	}
 
 	sum := sha256.Sum256(data)
@@ -464,9 +491,7 @@ func (s *Service) ManagedIconPath(rel string) (string, string, bool) {
 	default:
 		return "", "", false
 	}
-	switch strings.ToLower(filepath.Ext(rel)) {
-	case ".png", ".jpg", ".jpeg", ".webp", ".ico", ".svg":
-	default:
+	if !isSupportedIconExt(strings.ToLower(filepath.Ext(rel))) {
 		return "", "", false
 	}
 

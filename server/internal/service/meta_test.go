@@ -133,10 +133,13 @@ func TestSaveAndRemoveLogo(t *testing.T) {
 		t.Errorf("expected site.LogoURL %q, got %v", logoURL, site.LogoURL)
 	}
 
-	// Reject SVG
-	_, err = svc.SaveLogo([]byte("<svg></svg>"), "logo.svg")
-	if err == nil {
-		t.Error("expected error for svg logo, got nil")
+	// Accept SVG logo
+	svgURL, err := svc.SaveLogo([]byte(`<svg xmlns="http://www.w3.org/2000/svg"></svg>`), "logo.svg")
+	if err != nil {
+		t.Errorf("save svg logo: %v", err)
+	}
+	if !strings.HasSuffix(svgURL, ".svg") {
+		t.Errorf("expected .svg suffix, got %q", svgURL)
 	}
 
 	// Remove logo

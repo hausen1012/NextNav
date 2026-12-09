@@ -235,3 +235,38 @@ func TestCleanupReturnsReclaimedBytes(t *testing.T) {
 		t.Fatalf("orphan icon should be purged, stat err = %v", err)
 	}
 }
+
+func TestDetectImageTypeSupportedFormats(t *testing.T) {
+	cases := []struct {
+		name     string
+		data     []byte
+		filename string
+		want     string
+	}{
+		{"png", []byte{0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A}, "icon.bin", ".png"},
+		{"jpeg", []byte{0xFF, 0xD8, 0xFF, 0xE0}, "icon.bin", ".jpg"},
+		{"webp", []byte("RIFF\x00\x00\x00\x00WEBP"), "icon.bin", ".webp"},
+		{"ico", []byte{0x00, 0x00, 0x01, 0x00}, "icon.bin", ".ico"},
+		{"svg", []byte(`<svg xmlns="http://www.w3.org/2000/svg"></svg>`), "icon.bin", ".svg"},
+		{"gif87a", []byte("GIF87a"), "icon.bin", ".gif"},
+		{"gif89a", []byte("GIF89a"), "icon.bin", ".gif"},
+		{"bmp", []byte("BM\x00\x00"), "icon.bin", ".bmp"},
+		{"avif", []byte("\x00\x00\x00\x18ftypavif"), "icon.bin", ".avif"},
+		{"avis", []byte("\x00\x00\x00\x18ftypavis"), "icon.bin", ".avif"},
+		{"jpeg extension fallback", []byte("plain"), "icon.jpeg", ".jpg"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := service.DetectImageType(tc.data, tc.filename)
+			if err != nil {
+				t.Fatalf("detect %s: %v", tc.name, err)
+			}
+			if got != tc.want {
+				t.Fatalf("detect %s = %q, want %q", tc.name, got, tc.want)
+			}
+		})
+	}
+	if _, err := service.DetectImageType([]byte("plain"), "icon.exe"); err == nil {
+		t.Error("expected error for unsupported type")
+	}
+}

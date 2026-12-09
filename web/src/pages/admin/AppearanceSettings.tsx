@@ -314,7 +314,7 @@ export function AdminAppearanceSettingsPage() {
                       type='file'
                       ref={fileInputRef}
                       onChange={handleLogoFileChange}
-                      accept='image/png,image/jpeg,image/webp'
+                      accept='image/png,image/jpeg,image/webp,image/gif,image/bmp,image/avif,image/svg+xml,image/x-icon'
                       className='hidden'
                       id='appearance-logo-file'
                     />
@@ -344,7 +344,7 @@ export function AdminAppearanceSettingsPage() {
                     )}
                   </div>
                   <p className='text-center text-xs text-muted-foreground'>
-                    支持 PNG、JPEG、WebP 格式。
+                    支持 PNG、JPEG、WebP、GIF、BMP、AVIF、SVG、ICO 格式。
                   </p>
                 </div>
               </div>

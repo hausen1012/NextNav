@@ -48,7 +48,7 @@ func (a *API) UploadLinkIcon(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, service.ErrImageTooLarge):
 		httpx.Fail(w, http.StatusBadRequest, "file_too_large", uploadLimitMessage(limit))
 	case errors.Is(err, service.ErrInvalidImageType):
-		httpx.Fail(w, http.StatusBadRequest, "invalid_type", "仅支持 PNG、JPEG、WebP 或 ICO 格式的图片")
+		httpx.Fail(w, http.StatusBadRequest, "invalid_type", "仅支持 PNG、JPEG、WebP、ICO、SVG、GIF、BMP 或 AVIF 格式的图片")
 	case err != nil:
 		slogx.Error("上传自定义链接图标失败", "linkId", id, "filename", header.Filename, "err", err)
 		httpx.Fail(w, http.StatusInternalServerError, "internal", "保存图标失败")
@@ -182,6 +182,12 @@ func iconContentType(path string) string {
 		return "image/webp"
 	case ".svg":
 		return "image/svg+xml"
+	case ".gif":
+		return "image/gif"
+	case ".bmp":
+		return "image/bmp"
+	case ".avif":
+		return "image/avif"
 	default:
 		return "image/x-icon"
 	}
@@ -236,9 +242,9 @@ func (a *API) ServeFavicon(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Strip optional image extension (.ico, .png, .jpg, .jpeg, .webp, .svg)
+	// Strip optional image extension.
 	lower := strings.ToLower(raw)
-	for _, ext := range []string{".ico", ".png", ".jpg", ".jpeg", ".webp", ".svg"} {
+	for _, ext := range []string{".ico", ".png", ".jpg", ".jpeg", ".webp", ".svg", ".gif", ".bmp", ".avif"} {
 		if strings.HasSuffix(lower, ext) {
 			raw = raw[:len(raw)-len(ext)]
 			break

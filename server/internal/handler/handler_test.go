@@ -1214,15 +1214,21 @@ func uploadIcon(t *testing.T, h http.Handler, cookie *http.Cookie, linkID int) *
 }
 
 // uploadIconData posts arbitrary bytes as the icon of the given link.
-func uploadIconData(t *testing.T, h http.Handler, cookie *http.Cookie, linkID int, pngBytes []byte) *httptest.ResponseRecorder {
+func uploadIconData(t *testing.T, h http.Handler, cookie *http.Cookie, linkID int, data []byte) *httptest.ResponseRecorder {
+	t.Helper()
+	return uploadIconNamed(t, h, cookie, linkID, "icon.png", data)
+}
+
+// uploadIconNamed posts data as the link icon using the given upload filename.
+func uploadIconNamed(t *testing.T, h http.Handler, cookie *http.Cookie, linkID int, filename string, data []byte) *httptest.ResponseRecorder {
 	t.Helper()
 	body := &bytes.Buffer{}
 	writer := multipart.NewWriter(body)
-	part, err := writer.CreateFormFile("file", "icon.png")
+	part, err := writer.CreateFormFile("file", filename)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := part.Write(pngBytes); err != nil {
+	if _, err := part.Write(data); err != nil {
 		t.Fatal(err)
 	}
 	_ = writer.Close()
@@ -1285,21 +1291,38 @@ func TestUploadLinkIconRejectsBadInput(t *testing.T) {
 	if rec := uploadIcon(t, h, cookie, 9999); rec.Code != http.StatusNotFound {
 		t.Fatalf("unknown link: got %d %s", rec.Code, rec.Body)
 	}
+	if rec := uploadIconNamed(t, h, cookie, 1, "evil.txt", []byte("plain text")); rec.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 for unsupported type, got %d %s", rec.Code, rec.Body)
+	}
+}
 
-	body := &bytes.Buffer{}
-	writer := multipart.NewWriter(body)
-	part, _ := writer.CreateFormFile("file", "evil.svg")
-	_, _ = part.Write([]byte("<svg onload='alert(1)'></svg>"))
-	_ = writer.Close()
-	req := httptest.NewRequest("POST", "/api/links/1/icon", body)
-	req.Header.Set("Content-Type", writer.FormDataContentType())
-	req.Header.Set("Origin", "http://example.com")
-	req.Header.Set("Sec-Fetch-Site", "same-origin")
-	req.AddCookie(cookie)
-	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, req)
-	if rec.Code != http.StatusBadRequest {
-		t.Fatalf("expected 400 for svg, got %d %s", rec.Code, rec.Body)
+func TestUploadLinkIconAcceptsSVGWithSandbox(t *testing.T) {
+	api, h := newTestAPI(t)
+	cookie := setupAdmin(t, api, true)
+
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"><script>alert(2)</script></svg>`
+	rec := uploadIconNamed(t, h, cookie, 1, "icon.svg", []byte(svg))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("upload svg: got %d %s", rec.Code, rec.Body)
+	}
+	d := decode[service.LinkDTO](t, rec)
+	if d.IconURL == nil || !strings.HasSuffix(*d.IconURL, ".svg") {
+		t.Fatalf("expected .svg icon url, got %v", d.IconURL)
+	}
+	full := filepath.Join(api.Service.DataDir(), filepath.FromSlash(strings.TrimPrefix(*d.IconURL, "/")))
+	if data, err := os.ReadFile(full); err != nil || string(data) != svg {
+		t.Fatalf("stored svg mismatch: err=%v body=%q", err, data)
+	}
+
+	recIcon := do(t, h, "GET", *d.IconURL, reqOpts{})
+	if recIcon.Code != http.StatusOK {
+		t.Fatalf("serve svg: got %d", recIcon.Code)
+	}
+	if ct := recIcon.Header().Get("Content-Type"); ct != "image/svg+xml" {
+		t.Fatalf("svg content-type = %q", ct)
+	}
+	if csp := recIcon.Header().Get("Content-Security-Policy"); !strings.Contains(csp, "sandbox") {
+		t.Fatalf("svg should carry sandbox CSP, got %q", csp)
 	}
 }
 

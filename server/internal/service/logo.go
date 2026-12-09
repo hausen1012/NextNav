@@ -1,7 +1,6 @@
 package service
 
 import (
-	"errors"
 	"path/filepath"
 	"strings"
 )
@@ -9,13 +8,6 @@ import (
 func (s *Service) SaveLogo(data []byte, filename string) (string, error) {
 	if int64(len(data)) > s.IconMaxBytes() {
 		return "", ErrImageTooLarge
-	}
-	ext, err := DetectImageType(data, filename)
-	if err != nil {
-		return "", err
-	}
-	if ext != ".png" && ext != ".jpg" && ext != ".webp" {
-		return "", errors.New("logo must be png, jpeg, or webp")
 	}
 
 	relPath, err := s.SaveIconContent(data, filename)
