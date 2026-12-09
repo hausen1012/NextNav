@@ -29,5 +29,50 @@
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
+    <script>
+      // 入口脚本未执行说明拿到的资源与当前构建不一致（常见于 Service Worker 旧缓存），
+      // 清空缓存并注销 Service Worker 后重载一次，避免移动端长期白屏且刷新无效。
+      (function () {
+        var FLAG = 'nn-boot-recover'
+        var recovering = false
+        function recover() {
+          if (recovering || window.__nextnavEntryLoaded) return
+          try {
+            if (sessionStorage.getItem(FLAG) === '1') return
+            sessionStorage.setItem(FLAG, '1')
+          } catch (e) { return }
+          recovering = true
+          var jobs = []
+          if (window.caches && window.caches.keys) {
+            jobs.push(window.caches.keys().then(function (names) {
+              return Promise.all(names.map(function (name) { return window.caches.delete(name) }))
+            }))
+          }
+          if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+            jobs.push(navigator.serviceWorker.getRegistrations().then(function (registrations) {
+              return Promise.all(registrations.map(function (registration) { return registration.unregister() }))
+            }))
+          }
+          var reload = function () { window.location.reload() }
+          Promise.all(jobs).then(reload, reload)
+        }
+        // 入口模块加载失败（404、MIME 不匹配）会触发脚本元素的 error 事件。
+        window.addEventListener('error', function (event) {
+          var target = event.target
+          if (target && target.tagName === 'SCRIPT' && target.type === 'module') recover()
+        }, true)
+        window.addEventListener('load', function () {
+          window.setTimeout(function () {
+            var root = document.getElementById('root')
+            if (root && root.firstChild) {
+              try { sessionStorage.removeItem(FLAG) } catch (e) { /* 隐私模式 */ }
+              return
+            }
+            if (window.__nextnavEntryLoaded) return
+            recover()
+          }, 10000)
+        })
+      })()
+    </script>
   </body>
 </html>

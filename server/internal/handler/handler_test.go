@@ -587,6 +587,30 @@ func TestSPAFallback(t *testing.T) {
 	}
 }
 
+// 缺失的构建资源必须 404：若返回入口 HTML，浏览器会以 MIME 不匹配拒绝执行脚本，
+// 且该 200 响应会被 Service Worker 缓存，导致页面持续白屏。
+func TestMissingAssetsReturn404(t *testing.T) {
+	_, h := newTestAPI(t)
+
+	for _, path := range []string{
+		"/assets/index-CGJfS-YA.js",
+		"/assets/index-DORxnI84.css",
+		"/templates/default2/assets/index.js",
+		"/sw.js",
+	} {
+		rec := do(t, h, "GET", path, reqOpts{})
+		if rec.Code != http.StatusNotFound {
+			t.Fatalf("%s status = %d, want 404", path, rec.Code)
+		}
+		if body := rec.Body.String(); strings.Contains(body, "<!doctype") {
+			t.Fatalf("%s 返回了入口 HTML: %s", path, body)
+		}
+		if cc := rec.Header().Get("Cache-Control"); cc != "no-store" {
+			t.Fatalf("%s cache-control = %q, want no-store", path, cc)
+		}
+	}
+}
+
 func TestIconPathTraversalBlocked(t *testing.T) {
 	api, h := newTestAPI(t)
 

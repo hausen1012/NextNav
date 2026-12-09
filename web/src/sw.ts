@@ -2,7 +2,7 @@
 
 import { CacheableResponsePlugin } from 'workbox-cacheable-response'
 import { ExpirationPlugin } from 'workbox-expiration'
-import { createHandlerBoundToURL, precacheAndRoute } from 'workbox-precaching'
+import { cleanupOutdatedCaches, createHandlerBoundToURL, precacheAndRoute } from 'workbox-precaching'
 import { NavigationRoute, registerRoute } from 'workbox-routing'
 import { CacheFirst, NetworkFirst } from 'workbox-strategies'
 import {
@@ -28,6 +28,8 @@ declare const self: ServiceWorkerGlobalScope & {
 
 const dataScopeHeader = 'X-NextNav-Data-Scope'
 const sessionExpiryHeader = 'X-NextNav-Session-Expires-At'
+// 入口 HTML 的运行期缓存；仅在同一 SW 版本内有效，激活新版本时清空。
+const HTML_CACHE = 'nextnav-html'
 const networkRequests = new Map<string, Promise<Response>>()
 let stateQueue: Promise<unknown> = Promise.resolve()
 
@@ -315,6 +317,8 @@ self.addEventListener('install', () => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
+    // 旧版本缓存的入口 HTML 可能引用已下线的构建资源，升级后必须丢弃。
+    await caches.delete(HTML_CACHE)
     const state = await getCacheState()
     if (state.scope === 'private' && state.expiresAt <= Date.now()) {
       await invalidatePrivateState()
@@ -363,9 +367,10 @@ self.addEventListener('message', (event) => {
 })
 
 precacheAndRoute(self.__WB_MANIFEST)
+cleanupOutdatedCaches()
 
 const htmlNetworkFirst = new NetworkFirst({
-  cacheName: 'nextnav-html',
+  cacheName: HTML_CACHE,
   networkTimeoutSeconds: 3,
 })
 const precacheIndex = createHandlerBoundToURL('/index.html')

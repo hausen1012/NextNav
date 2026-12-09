@@ -19,7 +19,9 @@ func NewAPI(svc *service.Service, spaFS fs.FS) *API {
 }
 
 // newSPAHandler serves static assets from the embedded FS and falls back to
-// index.html for client-side routes.
+// index.html for client-side routes. Missing assets return 404: answering a
+// script or stylesheet request with the SPA shell would be cached as a valid
+// 200 and leave the page permanently blank.
 func newSPAHandler(spaFS fs.FS, svc *service.Service) http.Handler {
 	fileServer := http.FileServer(http.FS(spaFS))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -36,9 +38,25 @@ func newSPAHandler(spaFS fs.FS, svc *service.Service) http.Handler {
 			fileServer.ServeHTTP(w, r)
 			return
 		}
+		if isAssetPath(clean) {
+			writeAssetNotFound(w, r)
+			return
+		}
 		// Unknown path: hand it to the SPA router.
 		writeIndex(w, spaFS, svc)
 	})
+}
+
+// isAssetPath 判断请求是否指向静态资源文件而非前端路由；
+// 以扩展名区分，缺失的资源必须返回 404 而不是入口 HTML。
+func isAssetPath(name string) bool {
+	return strings.Contains(path.Base(name), ".")
+}
+
+// writeAssetNotFound 返回不可缓存的 404，避免新部署的真实资源被旧失败结果掩盖。
+func writeAssetNotFound(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	http.NotFound(w, r)
 }
 
 // writeIndex 输出入口 HTML，并按站点设置注入默认主题与站点图标。

@@ -8,6 +8,9 @@ import { ToastViewport } from './components/ui/toast'
 import { initializePwaCache } from './lib/pwa-cache'
 import './index.css'
 
+// 供 index.html 中的自愈脚本判断入口模块是否成功执行。
+window.__nextnavEntryLoaded = true
+
 registerSW({ immediate: true })
 
 async function renderApp() {
