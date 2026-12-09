@@ -63,6 +63,7 @@ import {
   getVisibleCategoryRows,
 } from './category-tree'
 import { resolveTheme } from './theme'
+import { BUILTIN_ICONS, filterBuiltinIcons } from './builtin-icons'
 
 function htmlResponse(status: number, statusText: string) {
   return new Response('<!doctype html> <html> <h1>502 Bad Gateway</h1> </html>', {
@@ -893,5 +894,23 @@ describe('移动端展示配置', () => {
 
   it('空分类与空分组不产生占位项', () => {
     expect(flattenGroupLinks([makeGroup(1, [2]), makeGroup(3, [])])).toEqual([])
+  })
+})
+
+describe('内置图标筛选', () => {
+  it('无关键词时返回全部内置图标且路径唯一', () => {
+    expect(filterBuiltinIcons('')).toHaveLength(BUILTIN_ICONS.length)
+    expect(new Set(BUILTIN_ICONS.map((icon) => icon.path)).size).toBe(BUILTIN_ICONS.length)
+  })
+
+  it('按中文名、英文名或路径匹配', () => {
+    expect(filterBuiltinIcons('音乐').map((icon) => icon.path)).toContain('/builtin-icons/music.svg')
+    expect(filterBuiltinIcons('CODE').map((icon) => icon.path)).toContain('/builtin-icons/code.svg')
+    expect(filterBuiltinIcons('/builtin-icons/code.svg')).toHaveLength(1)
+  })
+
+  it('忽略首尾空格且无匹配返回空', () => {
+    expect(filterBuiltinIcons('  AI  ').map((icon) => icon.name)).toContain('AI')
+    expect(filterBuiltinIcons('不存在的图标')).toEqual([])
   })
 })
