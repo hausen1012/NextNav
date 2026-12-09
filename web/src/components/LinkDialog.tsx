@@ -10,7 +10,7 @@ import {
   loadFaviconPresets,
   type FaviconPreset,
 } from '@/lib/favicon-presets'
-import { Sparkles, Upload, Trash2, Globe, ChevronDown, Image as ImageIcon } from 'lucide-react'
+import { Sparkles, Upload, Trash2, Globe, ChevronDown, Image as ImageIcon, Images } from 'lucide-react'
 import {
   Dialog,
   DialogContent,
@@ -30,6 +30,7 @@ import {
 import { Field, FieldHint } from '@/components/Field'
 import { SiteIcon } from '@/components/SiteIcon'
 import { CategoryTreeSelect } from '@/components/CategoryTreeSelect'
+import { IconLibraryPicker } from '@/components/IconLibraryPicker'
 
 // 图标预览的输入停顿阈值，避免逐字符触发内置 favicon 代理回源。
 const PREVIEW_FAVICON_DELAY_MS = 1000
@@ -88,6 +89,7 @@ export function LinkDialog({
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isFetchingMeta, setIsFetchingMeta] = useState(false)
   const [uploadingIcon, setUploadingIcon] = useState(false)
+  const [iconPickerOpen, setIconPickerOpen] = useState(false)
   const iconInputRef = useRef<HTMLInputElement>(null)
 
   // Uploads need an existing link, so new links stage the file until save.
@@ -139,6 +141,17 @@ export function LinkDialog({
     } finally {
       setUploadingIcon(false)
     }
+  }
+
+  // 复用图标库中已上传的文件：直接写入图标路径，保存时由服务端校验引用。
+  function applyLibraryIcon(path: string) {
+    if (stagedBlobUrl) {
+      URL.revokeObjectURL(stagedBlobUrl)
+    }
+    setPendingIconFile(null)
+    setStagedBlobUrl(null)
+    setIconPath(path)
+    setIconPickerOpen(false)
   }
 
   const effectiveFaviconServiceUrl = faviconServiceUrl ?? settings?.site.faviconServiceUrl
@@ -197,6 +210,7 @@ export function LinkDialog({
         return null
       })
       setUploadingIcon(false)
+      setIconPickerOpen(false)
       setCustomPresets(loadFaviconPresets())
       if (link) {
         setTitle(link.title || '')
@@ -398,6 +412,17 @@ export function LinkDialog({
                   variant='outline'
                   size='sm'
                   disabled={uploadingIcon}
+                  onClick={() => setIconPickerOpen(true)}
+                  className='gap-1.5 text-xs'
+                >
+                  <Images className='size-3.5' />
+                  <span>图标库</span>
+                </Button>
+                <Button
+                  type='button'
+                  variant='outline'
+                  size='sm'
+                  disabled={uploadingIcon}
                   onClick={() => iconInputRef.current?.click()}
                   className='gap-1.5 text-xs'
                 >
@@ -528,6 +553,13 @@ export function LinkDialog({
             </Button>
           </DialogFooter>
         </form>
+
+        <IconLibraryPicker
+          open={iconPickerOpen && open}
+          onOpenChange={setIconPickerOpen}
+          value={iconPath}
+          onSelect={applyLibraryIcon}
+        />
       </DialogContent>
     </Dialog>
   )
