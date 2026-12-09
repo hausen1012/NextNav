@@ -62,15 +62,23 @@ interface LinkDialogProps {
   onSuccess: () => void
 }
 
-export function LinkDialog({
-  open,
-  onOpenChange,
+interface LinkFormProps {
+  link?: LinkDialogData | null
+  defaultCategoryId?: number
+  categories: CategoryTreeNode[]
+  faviconServiceUrl?: string | null
+  onSuccess: () => void
+  onClose: () => void
+}
+
+export function LinkForm({
   link,
   defaultCategoryId,
   categories,
   faviconServiceUrl,
   onSuccess,
-}: LinkDialogProps) {
+  onClose,
+}: LinkFormProps) {
   const { data: settings } = useSettings(faviconServiceUrl === undefined)
   const isEdit = Boolean(link?.id)
   const flatCategories = useMemo(() => flattenCategoryTree(categories), [categories])
@@ -203,48 +211,45 @@ export function LinkDialog({
   }
 
   useEffect(() => {
-    if (open) {
-      setPendingIconFile(null)
-      setStagedBlobUrl((prev) => {
-        if (prev) URL.revokeObjectURL(prev)
-        return null
-      })
-      setUploadingIcon(false)
-      setIconPickerOpen(false)
-      setCustomPresets(loadFaviconPresets())
-      if (link) {
-        setTitle(link.title || '')
-        setUrl(link.url || '')
-        setCategoryId(link.categoryId || flatCategories[0]?.id || 0)
-        setDescription(link.description || '')
-        setBackupUrl(link.backupUrl || '')
-        setIconPath(link.iconPath || '')
-        setIconLink(link.customIconUrl || '')
-        setPreviewTargetUrl(link.url || '')
-        setSortWeight(String(link.sort ?? 10))
-        setIsPrivate(link.isPrivate ?? false)
-        setOpenMode(link.openInNewTab == null ? 'inherit' : link.openInNewTab ? 'blank' : 'self')
-      } else {
-        setTitle('')
-        setUrl('')
-        setCategoryId(defaultCategoryId || flatCategories[0]?.id || 0)
-        setDescription('')
-        setBackupUrl('')
-        setIconPath('')
-        setIconLink('')
-        setPreviewTargetUrl('')
-        setSortWeight('10')
-        setIsPrivate(false)
-        setOpenMode('inherit')
-      }
+    setPendingIconFile(null)
+    setStagedBlobUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev)
+      return null
+    })
+    setUploadingIcon(false)
+    setIconPickerOpen(false)
+    setCustomPresets(loadFaviconPresets())
+    if (link) {
+      setTitle(link.title || '')
+      setUrl(link.url || '')
+      setCategoryId(link.categoryId || flatCategories[0]?.id || 0)
+      setDescription(link.description || '')
+      setBackupUrl(link.backupUrl || '')
+      setIconPath(link.iconPath || '')
+      setIconLink(link.customIconUrl || '')
+      setPreviewTargetUrl(link.url || '')
+      setSortWeight(String(link.sort ?? 10))
+      setIsPrivate(link.isPrivate ?? false)
+      setOpenMode(link.openInNewTab == null ? 'inherit' : link.openInNewTab ? 'blank' : 'self')
+    } else {
+      setTitle('')
+      setUrl('')
+      setCategoryId(defaultCategoryId || flatCategories[0]?.id || 0)
+      setDescription('')
+      setBackupUrl('')
+      setIconPath('')
+      setIconLink('')
+      setPreviewTargetUrl('')
+      setSortWeight('10')
+      setIsPrivate(false)
+      setOpenMode('inherit')
     }
-  }, [open, link?.id])
+  }, [link?.id])
 
   useEffect(() => {
-    if (!open) return
     const timer = window.setTimeout(() => setPreviewTargetUrl(url.trim()), PREVIEW_FAVICON_DELAY_MS)
     return () => window.clearTimeout(timer)
-  }, [open, url])
+  }, [url])
 
   useEffect(() => {
     return () => {
@@ -299,7 +304,7 @@ export function LinkDialog({
         }
       }
       onSuccess()
-      onOpenChange(false)
+      onClose()
       notifySuccess(isEdit ? '链接已更新' : '链接已新建')
     } catch (err: unknown) {
       notifyError(err, '保存链接失败')
@@ -309,257 +314,267 @@ export function LinkDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className='sm:max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto'>
-        <DialogHeader>
-          <DialogTitle>{isEdit ? '编辑链接' : '新建链接'}</DialogTitle>
-        </DialogHeader>
-        <form onSubmit={handleSubmit} className='space-y-4 pt-1'>
-          <Field label='链接名称' htmlFor='link-form-title'>
-            <Input
-              id='link-form-title'
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder='例如：GitHub'
-              required
-            />
-          </Field>
+    <>
+      <form onSubmit={handleSubmit} className='space-y-4 pt-1'>
+        <Field label='链接名称' htmlFor='link-form-title'>
+          <Input
+            id='link-form-title'
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder='例如：GitHub'
+            required
+          />
+        </Field>
 
-          <Field label='网址 URL' htmlFor='link-form-url'>
-            <div className='flex items-center gap-2'>
-              <Input
-                id='link-form-url'
-                type='url'
-                value={url}
-                onChange={(e) => setUrl(e.target.value)}
-                placeholder='https://...'
-                required
-                className='flex-1'
+        <Field label='网址 URL' htmlFor='link-form-url'>
+          <div className='flex items-center gap-2'>
+            <Input
+              id='link-form-url'
+              type='url'
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              placeholder='https://...'
+              required
+              className='flex-1'
+            />
+            <Button
+              type='button'
+              variant='outline'
+              size='sm'
+              disabled={isFetchingMeta || !url.trim()}
+              onClick={handleAutoFetch}
+              className='shrink-0 gap-1 text-xs'
+            >
+              <Sparkles className='size-3.5' />
+              <span>{isFetchingMeta ? '抓取中...' : '自动获取'}</span>
+            </Button>
+          </div>
+        </Field>
+
+        <Field label='所属分类' htmlFor='link-form-cat'>
+          <CategoryTreeSelect
+            id='link-form-cat'
+            value={categoryId}
+            onChange={(next) => setCategoryId(next as number)}
+            options={categories}
+            placeholder='请选择分类'
+          />
+        </Field>
+
+        <Field label='描述' htmlFor='link-form-desc'>
+          <textarea
+            id='link-form-desc'
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder='简短的功能介绍或备注信息'
+            rows={2}
+            className='flex min-h-16 w-full resize-none rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30'
+          />
+        </Field>
+
+        <Field
+          label={
+            <>
+              图标
+              <FieldHint>支持 PNG、JPEG、WebP、GIF、BMP、AVIF、SVG、ICO</FieldHint>
+            </>
+          }
+          htmlFor='link-form-icon-file'
+        >
+          <div className='flex items-center gap-3'>
+            {previewIconUrl ? (
+              <div
+                className={cn(
+                  'flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full border bg-muted/30',
+                  !uploadedIconUrl && 'opacity-50',
+                )}
+              >
+                <SiteIcon name={title || '?'} url={url} iconUrl={previewIconUrl} size={40} />
+              </div>
+            ) : (
+              <div
+                aria-hidden='true'
+                className='flex size-10 shrink-0 items-center justify-center rounded-full border border-dashed border-border bg-muted/40'
+              >
+                <ImageIcon className='size-4 text-muted-foreground/50' />
+              </div>
+            )}
+            <div className='flex flex-wrap items-center gap-2'>
+              <input
+                ref={iconInputRef}
+                type='file'
+                accept='image/png,image/jpeg,image/webp,image/gif,image/bmp,image/avif,image/svg+xml,image/x-icon'
+                className='hidden'
+                id='link-form-icon-file'
+                onChange={handleIconFileChange}
               />
               <Button
                 type='button'
                 variant='outline'
                 size='sm'
-                disabled={isFetchingMeta || !url.trim()}
-                onClick={handleAutoFetch}
-                className='shrink-0 gap-1 text-xs'
+                disabled={uploadingIcon}
+                onClick={() => setIconPickerOpen(true)}
+                className='gap-1.5 text-xs'
               >
-                <Sparkles className='size-3.5' />
-                <span>{isFetchingMeta ? '抓取中...' : '自动获取'}</span>
+                <Images className='size-3.5' />
+                <span>图标库</span>
               </Button>
-            </div>
-          </Field>
-
-          <Field label='所属分类' htmlFor='link-form-cat'>
-            <CategoryTreeSelect
-              id='link-form-cat'
-              value={categoryId}
-              onChange={(next) => setCategoryId(next as number)}
-              options={categories}
-              placeholder='请选择分类'
-            />
-          </Field>
-
-          <Field label='描述' htmlFor='link-form-desc'>
-            <textarea
-              id='link-form-desc'
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder='简短的功能介绍或备注信息'
-              rows={2}
-              className='flex min-h-16 w-full resize-none rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30'
-            />
-          </Field>
-
-          <Field
-            label={
-              <>
-                图标
-                <FieldHint>支持 PNG、JPEG、WebP、GIF、BMP、AVIF、SVG、ICO</FieldHint>
-              </>
-            }
-            htmlFor='link-form-icon-file'
-          >
-            <div className='flex items-center gap-3'>
-              {previewIconUrl ? (
-                <div
-                  className={cn(
-                    'flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full border bg-muted/30',
-                    !uploadedIconUrl && 'opacity-50',
-                  )}
-                >
-                  <SiteIcon name={title || '?'} url={url} iconUrl={previewIconUrl} size={40} />
-                </div>
-              ) : (
-                <div
-                  aria-hidden='true'
-                  className='flex size-10 shrink-0 items-center justify-center rounded-full border border-dashed border-border bg-muted/40'
-                >
-                  <ImageIcon className='size-4 text-muted-foreground/50' />
-                </div>
-              )}
-              <div className='flex flex-wrap items-center gap-2'>
-                <input
-                  ref={iconInputRef}
-                  type='file'
-                  accept='image/png,image/jpeg,image/webp,image/gif,image/bmp,image/avif,image/svg+xml,image/x-icon'
-                  className='hidden'
-                  id='link-form-icon-file'
-                  onChange={handleIconFileChange}
-                />
-                <Button
-                  type='button'
-                  variant='outline'
-                  size='sm'
-                  disabled={uploadingIcon}
-                  onClick={() => setIconPickerOpen(true)}
-                  className='gap-1.5 text-xs'
-                >
-                  <Images className='size-3.5' />
-                  <span>图标库</span>
-                </Button>
-                <Button
-                  type='button'
-                  variant='outline'
-                  size='sm'
-                  disabled={uploadingIcon}
-                  onClick={() => iconInputRef.current?.click()}
-                  className='gap-1.5 text-xs'
-                >
-                  <Upload className='size-3.5' />
-                  <span>{uploadingIcon ? '上传中...' : '上传图标'}</span>
-                </Button>
-                {iconPath || pendingIconFile ? (
-                  <Button
-                    type='button'
-                    variant='destructive'
-                    size='sm'
-                    disabled={uploadingIcon}
-                    onClick={clearUploadedIcon}
-                    className='gap-1.5 text-xs'
-                  >
-                    <Trash2 className='size-3.5' />
-                    <span>删除图标</span>
-                  </Button>
-                ) : null}
-              </div>
-            </div>
-          </Field>
-
-          <Field
-            label={
-              <>
-                图标链接
-                <FieldHint>可留空，仅支持 https</FieldHint>
-              </>
-            }
-            htmlFor='link-form-icon-link'
-          >
-            <div className='flex items-center gap-2'>
-              <Input
-                id='link-form-icon-link'
-                value={iconLink}
-                onChange={(e) => setIconLink(e.target.value)}
-                placeholder='https://...'
-                className='flex-1'
-              />
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    type='button'
-                    variant='outline'
-                    size='sm'
-                    disabled={!url.trim()}
-                    className='shrink-0 gap-1 text-xs'
-                  >
-                    <Globe className='size-3.5' />
-                    <span>Favicon</span>
-                    <ChevronDown className='size-3 opacity-60' />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align='end' className='w-52'>
-                  <DropdownMenuRadioGroup
-                    value={activeFaviconPresetUrl}
-                    onValueChange={applyFaviconPreset}
-                  >
-                    {faviconPresets.map((preset) => (
-                      <DropdownMenuRadioItem
-                        key={preset.url}
-                        value={preset.url}
-                        title={preset.url}
-                        className='text-xs'
-                      >
-                        {preset.name}
-                      </DropdownMenuRadioItem>
-                    ))}
-                  </DropdownMenuRadioGroup>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-          </Field>
-
-          <div className='grid grid-cols-1 gap-3 sm:grid-cols-[7rem_1fr]'>
-            <Field label='排序' htmlFor='link-form-sort'>
-              <Input
-                id='link-form-sort'
-                type='number'
-                value={sortWeight}
-                onChange={(e) => setSortWeight(e.target.value)}
-                placeholder='默认 10'
-              />
-            </Field>
-
-            <Field label='打开方式' htmlFor='link-form-open-mode'>
-              <select
-                id='link-form-open-mode'
-                value={openMode}
-                onChange={(e) => setOpenMode(e.target.value as OpenMode)}
-                className='flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30'
+              <Button
+                type='button'
+                variant='outline'
+                size='sm'
+                disabled={uploadingIcon}
+                onClick={() => iconInputRef.current?.click()}
+                className='gap-1.5 text-xs'
               >
-                <option value='inherit'>跟随全局设置</option>
-                <option value='blank'>新标签页</option>
-                <option value='self'>当前标签页</option>
-              </select>
-            </Field>
+                <Upload className='size-3.5' />
+                <span>{uploadingIcon ? '上传中...' : '上传图标'}</span>
+              </Button>
+              {iconPath || pendingIconFile ? (
+                <Button
+                  type='button'
+                  variant='destructive'
+                  size='sm'
+                  disabled={uploadingIcon}
+                  onClick={clearUploadedIcon}
+                  className='gap-1.5 text-xs'
+                >
+                  <Trash2 className='size-3.5' />
+                  <span>删除图标</span>
+                </Button>
+              ) : null}
+            </div>
           </div>
+        </Field>
 
-          <Field label='备用网址' htmlFor='link-form-backup'>
+        <Field
+          label={
+            <>
+              图标链接
+              <FieldHint>可留空，仅支持 https</FieldHint>
+            </>
+          }
+          htmlFor='link-form-icon-link'
+        >
+          <div className='flex items-center gap-2'>
             <Input
-              id='link-form-backup'
-              type='url'
-              value={backupUrl}
-              onChange={(e) => setBackupUrl(e.target.value)}
-              placeholder='可选镜像或内网地址'
+              id='link-form-icon-link'
+              value={iconLink}
+              onChange={(e) => setIconLink(e.target.value)}
+              placeholder='https://...'
+              className='flex-1'
+            />
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type='button'
+                  variant='outline'
+                  size='sm'
+                  disabled={!url.trim()}
+                  className='shrink-0 gap-1 text-xs'
+                >
+                  <Globe className='size-3.5' />
+                  <span>Favicon</span>
+                  <ChevronDown className='size-3 opacity-60' />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align='end' className='w-52'>
+                <DropdownMenuRadioGroup
+                  value={activeFaviconPresetUrl}
+                  onValueChange={applyFaviconPreset}
+                >
+                  {faviconPresets.map((preset) => (
+                    <DropdownMenuRadioItem
+                      key={preset.url}
+                      value={preset.url}
+                      title={preset.url}
+                      className='text-xs'
+                    >
+                      {preset.name}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </Field>
+
+        <div className='grid grid-cols-1 gap-3 sm:grid-cols-[7rem_1fr]'>
+          <Field label='排序' htmlFor='link-form-sort'>
+            <Input
+              id='link-form-sort'
+              type='number'
+              value={sortWeight}
+              onChange={(e) => setSortWeight(e.target.value)}
+              placeholder='默认 10'
             />
           </Field>
 
-          <label htmlFor='link-form-private' className='flex cursor-pointer items-center gap-2 text-sm select-none'>
-            <input
-              type='checkbox'
-              id='link-form-private'
-              checked={isPrivate}
-              onChange={(e) => setIsPrivate(e.target.checked)}
-              className='size-4 rounded border-input text-primary focus:ring-ring'
-            />
-            设为私有
-          </label>
+          <Field label='打开方式' htmlFor='link-form-open-mode'>
+            <select
+              id='link-form-open-mode'
+              value={openMode}
+              onChange={(e) => setOpenMode(e.target.value as OpenMode)}
+              className='flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30'
+            >
+              <option value='inherit'>跟随全局设置</option>
+              <option value='blank'>新标签页</option>
+              <option value='self'>当前标签页</option>
+            </select>
+          </Field>
+        </div>
 
-          <DialogFooter className='pt-2'>
-            <Button type='button' variant='outline' onClick={() => onOpenChange(false)}>
-              取消
-            </Button>
-            <Button type='submit' disabled={isSubmitting}>
-              {isSubmitting ? '保存中...' : '保存'}
-            </Button>
-          </DialogFooter>
-        </form>
+        <Field label='备用网址' htmlFor='link-form-backup'>
+          <Input
+            id='link-form-backup'
+            type='url'
+            value={backupUrl}
+            onChange={(e) => setBackupUrl(e.target.value)}
+            placeholder='可选镜像或内网地址'
+          />
+        </Field>
 
-        <IconLibraryPicker
-          open={iconPickerOpen && open}
-          onOpenChange={setIconPickerOpen}
-          value={iconPath}
-          onSelect={applyLibraryIcon}
-        />
+        <label htmlFor='link-form-private' className='flex cursor-pointer items-center gap-2 text-sm select-none'>
+          <input
+            type='checkbox'
+            id='link-form-private'
+            checked={isPrivate}
+            onChange={(e) => setIsPrivate(e.target.checked)}
+            className='size-4 rounded border-input text-primary focus:ring-ring'
+          />
+          设为私有
+        </label>
+
+        <DialogFooter className='pt-2'>
+          <Button type='button' variant='outline' onClick={onClose}>
+            取消
+          </Button>
+          <Button type='submit' disabled={isSubmitting}>
+            {isSubmitting ? '保存中...' : '保存'}
+          </Button>
+        </DialogFooter>
+      </form>
+
+      <IconLibraryPicker
+        open={iconPickerOpen}
+        onOpenChange={setIconPickerOpen}
+        value={iconPath}
+        onSelect={applyLibraryIcon}
+      />
+    </>
+  )
+}
+
+export function LinkDialog({ open, onOpenChange, ...props }: LinkDialogProps) {
+  const isEdit = Boolean(props.link?.id)
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className='sm:max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto'>
+        <DialogHeader>
+          <DialogTitle>{isEdit ? '编辑链接' : '新建链接'}</DialogTitle>
+        </DialogHeader>
+        <LinkForm {...props} onClose={() => onOpenChange(false)} />
       </DialogContent>
     </Dialog>
   )

@@ -45,6 +45,7 @@ import { useCopyFeedback } from '@/hooks/useCopyFeedback'
 import { SiteBrand } from '@/components/SiteBrand'
 import { LoginDialog } from '@/components/login-dialog'
 import { LinkDialog } from '@/components/LinkDialog'
+import { AddDialog } from '@/components/AddDialog'
 import { clearPreferences, loadPreferences, resolveAppearance, savePreference, type VisitorPreferences } from '@/lib/preferences'
 import { applyTheme, getTheme, readSavedTheme, resetTheme, resolveTheme, type Theme } from '@/lib/theme'
 import { matchLink, resolveActiveSubCategory } from '@/lib/utils'
@@ -217,6 +218,8 @@ export function HomePage() {
     },
     [qrModal.url],
   )
+
+  const [addOpen, setAddOpen] = useState(false)
 
   const [linkDialog, setLinkDialog] = useState<{
     open: boolean
@@ -1250,9 +1253,10 @@ export function HomePage() {
           {isAdmin && (
             <button
               type='button'
-              onClick={() => openCreateLinkModal()}
+              onClick={() => setAddOpen(true)}
               className='flex size-9 items-center justify-center rounded-xl text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white transition'
-              title='添加链接'
+              title='新建链接或分类'
+              aria-label='新建链接或分类'
             >
               <Plus className='size-4' />
             </button>
@@ -1338,6 +1342,15 @@ export function HomePage() {
       </div>
 
       <LoginDialog open={loginOpen} onClose={() => setLoginOpen(false)} />
+
+      <AddDialog
+        open={addOpen}
+        onOpenChange={setAddOpen}
+        categories={categoryTree}
+        rootGroups={rootGroups}
+        faviconServiceUrl={data.site.faviconServiceUrl}
+        onSuccess={invalidate}
+      />
 
       <LinkDialog
         open={linkDialog.open}
