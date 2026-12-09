@@ -3,12 +3,19 @@ import { useQueryClient } from '@tanstack/react-query'
 import { api, type FetchSettingsDTO } from '@/lib/api'
 import { notifyError, notifySuccess } from '@/lib/toast'
 import { useFetchSettings } from '@/lib/query'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Field, FieldHint } from '@/components/Field'
-import { Check } from 'lucide-react'
+import { NativeSelect, OptionGroup, SettingsCard, SettingsToolbar, Toggle } from '@/components/admin/SettingsForm'
+
+const SECTIONS = [
+  { id: 'network', label: '出站网络' },
+  { id: 'meta', label: '网页元信息' },
+  { id: 'favicon', label: '站点图标' },
+  { id: 'health', label: '健康检测' },
+] as const
+
+type SectionId = (typeof SECTIONS)[number]['id']
 
 function bytesToMB(bytes?: number): string {
   if (bytes === undefined || bytes === null || bytes <= 0) return ''
@@ -40,16 +47,17 @@ function intervalOptions(current: string) {
   return [...checkIntervalOptions, { value: current, label: current }]
 }
 
-const privateAccessOptions = [
+const privateAccessOptions: { value: FetchSettingsDTO['privateAccess']; label: string }[] = [
   { value: 'none', label: '仅公网' },
   { value: 'health', label: '仅健康检测' },
   { value: 'all', label: '全部允许' },
-] as const
+]
 
 export function AdminFetchSettingsPage() {
   const { data } = useFetchSettings()
   const qc = useQueryClient()
 
+  const [section, setSection] = useState<SectionId>('network')
   const [settings, setSettings] = useState<FetchSettingsDTO | null>(null)
   const [htmlMaxMB, setHtmlMaxMB] = useState('')
   const [iconMaxMB, setIconMaxMB] = useState('')
@@ -62,6 +70,17 @@ export function AdminFetchSettingsPage() {
       setIconMaxMB(bytesToMB(data.fetch.iconMaxBytes))
     }
   }, [data])
+
+  function patch(partial: Partial<FetchSettingsDTO>) {
+    setSettings((prev) => (prev ? { ...prev, ...partial } : prev))
+  }
+
+  // 与已保存数据逐字段比较，决定保存按钮是否可用。
+  const saved = data?.fetch
+  const dirty =
+    !!settings &&
+    !!saved &&
+    (Object.keys(saved) as (keyof FetchSettingsDTO)[]).some((key) => settings[key] !== saved[key])
 
   async function save(e: React.FormEvent) {
     e.preventDefault()
@@ -79,16 +98,19 @@ export function AdminFetchSettingsPage() {
   }
 
   return (
-    <div className='max-w-2xl space-y-6'>
-      <h2 className='text-lg font-semibold tracking-tight'>网络请求</h2>
-
+    <div className='max-w-3xl'>
       <form onSubmit={save} className='space-y-6'>
-        <Card className='shadow-xs'>
-          <CardHeader>
-            <CardTitle>出站网络</CardTitle>
-            <CardDescription>抓取、图标回源、健康检测与检查更新共用。</CardDescription>
-          </CardHeader>
-          <CardContent className='space-y-4'>
+        <SettingsToolbar
+          title='网络请求'
+          sections={SECTIONS}
+          active={section}
+          onSelect={setSection}
+          dirty={dirty}
+          saving={saving}
+        />
+
+        {section === 'network' && (
+          <SettingsCard title='出站网络' description='抓取、图标回源、健康检测与检查更新共用。'>
             <Field
               label='代理地址'
               htmlFor='fetch-proxy-url'
@@ -98,25 +120,9 @@ export function AdminFetchSettingsPage() {
                 id='fetch-proxy-url'
                 value={settings?.proxyUrl ?? ''}
                 placeholder='http://host.docker.internal:7890'
-                onChange={(e) => setSettings((prev) => prev && { ...prev, proxyUrl: e.target.value })}
+                onChange={(e) => patch({ proxyUrl: e.target.value })}
               />
             </Field>
-
-            <div className='flex items-center gap-2'>
-              <input
-                type='checkbox'
-                id='fetch-insecure-skip-verify'
-                checked={settings?.insecureSkipVerify ?? true}
-                onChange={(e) => setSettings((prev) => prev && { ...prev, insecureSkipVerify: e.target.checked })}
-                className='size-4 rounded border-input text-primary focus:ring-ring'
-              />
-              <label
-                htmlFor='fetch-insecure-skip-verify'
-                className='text-sm text-foreground select-none cursor-pointer'
-              >
-                忽略 HTTPS 证书校验
-              </label>
-            </div>
 
             <Field
               label={
@@ -128,42 +134,36 @@ export function AdminFetchSettingsPage() {
                 </>
               }
             >
-              <div className='flex flex-wrap items-center gap-x-4 gap-y-2'>
-                {privateAccessOptions.map((option) => (
-                  <label key={option.value} className='flex cursor-pointer items-center gap-1.5 text-sm'>
-                    <input
-                      type='radio'
-                      name='private-access'
-                      value={option.value}
-                      checked={(settings?.privateAccess ?? 'health') === option.value}
-                      onChange={() => setSettings((prev) => prev && { ...prev, privateAccess: option.value })}
-                      className='size-4 border-input text-primary focus:ring-ring'
-                    />
-                    <span>{option.label}</span>
-                  </label>
-                ))}
-              </div>
+              <OptionGroup
+                label='内网访问'
+                value={settings?.privateAccess ?? 'health'}
+                options={privateAccessOptions}
+                onChange={(value) => patch({ privateAccess: value })}
+              />
             </Field>
-          </CardContent>
-        </Card>
 
-        <Card className='shadow-xs'>
-          <CardHeader>
-            <CardTitle>网页元信息</CardTitle>
-            <CardDescription>添加链接时自动获取标题与描述。</CardDescription>
-          </CardHeader>
-          <CardContent className='space-y-4'>
+            <Toggle
+              id='fetch-insecure-skip-verify'
+              checked={settings?.insecureSkipVerify ?? true}
+              onChange={(checked) => patch({ insecureSkipVerify: checked })}
+              label='忽略 HTTPS 证书校验'
+            />
+          </SettingsCard>
+        )}
+
+        {section === 'meta' && (
+          <SettingsCard title='网页元信息' description='添加链接时自动获取标题与描述。'>
             <Field label='网页请求 UA' htmlFor='fetch-html-ua'>
               <Textarea
                 id='fetch-html-ua'
                 rows={2}
                 placeholder={defaultRequestUserAgent}
                 value={settings?.htmlUserAgent ?? ''}
-                onChange={(e) => setSettings((prev) => prev && { ...prev, htmlUserAgent: e.target.value })}
+                onChange={(e) => patch({ htmlUserAgent: e.target.value })}
               />
             </Field>
 
-            <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
+            <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
               <Field label='自动获取超时 (ms)' htmlFor='fetch-meta-timeout'>
                 <Input
                   id='fetch-meta-timeout'
@@ -172,11 +172,7 @@ export function AdminFetchSettingsPage() {
                   max={120000}
                   placeholder='默认 10000'
                   value={settings?.metaTimeoutMs || ''}
-                  onChange={(e) =>
-                    setSettings((prev) =>
-                      prev && { ...prev, metaTimeoutMs: e.target.value === '' ? 0 : Number(e.target.value) },
-                    )
-                  }
+                  onChange={(e) => patch({ metaTimeoutMs: e.target.value === '' ? 0 : Number(e.target.value) })}
                 />
               </Field>
 
@@ -192,27 +188,23 @@ export function AdminFetchSettingsPage() {
                   onChange={(e) => {
                     const val = e.target.value
                     setHtmlMaxMB(val)
-                    setSettings((prev) => prev && { ...prev, htmlMaxBytes: mbToBytes(val) })
+                    patch({ htmlMaxBytes: mbToBytes(val) })
                   }}
                 />
               </Field>
             </div>
-          </CardContent>
-        </Card>
+          </SettingsCard>
+        )}
 
-        <Card className='shadow-xs'>
-          <CardHeader>
-            <CardTitle>站点图标</CardTitle>
-            <CardDescription>图标抓取参数与访问来源白名单。</CardDescription>
-          </CardHeader>
-          <CardContent className='space-y-4'>
+        {section === 'favicon' && (
+          <SettingsCard title='站点图标' description='图标抓取参数与访问来源白名单。'>
             <Field label='图标请求 UA' htmlFor='fetch-icon-ua'>
               <Textarea
                 id='fetch-icon-ua'
                 rows={2}
                 placeholder={defaultRequestUserAgent}
                 value={settings?.iconUserAgent ?? ''}
-                onChange={(e) => setSettings((prev) => prev && { ...prev, iconUserAgent: e.target.value })}
+                onChange={(e) => patch({ iconUserAgent: e.target.value })}
               />
             </Field>
 
@@ -225,7 +217,7 @@ export function AdminFetchSettingsPage() {
                 id='fetch-favicon-domains'
                 rows={2}
                 value={settings?.faviconAllowedDomains ?? ''}
-                onChange={(e) => setSettings((prev) => prev && { ...prev, faviconAllowedDomains: e.target.value })}
+                onChange={(e) => patch({ faviconAllowedDomains: e.target.value })}
               />
             </Field>
 
@@ -237,13 +229,13 @@ export function AdminFetchSettingsPage() {
               <Textarea
                 id='fetch-favicon-fallbacks'
                 rows={3}
-                placeholder={'https://www.google.com/s2/favicons?domain={domain}&sz=64'}
+                placeholder='https://www.google.com/s2/favicons?domain={domain}&sz=64'
                 value={settings?.faviconFallbacks ?? ''}
-                onChange={(e) => setSettings((prev) => prev && { ...prev, faviconFallbacks: e.target.value })}
+                onChange={(e) => patch({ faviconFallbacks: e.target.value })}
               />
             </Field>
 
-            <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
+            <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
               <Field label='图标回源超时 (ms)' htmlFor='fetch-favicon-timeout'>
                 <Input
                   id='fetch-favicon-timeout'
@@ -252,11 +244,7 @@ export function AdminFetchSettingsPage() {
                   max={120000}
                   placeholder='默认 10000'
                   value={settings?.faviconTimeoutMs || ''}
-                  onChange={(e) =>
-                    setSettings((prev) =>
-                      prev && { ...prev, faviconTimeoutMs: e.target.value === '' ? 0 : Number(e.target.value) },
-                    )
-                  }
+                  onChange={(e) => patch({ faviconTimeoutMs: e.target.value === '' ? 0 : Number(e.target.value) })}
                 />
               </Field>
 
@@ -272,36 +260,23 @@ export function AdminFetchSettingsPage() {
                   onChange={(e) => {
                     const val = e.target.value
                     setIconMaxMB(val)
-                    setSettings((prev) => prev && { ...prev, iconMaxBytes: mbToBytes(val) })
+                    patch({ iconMaxBytes: mbToBytes(val) })
                   }}
                 />
               </Field>
             </div>
-          </CardContent>
-        </Card>
+          </SettingsCard>
+        )}
 
-        <Card className='shadow-xs'>
-          <CardHeader>
-            <CardTitle>健康检测</CardTitle>
-            <CardDescription>全站定时巡检与连通性检测的请求参数。</CardDescription>
-          </CardHeader>
-          <CardContent className='space-y-4'>
-            <Field
-              label='定时检测频率'
-              htmlFor='fetch-check-interval'
-            >
-              <select
+        {section === 'health' && (
+          <SettingsCard title='健康检测' description='全站定时巡检与连通性检测的请求参数。'>
+            <Field label='定时检测频率' htmlFor='fetch-check-interval'>
+              <NativeSelect
                 id='fetch-check-interval'
                 value={settings?.checkInterval ?? '1d'}
-                onChange={(e) => setSettings((prev) => prev && { ...prev, checkInterval: e.target.value })}
-                className='flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30'
-              >
-                {intervalOptions(settings?.checkInterval ?? '1d').map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
+                options={intervalOptions(settings?.checkInterval ?? '1d')}
+                onChange={(value) => patch({ checkInterval: value })}
+              />
             </Field>
 
             <Field label='健康检测 UA' htmlFor='fetch-health-ua'>
@@ -310,11 +285,11 @@ export function AdminFetchSettingsPage() {
                 rows={2}
                 placeholder={defaultRequestUserAgent}
                 value={settings?.healthUserAgent ?? ''}
-                onChange={(e) => setSettings((prev) => prev && { ...prev, healthUserAgent: e.target.value })}
+                onChange={(e) => patch({ healthUserAgent: e.target.value })}
               />
             </Field>
 
-            <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
+            <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
               <Field label='健康检查超时 (ms)' htmlFor='fetch-health-timeout'>
                 <Input
                   id='fetch-health-timeout'
@@ -323,11 +298,7 @@ export function AdminFetchSettingsPage() {
                   max={120000}
                   placeholder='默认 60000'
                   value={settings?.healthTimeoutMs || ''}
-                  onChange={(e) =>
-                    setSettings((prev) =>
-                      prev && { ...prev, healthTimeoutMs: e.target.value === '' ? 0 : Number(e.target.value) },
-                    )
-                  }
+                  onChange={(e) => patch({ healthTimeoutMs: e.target.value === '' ? 0 : Number(e.target.value) })}
                 />
               </Field>
 
@@ -339,26 +310,16 @@ export function AdminFetchSettingsPage() {
                   max={50}
                   placeholder='默认 5'
                   value={settings?.healthConcurrency || ''}
-                  onChange={(e) =>
-                    setSettings((prev) =>
-                      prev && { ...prev, healthConcurrency: e.target.value === '' ? 0 : Number(e.target.value) },
-                    )
-                  }
+                  onChange={(e) => patch({ healthConcurrency: e.target.value === '' ? 0 : Number(e.target.value) })}
                 />
               </Field>
             </div>
-          </CardContent>
-        </Card>
+          </SettingsCard>
+        )}
 
-        <div className='flex items-center gap-3 pt-2'>
-          <Button type='submit' disabled={saving || !settings} className='gap-2'>
-            <Check className='size-4' />
-            <span>{saving ? '保存中...' : '保存更改'}</span>
-          </Button>
-          <span className='text-xs text-muted-foreground'>
-            留空或填 0 恢复默认值。
-          </span>
-        </div>
+        {section !== 'network' && (
+          <p className='text-xs text-muted-foreground'>数值留空或填 0 使用默认值。</p>
+        )}
       </form>
     </div>
   )
