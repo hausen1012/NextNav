@@ -63,7 +63,12 @@ import {
   getVisibleCategoryRows,
 } from './category-tree'
 import { resolveTheme } from './theme'
-import { BUILTIN_ICONS, filterBuiltinIcons } from './builtin-icons'
+import {
+  BUILTIN_ICONS,
+  FAVICON_ICONS,
+  filterBuiltinIcons,
+  filterFaviconIcons,
+} from './builtin-icons'
 
 function htmlResponse(status: number, statusText: string) {
   return new Response('<!doctype html> <html> <h1>502 Bad Gateway</h1> </html>', {
@@ -914,3 +919,23 @@ describe('内置图标筛选', () => {
     expect(filterBuiltinIcons('不存在的图标')).toEqual([])
   })
 })
+
+describe('Favicon 图标筛选', () => {
+  it('无关键词时返回全部 Favicon 图标且路径唯一', () => {
+    expect(filterFaviconIcons('')).toHaveLength(FAVICON_ICONS.length)
+    expect(new Set(FAVICON_ICONS.map((icon) => icon.path)).size).toBe(FAVICON_ICONS.length)
+  })
+
+  it('与内置图标共用目录并以 fill- 区分', () => {
+    expect(FAVICON_ICONS.every((icon) => icon.path.startsWith('/builtin-icons/fill-'))).toBe(true)
+    expect(BUILTIN_ICONS.every((icon) => icon.path.startsWith('/builtin-icons/') && !icon.path.includes('/fill-'))).toBe(true)
+  })
+
+  it('按名称或关键词匹配', () => {
+    expect(filterFaviconIcons('音乐').map((icon) => icon.path)).toContain('/builtin-icons/fill-music.svg')
+    expect(filterFaviconIcons('GLOBE').map((icon) => icon.path)).toContain('/builtin-icons/fill-globe.svg')
+    expect(filterFaviconIcons('/builtin-icons/fill-mail.svg')).toHaveLength(1)
+    expect(filterFaviconIcons('不存在的图标')).toEqual([])
+  })
+})
+

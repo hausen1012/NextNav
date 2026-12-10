@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { ImageOff, Search } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { iconPreviewUrl, type IconFileDTO } from '@/lib/api'
-import { filterBuiltinIcons } from '@/lib/builtin-icons'
+import { filterBuiltinIcons, filterFaviconIcons } from '@/lib/builtin-icons'
 import { useIcons } from '@/lib/query'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -95,12 +95,15 @@ function IconLibraryDialog({ onOpenChange, value, onSelect }: IconLibraryPickerP
     usage: 'all',
   })
 
-  const builtinTiles: PickerTile[] = filterBuiltinIcons(keyword).map((icon) => ({
-    path: icon.path,
-    src: icon.path,
-    label: icon.name,
-    title: icon.name,
-  }))
+  const iconTiles = (icons: readonly { name: string; path: string }[]): PickerTile[] =>
+    icons.map((icon) => ({
+      path: icon.path,
+      src: icon.path,
+      label: icon.name,
+      title: icon.name,
+    }))
+  const faviconTiles = iconTiles(filterFaviconIcons(keyword))
+  const builtinTiles = iconTiles(filterBuiltinIcons(keyword))
   const uploadedTiles: PickerTile[] = (data?.items ?? []).map((item) => ({
     path: item.path,
     src: iconPreviewUrl(item.path),
@@ -108,12 +111,18 @@ function IconLibraryDialog({ onOpenChange, value, onSelect }: IconLibraryPickerP
     title: `${item.path}\n引用：${item.refs.map((ref) => ref.name).join('、') || '未引用'}`,
   }))
   const isBuiltin = tab === 'builtin'
-  const tiles = isBuiltin ? builtinTiles : uploadedTiles
+  const tiles = isBuiltin ? [...faviconTiles, ...builtinTiles] : uploadedTiles
   const total = data?.total ?? 0
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE))
-  const grid = (
+  const sections = isBuiltin
+    ? [
+        { label: '实心图标', items: faviconTiles },
+        { label: '空心图标', items: builtinTiles },
+      ].filter((section) => section.items.length > 0)
+    : []
+  const renderGrid = (items: PickerTile[]) => (
     <div className='grid grid-cols-6 gap-2 sm:grid-cols-8'>
-      {tiles.map((tile) => (
+      {items.map((tile) => (
         <IconTile
           key={tile.path}
           tile={tile}
@@ -175,7 +184,14 @@ function IconLibraryDialog({ onOpenChange, value, onSelect }: IconLibraryPickerP
             tiles.length === 0 ? (
               <p className='py-10 text-center text-xs text-muted-foreground'>没有匹配的内置图标</p>
             ) : (
-              grid
+              <div className='space-y-4'>
+                {sections.map((section) => (
+                  <div key={section.label}>
+                    <p className='mb-2 text-[11px] font-medium text-muted-foreground'>{section.label}</p>
+                    {renderGrid(section.items)}
+                  </div>
+                ))}
+              </div>
             )
           ) : isLoading ? (
             <p className='py-10 text-center text-xs text-muted-foreground'>正在读取图标...</p>
@@ -186,7 +202,7 @@ function IconLibraryDialog({ onOpenChange, value, onSelect }: IconLibraryPickerP
               图标库暂无文件，上传图标后即可在这里复用
             </p>
           ) : (
-            grid
+            renderGrid(tiles)
           )}
         </div>
 
@@ -194,7 +210,7 @@ function IconLibraryDialog({ onOpenChange, value, onSelect }: IconLibraryPickerP
           <span className='text-xs text-muted-foreground'>
             {isBuiltin ? `共 ${tiles.length} 个内置图标` : `共 ${total} 个图标 · 第 ${page}/${pageCount} 页`}
           </span>
-          {!isBuiltin && (
+          {tab === 'uploaded' && (
             <div className='flex items-center gap-2'>
               <Button
                 type='button'

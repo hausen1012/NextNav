@@ -222,14 +222,122 @@ export const BUILTIN_ICONS: readonly BuiltinIcon[] = [
   { name: '删除', path: '/builtin-icons/trash.svg', keywords: ['trash', '回收站'] },
 ]
 
-/** 按名称、关键词或路径筛选内置图标，忽略大小写与首尾空格。 */
-export function filterBuiltinIcons(keyword: string): readonly BuiltinIcon[] {
+/** Favicon 风格的实心图标，文件名以 fill- 开头，与线性图标共用内置目录。 */
+export const FAVICON_ICONS: readonly BuiltinIcon[] = [
+  { name: '网站', path: '/builtin-icons/fill-globe.svg', keywords: ['globe', '网站'] },
+  { name: '首页', path: '/builtin-icons/fill-home.svg', keywords: ['home', '主页'] },
+  { name: '书签', path: '/builtin-icons/fill-bookmark.svg', keywords: ['bookmark', '收藏'] },
+  { name: '链接', path: '/builtin-icons/fill-link.svg', keywords: ['link', 'url'] },
+  { name: '位置', path: '/builtin-icons/fill-location.svg', keywords: ['location', '地图'] },
+  { name: '搜索', path: '/builtin-icons/fill-search.svg', keywords: ['search', '查找'] },
+  { name: '探索', path: '/builtin-icons/fill-compass.svg', keywords: ['compass', '发现'] },
+  { name: '旅行', path: '/builtin-icons/fill-travel.svg', keywords: ['travel', '飞机'] },
+  { name: '汽车', path: '/builtin-icons/fill-car.svg', keywords: ['car', '车辆'] },
+  { name: '公交', path: '/builtin-icons/fill-bus.svg', keywords: ['bus', '巴士'] },
+  { name: '火车', path: '/builtin-icons/fill-train.svg', keywords: ['train', '铁路'] },
+  { name: '锚点', path: '/builtin-icons/fill-anchor.svg', keywords: ['anchor', '港口'] },
+  { name: '桌面', path: '/builtin-icons/fill-desktop.svg', keywords: ['desktop', '电脑'] },
+  { name: '手机', path: '/builtin-icons/fill-mobile.svg', keywords: ['mobile', '移动'] },
+  { name: '云盘', path: '/builtin-icons/fill-cloud.svg', keywords: ['cloud', '存储'] },
+  { name: '数据库', path: '/builtin-icons/fill-database.svg', keywords: ['database', '数据'] },
+  { name: '文件夹', path: '/builtin-icons/fill-folder.svg', keywords: ['folder', '目录'] },
+  { name: '文档', path: '/builtin-icons/fill-document.svg', keywords: ['document', '文件'] },
+  { name: '笔记', path: '/builtin-icons/fill-note.svg', keywords: ['note', '记录'] },
+  { name: '资讯', path: '/builtin-icons/fill-news.svg', keywords: ['news', '新闻'] },
+  { name: '收藏', path: '/builtin-icons/fill-star.svg', keywords: ['star', '星标'] },
+  { name: '书籍', path: '/builtin-icons/fill-book.svg', keywords: ['book', '阅读'] },
+  { name: '教育', path: '/builtin-icons/fill-education.svg', keywords: ['education', '毕业'] },
+  { name: '学生', path: '/builtin-icons/fill-student.svg', keywords: ['student', '学习'] },
+  { name: '科研', path: '/builtin-icons/fill-science.svg', keywords: ['science', '实验'] },
+  { name: '原子', path: '/builtin-icons/fill-atom.svg', keywords: ['atom', '科学'] },
+  { name: '设置', path: '/builtin-icons/fill-settings.svg', keywords: ['settings', '配置'] },
+  { name: '工具', path: '/builtin-icons/fill-tools.svg', keywords: ['tools', '维修'] },
+  { name: '代码', path: '/builtin-icons/fill-code.svg', keywords: ['code', '编程'] },
+  { name: '终端', path: '/builtin-icons/fill-terminal.svg', keywords: ['terminal', '命令行'] },
+  { name: '安全', path: '/builtin-icons/fill-security.svg', keywords: ['security', '防护'] },
+  { name: '隐私', path: '/builtin-icons/fill-lock.svg', keywords: ['lock', '锁定'] },
+  { name: '密钥', path: '/builtin-icons/fill-key.svg', keywords: ['key', '认证'] },
+  { name: '版本', path: '/builtin-icons/fill-git.svg', keywords: ['git', '分支'] },
+  { name: '计算器', path: '/builtin-icons/fill-calculator.svg', keywords: ['calculator', '计算'] },
+  { name: '尺子', path: '/builtin-icons/fill-ruler.svg', keywords: ['ruler', '测量'] },
+  { name: '计时器', path: '/builtin-icons/fill-timer.svg', keywords: ['timer', '倒计时'] },
+  { name: '时间', path: '/builtin-icons/fill-clock.svg', keywords: ['clock', '时钟'] },
+  { name: '删除', path: '/builtin-icons/fill-trash.svg', keywords: ['trash', '回收站'] },
+  { name: '完成', path: '/builtin-icons/fill-check.svg', keywords: ['check', '成功'] },
+  { name: '取消', path: '/builtin-icons/fill-close.svg', keywords: ['close', '关闭'] },
+  { name: '信息', path: '/builtin-icons/fill-info.svg', keywords: ['info', '详情'] },
+  { name: '警告', path: '/builtin-icons/fill-warning.svg', keywords: ['warning', '提醒'] },
+  { name: '查看', path: '/builtin-icons/fill-eye.svg', keywords: ['eye', '浏览'] },
+  { name: '下载', path: '/builtin-icons/fill-download.svg', keywords: ['download', '导出'] },
+  { name: '上传', path: '/builtin-icons/fill-upload.svg', keywords: ['upload', '导入'] },
+  { name: '置顶', path: '/builtin-icons/fill-pin.svg', keywords: ['pin', '固定'] },
+  { name: '邮箱', path: '/builtin-icons/fill-mail.svg', keywords: ['mail', '邮件'] },
+  { name: '聊天', path: '/builtin-icons/fill-chat.svg', keywords: ['chat', '消息'] },
+  { name: '社区', path: '/builtin-icons/fill-community.svg', keywords: ['community', '群组'] },
+  { name: '日历', path: '/builtin-icons/fill-calendar.svg', keywords: ['calendar', '日程'] },
+  { name: '通知', path: '/builtin-icons/fill-bell.svg', keywords: ['bell', '提醒'] },
+  { name: '银行', path: '/builtin-icons/fill-bank.svg', keywords: ['bank', '金融'] },
+  { name: '硬币', path: '/builtin-icons/fill-coins.svg', keywords: ['coins', '货币'] },
+  { name: '支付', path: '/builtin-icons/fill-payment.svg', keywords: ['payment', '付款'] },
+  { name: '柱状图', path: '/builtin-icons/fill-chart-bar.svg', keywords: ['chart', '统计'] },
+  { name: '饼图', path: '/builtin-icons/fill-chart-pie.svg', keywords: ['pie', '占比'] },
+  { name: '摄影', path: '/builtin-icons/fill-camera.svg', keywords: ['camera', '照片'] },
+  { name: '音乐', path: '/builtin-icons/fill-music.svg', keywords: ['music', '音频'] },
+  { name: '视频', path: '/builtin-icons/fill-video.svg', keywords: ['video', '影视'] },
+  { name: '设计', path: '/builtin-icons/fill-design.svg', keywords: ['design', '美术'] },
+  { name: '喜欢', path: '/builtin-icons/fill-heart.svg', keywords: ['heart', '爱心'] },
+  { name: 'AI', path: '/builtin-icons/fill-ai.svg', keywords: ['ai', '智能'] },
+  { name: '游戏', path: '/builtin-icons/fill-game.svg', keywords: ['game', '娱乐'] },
+  { name: '吉他', path: '/builtin-icons/fill-guitar.svg', keywords: ['guitar', '乐器'] },
+  { name: '钢琴', path: '/builtin-icons/fill-piano.svg', keywords: ['piano', '乐器'] },
+  { name: '播客', path: '/builtin-icons/fill-podcast.svg', keywords: ['podcast', '麦克风'] },
+  { name: '音频', path: '/builtin-icons/fill-audio.svg', keywords: ['audio', '耳机'] },
+  { name: '剪刀', path: '/builtin-icons/fill-scissors.svg', keywords: ['scissors', '剪辑'] },
+  { name: '健康', path: '/builtin-icons/fill-health.svg', keywords: ['health', '医疗'] },
+  { name: '药品', path: '/builtin-icons/fill-medicine.svg', keywords: ['medicine', '药丸'] },
+  { name: '医院', path: '/builtin-icons/fill-hospital.svg', keywords: ['hospital', '诊所'] },
+  { name: '健身', path: '/builtin-icons/fill-fitness.svg', keywords: ['fitness', '运动'] },
+  { name: '奖杯', path: '/builtin-icons/fill-trophy.svg', keywords: ['trophy', '比赛'] },
+  { name: '奖牌', path: '/builtin-icons/fill-medal.svg', keywords: ['medal', '荣誉'] },
+  { name: '热门', path: '/builtin-icons/fill-fire.svg', keywords: ['fire', '流行'] },
+  { name: '购物', path: '/builtin-icons/fill-shop.svg', keywords: ['shop', '商店'] },
+  { name: '工作', path: '/builtin-icons/fill-work.svg', keywords: ['work', '办公'] },
+  { name: '项目', path: '/builtin-icons/fill-project.svg', keywords: ['project', '启动'] },
+  { name: '效率', path: '/builtin-icons/fill-zap.svg', keywords: ['zap', '快捷'] },
+  { name: '插件', path: '/builtin-icons/fill-puzzle.svg', keywords: ['puzzle', '扩展'] },
+  { name: '餐饮', path: '/builtin-icons/fill-food.svg', keywords: ['food', '美食'] },
+  { name: '咖啡', path: '/builtin-icons/fill-coffee.svg', keywords: ['coffee', '饮品'] },
+  { name: '披萨', path: '/builtin-icons/fill-pizza.svg', keywords: ['pizza', '美食'] },
+  { name: '蛋糕', path: '/builtin-icons/fill-cake.svg', keywords: ['cake', '甜点'] },
+  { name: '酒', path: '/builtin-icons/fill-beer.svg', keywords: ['beer', '啤酒'] },
+  { name: '树', path: '/builtin-icons/fill-tree.svg', keywords: ['tree', '植物'] },
+  { name: '环保', path: '/builtin-icons/fill-leaf.svg', keywords: ['leaf', '自然'] },
+  { name: '晴天', path: '/builtin-icons/fill-sun.svg', keywords: ['sun', '天气'] },
+  { name: '月亮', path: '/builtin-icons/fill-moon.svg', keywords: ['moon', '夜间'] },
+  { name: '雨天', path: '/builtin-icons/fill-rain.svg', keywords: ['rain', '天气'] },
+  { name: '雨伞', path: '/builtin-icons/fill-umbrella.svg', keywords: ['umbrella', '雨具'] },
+  { name: '雪', path: '/builtin-icons/fill-snow.svg', keywords: ['snow', '冬季'] },
+  { name: '风', path: '/builtin-icons/fill-wind.svg', keywords: ['wind', '气象'] },
+  { name: '铅笔', path: '/builtin-icons/fill-pencil.svg', keywords: ['pencil', '文具'] },
+]
+
+function filterIcons(icons: readonly BuiltinIcon[], keyword: string): readonly BuiltinIcon[] {
   const query = keyword.trim().toLowerCase()
-  if (!query) return BUILTIN_ICONS
-  return BUILTIN_ICONS.filter(
+  if (!query) return icons
+  return icons.filter(
     (icon) =>
       icon.name.toLowerCase().includes(query) ||
       icon.path.toLowerCase().includes(query) ||
       icon.keywords.some((item) => item.toLowerCase().includes(query)),
   )
+}
+
+/** 按名称、关键词或路径筛选内置图标，忽略大小写与首尾空格。 */
+export function filterBuiltinIcons(keyword: string): readonly BuiltinIcon[] {
+  return filterIcons(BUILTIN_ICONS, keyword)
+}
+
+/** 筛选 Favicon 风格图标。 */
+export function filterFaviconIcons(keyword: string): readonly BuiltinIcon[] {
+  return filterIcons(FAVICON_ICONS, keyword)
 }
