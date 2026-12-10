@@ -69,6 +69,7 @@ import {
   filterBuiltinIcons,
   filterFaviconIcons,
 } from './builtin-icons'
+import { BRAND_ICONS, filterBrandIcons } from './brand-icons'
 
 function htmlResponse(status: number, statusText: string) {
   return new Response('<!doctype html> <html> <h1>502 Bad Gateway</h1> </html>', {
@@ -936,6 +937,23 @@ describe('Favicon 图标筛选', () => {
     expect(filterFaviconIcons('GLOBE').map((icon) => icon.path)).toContain('/builtin-icons/fill-globe.svg')
     expect(filterFaviconIcons('/builtin-icons/fill-mail.svg')).toHaveLength(1)
     expect(filterFaviconIcons('不存在的图标')).toEqual([])
+  })
+})
+
+describe('互联网品牌图标', () => {
+  it('无关键词时返回全部品牌图标且路径唯一', () => {
+    expect(filterBrandIcons('')).toHaveLength(BRAND_ICONS.length)
+    expect(new Set(BRAND_ICONS.map((icon) => icon.path)).size).toBe(BRAND_ICONS.length)
+  })
+
+  it('使用独立路径前缀', () => {
+    expect(BRAND_ICONS.every((icon) => icon.path.startsWith('/builtin-icons/brand-'))).toBe(true)
+  })
+
+  it('按品牌名或中文别名匹配', () => {
+    expect(filterBrandIcons('GITHUB').map((icon) => icon.path)).toContain('/builtin-icons/brand-github.svg')
+    expect(filterBrandIcons('谷歌').map((icon) => icon.path)).toContain('/builtin-icons/brand-google.svg')
+    expect(filterBrandIcons('/builtin-icons/brand-github.svg')).toHaveLength(1)
   })
 })
 

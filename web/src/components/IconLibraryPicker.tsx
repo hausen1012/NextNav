@@ -3,6 +3,7 @@ import { ImageOff, Search } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { iconPreviewUrl, type IconFileDTO } from '@/lib/api'
 import { filterBuiltinIcons, filterFaviconIcons } from '@/lib/builtin-icons'
+import { filterBrandIcons } from '@/lib/brand-icons'
 import { useIcons } from '@/lib/query'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -103,6 +104,7 @@ function IconLibraryDialog({ onOpenChange, value, onSelect }: IconLibraryPickerP
       title: icon.name,
     }))
   const faviconTiles = iconTiles(filterFaviconIcons(keyword))
+  const brandTiles = iconTiles(filterBrandIcons(keyword))
   const builtinTiles = iconTiles(filterBuiltinIcons(keyword))
   const uploadedTiles: PickerTile[] = (data?.items ?? []).map((item) => ({
     path: item.path,
@@ -111,11 +113,12 @@ function IconLibraryDialog({ onOpenChange, value, onSelect }: IconLibraryPickerP
     title: `${item.path}\n引用：${item.refs.map((ref) => ref.name).join('、') || '未引用'}`,
   }))
   const isBuiltin = tab === 'builtin'
-  const tiles = isBuiltin ? [...faviconTiles, ...builtinTiles] : uploadedTiles
+  const tiles = isBuiltin ? [...brandTiles, ...faviconTiles, ...builtinTiles] : uploadedTiles
   const total = data?.total ?? 0
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const sections = isBuiltin
     ? [
+        { label: '互联网', items: brandTiles },
         { label: '实心图标', items: faviconTiles },
         { label: '空心图标', items: builtinTiles },
       ].filter((section) => section.items.length > 0)

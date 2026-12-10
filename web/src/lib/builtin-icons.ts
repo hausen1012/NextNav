@@ -321,7 +321,8 @@ export const FAVICON_ICONS: readonly BuiltinIcon[] = [
   { name: '铅笔', path: '/builtin-icons/fill-pencil.svg', keywords: ['pencil', '文具'] },
 ]
 
-function filterIcons(icons: readonly BuiltinIcon[], keyword: string): readonly BuiltinIcon[] {
+/** 按名称、关键词或路径筛选图标，忽略大小写与首尾空格。 */
+export function filterIcons(icons: readonly BuiltinIcon[], keyword: string): readonly BuiltinIcon[] {
   const query = keyword.trim().toLowerCase()
   if (!query) return icons
   return icons.filter(
