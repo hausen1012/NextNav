@@ -3,6 +3,7 @@ import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useCopyFeedback } from './useCopyFeedback'
 import { useDebouncedValue } from './useDebouncedValue'
+import { useLongPress } from './useLongPress'
 
 describe('useCopyFeedback', () => {
   const writeText = vi.fn<(text: string) => Promise<void>>()
@@ -166,5 +167,57 @@ describe('useDebouncedValue', () => {
 
     rerender({ value: 'b' })
     expect(result.current).toBe('b')
+  })
+})
+
+describe('useLongPress', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('触摸按住满 450ms 后触发回调，并支持消费长按标记', () => {
+    const onLongPress = vi.fn()
+    const { result } = renderHook(() => useLongPress(onLongPress))
+
+    act(() => {
+      result.current.onPointerDown({
+        pointerType: 'touch',
+        isPrimary: true,
+        clientX: 100,
+        clientY: 200,
+      } as React.PointerEvent)
+    })
+
+    act(() => {
+      vi.advanceTimersByTime(449)
+    })
+    expect(onLongPress).not.toHaveBeenCalled()
+
+    act(() => {
+      vi.advanceTimersByTime(1)
+    })
+    expect(onLongPress).toHaveBeenCalledWith({ x: 100, y: 200 })
+    expect(result.current.consumeLongPress()).toBe(true)
+    expect(result.current.consumeLongPress()).toBe(false)
+  })
+
+  it('鼠标按下不触发长按计时', () => {
+    const onLongPress = vi.fn()
+    const { result } = renderHook(() => useLongPress(onLongPress))
+
+    act(() => {
+      result.current.onPointerDown({
+        pointerType: 'mouse',
+        isPrimary: true,
+        clientX: 10,
+        clientY: 20,
+      } as React.PointerEvent)
+      vi.advanceTimersByTime(1000)
+    })
+    expect(onLongPress).not.toHaveBeenCalled()
   })
 })

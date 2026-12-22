@@ -123,3 +123,11 @@
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+/* 屏蔽移动端长按弹出系统菜单、文字选中与拖拽 */
+.no-touch-callout {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}

@@ -21,11 +21,16 @@ function StatusDot({ status }: { status: LinkDTO['status'] }) {
   return null
 }
 
+function isTouchPrimary(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
+  return window.matchMedia('(hover: none) and (pointer: coarse)').matches
+}
+
 // 卡片形态：card 为横向信息卡片，tile 为移动端图标磁贴。
 const CARD_LINK_CLASS =
-  'group relative flex items-center gap-3 rounded-2xl border border-transparent bg-white p-3.5 shadow-[0_1px_3px_rgba(0,0,0,0.05),0_1px_2px_rgba(0,0,0,0.03)] transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md hover:border-black/[0.04] dark:border-transparent dark:bg-[#181a1f] dark:hover:bg-[#20232a] dark:hover:border-white/[0.06] select-none'
+  'group relative flex items-center gap-3 rounded-2xl border border-transparent bg-white p-3.5 shadow-[0_1px_3px_rgba(0,0,0,0.05),0_1px_2px_rgba(0,0,0,0.03)] transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md hover:border-black/[0.04] dark:border-transparent dark:bg-[#181a1f] dark:hover:bg-[#20232a] dark:hover:border-white/[0.06] no-touch-callout cursor-pointer'
 const TILE_LINK_CLASS =
-  'group relative flex flex-col items-center gap-1 rounded-xl px-0.5 py-1 transition-colors hover:bg-black/[0.04] dark:hover:bg-white/[0.06] select-none'
+  'group relative flex flex-col items-center gap-1 rounded-xl px-0.5 py-1 transition-colors hover:bg-black/[0.04] dark:hover:bg-white/[0.06] no-touch-callout cursor-pointer'
 
 // 磁贴图标随列数收窄，保证密集列下仍有间距。
 const TILE_ICON_SIZE: Record<number, number> = { 4: 48, 5: 40 }
@@ -109,67 +114,100 @@ export function LinkCard({
     }
   }, [menuPos])
 
+  // 触控设备与磁贴形态改用 role="link"，避免 iOS Safari 对原生 <a href> 弹出链接预览菜单。
+  const useNativeLink = !isTile && !isTouchPrimary()
+
+  const itemContent = (
+    <>
+      <div
+        className={
+          isTile
+            ? 'relative flex shrink-0 items-center justify-center rounded-2xl bg-white p-1.5 shadow-[0_1px_3px_rgba(0,0,0,0.06),0_1px_2px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.04] dark:bg-zinc-800 dark:shadow-none dark:ring-white/[0.08]'
+            : 'relative flex size-10 shrink-0 items-center justify-center'
+        }
+        style={isTile ? { width: tileIconSize + 12, height: tileIconSize + 12 } : undefined}
+      >
+        <SiteIcon
+          name={link.title}
+          url={link.url}
+          iconUrl={link.iconUrl}
+          size={isTile ? tileIconSize : 40}
+          shape={isTile ? 'squircle' : 'circle'}
+        />
+        <StatusDot status={link.status} />
+      </div>
+
+      {isTile ? (
+        <span className='w-full truncate text-center text-xs font-medium leading-4 text-zinc-600 dark:text-zinc-300'>
+          {link.title}
+        </span>
+      ) : (
+        <div className='min-w-0 flex-1 pr-1'>
+          <div className='flex items-center gap-1.5'>
+            <span className='truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100'>
+              {link.title}
+            </span>
+            {link.isPrivate ? (
+              <span title='私有链接'>
+                <Lock className='size-3 shrink-0 text-zinc-400' />
+              </span>
+            ) : null}
+          </div>
+          {link.description ? (
+            <p
+              ref={descriptionRef}
+              className='truncate text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 font-normal'
+            >
+              {link.description}
+            </p>
+          ) : null}
+        </div>
+      )}
+    </>
+  )
+
   return (
     <>
       <Tooltip delayDuration={400}>
         <TooltipTrigger asChild>
-          <a
-            href={link.url}
-            target={openInNewTab ? '_blank' : undefined}
-            rel={openInNewTab ? 'noopener noreferrer' : undefined}
-            onContextMenu={handleContextMenu}
-            onClick={(e) => {
-              if (consumeLongPress()) e.preventDefault()
-            }}
-            {...longPressHandlers}
-            style={{ WebkitTouchCallout: 'none' }}
-            className={isTile ? TILE_LINK_CLASS : CARD_LINK_CLASS}
-          >
-            <div
-              className={
-                isTile
-                  ? 'relative flex shrink-0 items-center justify-center rounded-2xl bg-white p-1.5 shadow-[0_1px_3px_rgba(0,0,0,0.06),0_1px_2px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.04] dark:bg-zinc-800 dark:shadow-none dark:ring-white/[0.08]'
-                  : 'relative flex size-10 shrink-0 items-center justify-center'
-              }
-              style={isTile ? { width: tileIconSize + 12, height: tileIconSize + 12 } : undefined}
+          {useNativeLink ? (
+            <a
+              href={link.url}
+              target={openInNewTab ? '_blank' : undefined}
+              rel={openInNewTab ? 'noopener noreferrer' : undefined}
+              onContextMenu={handleContextMenu}
+              onClick={(e) => {
+                if (consumeLongPress()) e.preventDefault()
+              }}
+              {...longPressHandlers}
+              className={CARD_LINK_CLASS}
             >
-              <SiteIcon
-                name={link.title}
-                url={link.url}
-                iconUrl={link.iconUrl}
-                size={isTile ? tileIconSize : 40}
-                shape={isTile ? 'squircle' : 'circle'}
-              />
-              <StatusDot status={link.status} />
+              {itemContent}
+            </a>
+          ) : (
+            <div
+              role='link'
+              tabIndex={0}
+              onContextMenu={handleContextMenu}
+              onClick={(e) => {
+                if (consumeLongPress()) {
+                  e.preventDefault()
+                  return
+                }
+                openURL(link.url)
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  openURL(link.url)
+                }
+              }}
+              {...longPressHandlers}
+              className={isTile ? TILE_LINK_CLASS : CARD_LINK_CLASS}
+            >
+              {itemContent}
             </div>
-
-            {isTile ? (
-              <span className='w-full truncate text-center text-xs font-medium leading-4 text-zinc-600 dark:text-zinc-300'>
-                {link.title}
-              </span>
-            ) : (
-              <div className='min-w-0 flex-1 pr-1'>
-                <div className='flex items-center gap-1.5'>
-                  <span className='truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100'>
-                    {link.title}
-                  </span>
-                  {link.isPrivate ? (
-                    <span title='私有链接'>
-                      <Lock className='size-3 shrink-0 text-zinc-400' />
-                    </span>
-                  ) : null}
-                </div>
-                {link.description ? (
-                  <p
-                    ref={descriptionRef}
-                    className='truncate text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 font-normal'
-                  >
-                    {link.description}
-                  </p>
-                ) : null}
-              </div>
-            )}
-          </a>
+          )}
         </TooltipTrigger>
         <TooltipContent side='top' sideOffset={8} className='max-w-[260px] space-y-1 break-words text-left'>
           <span className='block font-medium'>{linkHost(link.url)}</span>

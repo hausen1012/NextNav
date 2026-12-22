@@ -5,7 +5,7 @@ type LongPressPoint = { x: number; y: number }
 // 触摸/触控笔长按时回调，移动超过阈值或抬起即取消；鼠标保留原生右键行为
 export function useLongPress(
   onLongPress: (point: LongPressPoint) => void,
-  delay = 700,
+  delay = 450,
   moveThreshold = 10
 ) {
   const timerRef = useRef<number | null>(null)

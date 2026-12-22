@@ -32,9 +32,10 @@ export function SiteIcon({ name, url = '', iconUrl, size = 40, shape = 'circle',
         width={size}
         height={size}
         decoding='async'
+        draggable={false}
         referrerPolicy='no-referrer'
         onError={() => setHasError(true)}
-        className={`shrink-0 ${radiusClass} object-contain ${className}`}
+        className={`shrink-0 ${radiusClass} object-contain pointer-events-none select-none ${className}`}
         style={{ width: size, height: size }}
       />
     )

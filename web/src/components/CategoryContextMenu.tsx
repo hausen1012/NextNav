@@ -23,13 +23,13 @@ export function CategoryContextMenu({
   onEdit,
   onDelete,
 }: CategoryContextMenuProps) {
-  const { consumeLongPress, ...longPressHandlers } = useLongPress(() => {}, 700, 0)
+  const { consumeLongPress, ...longPressHandlers } = useLongPress(() => {}, undefined, 0)
 
   return (
     <ContextMenu>
       <ContextMenuTrigger asChild>
         <div
-          className={className}
+          className={`no-touch-callout ${className ?? ''}`}
           onClick={() => {
             // 移动端长按已打开菜单，跳过跟进的点击跳转
             if (!consumeLongPress()) onClick?.()
