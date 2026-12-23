@@ -853,8 +853,8 @@ export function HomePage() {
 
         <div
           className={`w-full ${CONTENT_WIDTH[appearance?.contentWidth ?? data.site.contentWidth] ?? CONTENT_WIDTH.normal} mx-auto px-6 sm:px-10 lg:px-12 space-y-10 ${
-            detachedSearch ? 'pt-12 pb-8' : 'py-8'
-          }`}
+            detachedSearch ? 'pt-12' : 'pt-8'
+          } pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-8`}
         >
           {heroSearch && (
             <div className='flex justify-center'>
@@ -1248,8 +1248,8 @@ export function HomePage() {
         </div>
       </main>
 
-      <div className='fixed right-6 bottom-6 z-40 flex flex-col items-center gap-2 select-none'>
-        <div className='flex flex-col items-center gap-1.5 rounded-2xl border border-black/[0.06] bg-white/95 p-1.5 shadow-xl backdrop-blur-md dark:border-white/[0.08] dark:bg-[#181a1f]/95'>
+      <div className='fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 z-40 flex -translate-x-1/2 flex-row items-center gap-2 select-none md:right-6 md:bottom-6 md:left-auto md:translate-x-0 md:flex-col'>
+        <div className='flex flex-row items-center gap-1 rounded-2xl border border-black/[0.06] bg-white/95 p-1.5 shadow-xl backdrop-blur-md dark:border-white/[0.08] dark:bg-[#181a1f]/95 md:flex-col md:gap-1.5'>
           {isAdmin && (
             <button
               type='button'
@@ -1335,7 +1335,7 @@ export function HomePage() {
           <button
             type='button'
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            className='flex size-9 items-center justify-center rounded-full border border-zinc-200/80 bg-white/95 text-zinc-600 shadow-md backdrop-blur-md hover:bg-zinc-900 hover:text-white dark:border-zinc-800 dark:bg-[#1a1d24]/95 dark:text-zinc-300 dark:hover:bg-zinc-100 dark:hover:text-zinc-900 transition'
+            className='flex size-9 shrink-0 items-center justify-center rounded-full border border-zinc-200/80 bg-white/95 text-zinc-600 shadow-md backdrop-blur-md hover:bg-zinc-900 hover:text-white dark:border-zinc-800 dark:bg-[#1a1d24]/95 dark:text-zinc-300 dark:hover:bg-zinc-100 dark:hover:text-zinc-900 transition'
             title='回到顶部'
           >
             <ArrowUp className='size-4' />

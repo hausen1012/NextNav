@@ -160,7 +160,13 @@ export function AppearanceMenu({
           <Paintbrush className='size-4' />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align='end' side='top' className='w-72 p-1.5'>
+      <DropdownMenuContent
+        align={showMobileLayout ? 'center' : 'end'}
+        side='top'
+        sideOffset={10}
+        collisionPadding={12}
+        className='w-72 p-1.5'
+      >
         <div className='space-y-1'>
           <div className='flex items-center gap-3 px-2'>
             <span className={rowLabelClass}>主题</span>
